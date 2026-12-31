@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "리얼월드 인생·땅따먹기",
+  "short_name": "리얼월드",
+  "description": "현실 지도 위에서 인생을 키우고 땅을 넓히는 오픈월드 시뮬레이션",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B1420",
+  "theme_color": "#0B1420",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
