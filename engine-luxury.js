@@ -596,6 +596,39 @@ function injectCss(){
 function srcName(src){return src==='draw'?'오픈런 드로우':(src==='resell'?'리셀 구매':'부티크 구매');}
 function tierStar(t){return t===3?'★★★':(t===2?'★★':(t===1?'★':''));}
 
+/* [B241] 생활 탭 [일상 소품] — 내 소유물 요약(읽기 전용)만 표시. 구매·웨이팅·오픈런·리셀은 백화점 1F/4F에서만 실행. */
+function lifeSummaryHtml(s,p){
+  if(!s||!p)return '';
+  var st;try{st=ensure(s);if(refreshMarket)refreshMarket(s);}catch(e){return '';}
+  if(!st)return '';
+  var now=Math.floor(s.clock||0);
+  var val=_estateValue(s,st);
+  var cb=charmBonus(s), sb=socialBonus(s);
+  var h='';
+  h+='<div class="card lux-card" id="lux223-card" data-sec-key="luxury-panel" data-sec-title="💎 내 명품 컬렉션" data-sec-sum="'+st.owned.length+'점 · 감정가 '+won(val)+'">';
+  h+='<h3>💎 내 명품 컬렉션 <small class="muted" style="font-weight:600">HAUTE MAISON</small></h3>';
+  h+='<p class="sub" style="margin:2px 0 6px">보유 명품 현황 — 부티크 구매·웨이팅·오픈런 드로우·리셀은 루미에르백화점 1F/4F에서 이용합니다.</p>';
+  h+='<div class="kv"><span class="k">보유품</span><span class="v">'+st.owned.length+'점 · 감정가 '+won(val)+'</span></div>';
+  h+='<div class="kv"><span class="k">착용 버프</span><span class="v">매력 +'+cb+'/'+CHARM_CAP+' · 사교·계약 +'+r2(sb*100)+'%p</span></div>';
+  h+='<div class="kv"><span class="k">누적 실적</span><span class="v">구매 '+st.stats.bought+'건 · 매각 '+st.stats.sold+'건</span></div>';
+  if(st.alloc&&now<=st.alloc.expires){
+    var ai=CATALOG_MAP[st.alloc.itemId];
+    if(ai){
+      var hrs=Math.max(1,Math.ceil((st.alloc.expires-now)/60));
+      h+='<div class="note">🎉 <b>'+ESC(ai.name)+'</b> '+(st.alloc.via==='draw'?'오픈런 드로우 당첨':'부티크 웨이팅 배정')+' · 정가 '+won(price(s,ai.price))+' · 남은 '+hrs+'시간 — 루미에르백화점 1F에서 수령하세요.</div>';
+    }
+  }
+  if(st.owned.length){
+    var arr=st.owned.slice().reverse();
+    h+='<div class="pill-row" style="margin-top:6px">'+arr.slice(0,10).map(function(inst){var it=CATALOG_MAP[inst.itemId];if(!it)return '';return '<span class="tag'+(inst.worn?' good':'')+'">'+ESC(it.name)+(inst.worn?' · 착용 중':'')+(inst.vault?' · 🔐':'')+'</span>';}).join('')+(arr.length>10?'<span class="muted">외 '+(arr.length-10)+'점</span>':'')+'</div>';
+  }else{
+    h+='<div class="note">아직 보유한 명품이 없습니다 — 루미에르백화점 1F 명품 부티크에서 첫 컬렉션을 시작하세요.</div>';
+  }
+  h+='<div class="note">💎 <b>부티크 구매·VIP 웨이팅·오픈런 드로우</b>는 루미에르백화점 <b>1F 명품 부티크</b>, <b>리셀 매물·정품 감정·착용/매각 관리(내 컬렉션)</b>는 <b>4F 리셀·감정소</b>에서 이용할 수 있어요.</div>';
+  h+='</div>';
+  return h;
+}
+
 function panelHtml(s,p){
   if(!s||!p)return '';
   var st;try{st=ensure(s);refreshMarket(s);}catch(e){return '';}
@@ -861,7 +894,7 @@ root.RW_LUXURY={
   ensure:ensure,vipOf:vipOf,vipName:vipName,waitChance:waitChance,drawChance:drawChance,refreshMarket:refreshMarket,trendOf:trendOf,
   price:price,resaleGross:resaleGross,resaleNet:resaleNet,estateValue:estateValue,genuineCount:genuineCount,inheritValueOf:inheritValueOf,prestigeOf:prestigeOf,charmBonus:charmBonus,socialBonus:socialBonus,businessBonus:businessBonus,
   boutiqueBuy:boutiqueBuy,joinWait:joinWait,cancelWait:cancelWait,claim:claim,drawEnter:drawEnter,listingOf:listingOf,resellList:resellList,resellBuy:resellBuy,appraise:appraise,appraiseFeeOf:appraiseFeeOf,sell:sell,discard:discard,care:care,wearToggle:wearToggle,vaultToggle:vaultToggle,
-  dailyTick:dailyTick,act:act,panelHtml:panelHtml,UI:UI,
+  dailyTick:dailyTick,act:act,panelHtml:panelHtml,lifeSummaryHtml:lifeSummaryHtml,UI:UI,
   _t:{hash01:hash01,roll:roll,condMult:condMult,isFullSet:isFullSet,effectiveResellMult:effectiveResellMult,feeRateOf:feeRateOf,monthKeyOf:monthKeyOf,addInstance:addInstance,findInst:findInst,wornItems:wornItems,luxuryDetail:luxuryDetail,wrapSim:wrapSim,registerBus:registerBus}
 };
 if(typeof module!=='undefined'&&module.exports)module.exports=root.RW_LUXURY;

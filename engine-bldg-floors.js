@@ -38,39 +38,39 @@ function injectCss(){
     st.textContent=
       '#ow-root.store-b105.bf-bldg #map.ow-canvas{display:block!important;order:1;flex:0 0 auto!important;min-height:0;height:48.8vw!important;width:100%}'+
       '#ib-panel.bf-panel{padding-top:0}'+
-      '.bf-pick{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0 7px;margin:0 -2px 2px;background:#0E141C;box-shadow:0 8px 10px -8px rgba(0,0,0,.95)}'+
-      '.bf-fl{display:flex;align-items:center;gap:6px;min-height:54px;padding:5px 7px;border-radius:12px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.06);color:#EEF4FA;text-align:left;min-width:0;cursor:pointer}'+
+      '.bf-pick{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0 7px;margin:0 -2px 2px;background:var(--ground);box-shadow:0 8px 10px -8px rgba(0,0,0,.55)}'+
+      '.bf-fl{display:flex;align-items:center;gap:6px;min-height:54px;padding:5px 7px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:var(--fill);color:var(--text);text-align:left;min-width:0;cursor:pointer}'+
       '.bf-fl:active{transform:scale(.98)}'+
       '.bf-fl.wide{grid-column:1 / -1}'+
-      '.bf-fl.on{border-color:#FFE38A;background:rgba(255,227,138,.16);box-shadow:inset 0 0 0 1px rgba(255,227,138,.45)}'+
-      '.bf-fl-c{flex:0 0 auto;min-width:36px;height:32px;padding:0 5px;border-radius:9px;background:rgba(255,255,255,.12);color:#FFF3C4;font-size:14px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;letter-spacing:-.02em}'+
-      '.bf-fl.on .bf-fl-c{background:#FFE38A;color:#201800}'+
+      '.bf-fl.on{border-color:var(--key);background:var(--key);color:var(--on-key);box-shadow:0 2px 10px rgba(0,0,0,.28)}'+'.bf-fl.on .bf-fl-l small{color:var(--on-key);opacity:.78}'+
+      '.bf-fl-c{flex:0 0 auto;min-width:36px;height:32px;padding:0 5px;border-radius:9px;background:var(--fill2);color:var(--key);font-size:14px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;letter-spacing:-.02em}'+
+      '.bf-fl.on .bf-fl-c{background:rgb(12 24 38 / .14);color:var(--on-key)}'+
       '.bf-fl-l{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;gap:1px}'+
       '.bf-fl-l b{font-size:12px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-      '.bf-fl-l small{font-size:10px;font-weight:700;line-height:1.25;color:#9FB2C4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-      '.bf-fl-on{flex:0 0 auto;font-size:12px;font-weight:900;color:#FFE38A}'+
+      '.bf-fl-l small{font-size:10px;font-weight:700;line-height:1.25;color:var(--quiet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '.bf-fl-on{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--key)}'+'.bf-fl.on .bf-fl-on{color:var(--on-key)}'+
       '.bf-floor-h{display:flex;align-items:center;gap:8px;padding:6px 2px 3px}'+
-      '.bf-floor-code{flex:0 0 auto;min-width:42px;height:34px;padding:0 8px;border-radius:10px;background:#23364E;color:#FFE38A;font-size:15px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}'+
+      '.bf-floor-code{flex:0 0 auto;min-width:42px;height:34px;padding:0 8px;border-radius:10px;background:var(--fill2);color:var(--key);font-size:15px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}'+
       '.bf-floor-t{display:flex;flex-direction:column;min-width:0}'+
-      '.bf-floor-t b{font-size:14px;font-weight:800;line-height:1.3;color:#F4F8FD}'+
-      '.bf-floor-t small{font-size:11px;font-weight:600;color:#9FB2C4;line-height:1.3}'+
-      '.bf-note{margin:4px 0 6px;font-size:11.5px;line-height:1.5;font-weight:600;color:#B7C8D9}'+
-      '.bf-sec{margin:12px 0 5px;font-size:12px;font-weight:800;color:#FFE38A;letter-spacing:-.01em}'+
-      '.bf-stat{margin:4px 0 5px;font-size:11.5px;font-weight:700;color:#9FB2C4}'+
-      '.bf-stat b{color:#FFF7D6}'+
+      '.bf-floor-t b{font-size:14px;font-weight:800;line-height:1.3;color:var(--text)}'+
+      '.bf-floor-t small{font-size:11px;font-weight:600;color:var(--quiet);line-height:1.3}'+
+      '.bf-note{margin:4px 0 6px;font-size:11.5px;line-height:1.5;font-weight:600;color:var(--quiet)}'+
+      '.bf-sec{margin:12px 0 5px;font-size:12px;font-weight:800;color:var(--key);letter-spacing:-.01em}'+
+      '.bf-stat{margin:4px 0 5px;font-size:11.5px;font-weight:700;color:var(--quiet)}'+
+      '.bf-stat b{color:var(--text)}'+
       '.bf-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}'+
       '.bf-grid2 .btn{min-height:52px;padding:5px 6px;font-size:12px;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}'+
       '.bf-grid2 .btn small{font-size:10.5px}'+
       '.bf-row .d{line-height:1.4}'+
       '.bf-row .r .btn{min-height:44px}'+
-      '.bf-lux .card{margin:0;background:#162334;border-radius:16px}'+
+      '.bf-lux .card{margin:0;background:var(--card);border-radius:16px}'+
       '.bf-lux #lux223-card{padding:12px}'+
-      '.bf-foot-note{margin:10px 0 2px;font-size:10.5px;line-height:1.5;font-weight:600;color:#7F93A8}'+
+      '.bf-foot-note{margin:10px 0 2px;font-size:10.5px;line-height:1.5;font-weight:600;color:var(--faint)}'+
       '.bf-life-link{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--fill)}'+
       '.bf-life-t{font-size:12.5px;font-weight:800;color:var(--key)}'+
       '.bf-life-d{font-size:11px;font-weight:600;color:var(--quiet);margin:2px 0 6px}'+
       '.bf-life-link .btn{width:100%;min-height:44px;font-size:12.5px}'+
-      '.bf-empty{padding:12px;border-radius:12px;background:rgba(255,255,255,.06);color:#9FB2C4;font-size:12px;font-weight:700;text-align:center}';
+      '.bf-empty{padding:12px;border-radius:12px;background:var(--fill);color:var(--quiet);font-size:12px;font-weight:700;text-align:center}';
     document.head.appendChild(st);
   }catch(e){}
 }
@@ -297,7 +297,7 @@ function selfdevListHtml(s,ids){
 /* 스포츠센터 1F — 안내·헬스장 */
 function sportsGym(s,p){
   var h='<div class="bf-note">🏋️ 안내 데스크·헬스장 — 웨이트·유산소·PT·그룹 수업. 회원권 구독과 오늘 출석은 이 층에서 합니다.</div>';
-  h+=wellListHtml(s,['gymLocal','gym24','pt1on1','pilatesYoga','crossfit','runCrew']);
+  h+=wellListHtml(s,['gymLocal','gym24','pt1on1','pilatesYoga','crossfit','runCrew','homeGym']);
   h+='<div class="bf-foot-note">운동은 하루 1회 · 루틴 구독·출석은 생활 탭 [운동·스포츠 훈련]과 같은 기록으로 이어집니다.</div>';
   return h;
 }
@@ -453,13 +453,13 @@ function goVisit(placeId,floor){
 
 /* 생활 탭에 끼워 넣는 [🗺️ 맵에서 방문하기] 링크 블록 */
 var LIFE_LINKS={
-  sport:{place:'sports_complex',floor:'1F',title:'🏟️ 복합 스포츠센터 「스포츠허브」',desc:'1F 헬스장 · 2F 수영장·복싱·격투기 · 3F 종목별 훈련·선수반',label:'🗺️ 스포츠센터에서 이용하기'},
-  lux:{place:'dept_store',floor:'1F',title:'🏛️ 백화점 「루미에르백화점」',desc:'1F 명품 부티크·웨이팅·오픈런 · 4F 리셀·감정소',label:'🗺️ 백화점에서 이용하기'},
+  sport:{place:'sports_complex',floor:'1F',title:'🏟️ 복합 스포츠센터 「스포츠허브」',desc:'1F 헬스장 · 2F 수영장·복싱·격투기 · 3F 종목별 훈련·선수반',label:'🗺️ 스포츠허브 가기'},
+  lux:{place:'dept_store',floor:'1F',title:'🏛️ 백화점 「루미에르백화점」',desc:'1F 명품 부티크·웨이팅·오픈런 드로우 · 4F 리셀·감정소·내 컬렉션',label:'🗺️ 루미에르백화점 가기'},
   clothes:{place:'dept_store',floor:'2F',title:'🏛️ 백화점 「루미에르백화점」 2~3F',desc:'2F 의류·패션 · 3F 하이엔드 패션·뷰티 카운터',label:'🗺️ 백화점 의류층 가기'}
 };
 function lifeLinksHtml(s,key){
   var k=LIFE_LINKS[key];if(!k)return '';
-  return '<div class="bf-life-link" data-bf-link="'+ESC(key)+'"><div class="bf-life-t">'+k.title+'</div><div class="bf-life-d">'+k.desc+'</div><button type="button" class="btn" data-a="bldgGo" data-place="'+k.place+'" data-floor="'+k.floor+'">'+k.label+'</button></div>';
+  return '<div class="bf-life-link" data-bf-link="'+ESC(key)+'"><div class="bf-life-t">'+k.title+'</div><div class="bf-life-d">'+k.desc+'</div><button type="button" class="btn primary" data-a="bldgGo" data-place="'+k.place+'" data-floor="'+k.floor+'">'+k.label+'</button></div>';
 }
 
 function attach(h){if(h&&typeof h==='object'){H=H||{};for(var k in h){if(Object.prototype.hasOwnProperty.call(h,k))H[k]=h[k];}}return !!H;}
