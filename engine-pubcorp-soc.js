@@ -1,22 +1,22 @@
-/* ===== [B214] 공공기관 SOC 1탄 — 한국도로공사(EX)·한국토지주택공사(LH)·한국철도공사(KORAIL)·인천국제공항공사(IIAC) =====
- *  · 데이터/로직 전용 모듈(신규 파일 1개) — data-life.js · engine-sim.js 는 최소 앵커 2곳(분류·공직 제한 목록)만 수정.
- *  · 등록: L.PUBLIC_LADDERS 4종(7직급: 신입→대리→과장→차장→부장→본부장·상임이사→사장)
- *          L.JOBS / L.JOB_MAP 4종(cat:'공공기관', publicExam:true, ladder)
- *          L.JOB_POWERS / L.JOB_POWER_MAP — 기관별 고유 액션 7종×4 = 28 + 공통 심화 3종 = 31
- *  · 연계:
- *    - 사장(최종 직급)은 entryKind:'appointed' + appointMeta.b157 → 기존 157 임명·인준 시스템(국토교통부장관 제청 → 대통령 임명)으로만 승급.
- *    - 기재부 경영평가(S~E) 연 1회 — 성과급 배수(월급여 π 연동) · 예산 증감(누적 예산 배수 → 다음 평가 점수 보정)
- *    - 국정감사·감사원 감사 연 1회 — heat(감사 리스크) + 청렴도 + 비리 리스크 → 지적/환수(징계) · 수감 없음.
- *    - 낙하산·입찰 특혜 청탁(legal:false) — 수당(월 급여 수준) · 비리·적발 리스크 · heat 가산.
- *    - public_corp(구세이브) → 4대 기관 전보(직급·근속·실적 유지).
- *  · dailyBus 'pubcorpB214'(priority 64) — heat 월 감쇠(30일당 −2) · 경영평가 · 감사.
- *  · 노출: window.RW_PUBCORP_SOC = API; sim.pubcorpSoc = API;
- */
+                                                                                         
+                                                                                        
+                                                              
+                                                                      
+                                                                                
+         
+                                                                                                          
+                                                                             
+                                                                           
+                                                                      
+                                                  
+                                                                           
+                                                            
+   
 (function (root) {
   'use strict';
   var sim = root.RW_SIM, L = root.RW_LIFE;
   if (!sim || !L) return;
-  if (root.RW_PUBCORP_SOC && root.RW_PUBCORP_SOC.v === 214) return; /* 중복 로드 방지(멱등) */
+  if (root.RW_PUBCORP_SOC && root.RW_PUBCORP_SOC.v === 214) return;                   
   var DAY_MIN = 1440, MONTH_MIN = 365.2425 * DAY_MIN / 12, YEAR_MIN = 365.2425 * DAY_MIN;
   var ORDER = ['ex', 'lh', 'korail', 'iiac'];
 
@@ -24,7 +24,7 @@
   function clamp(v, a, b) { v = num(v, 0); return v < a ? a : (v > b ? b : v); }
   function r1(v) { return Math.round(num(v, 0) * 10) / 10; }
   function r2(v) { return Math.round(num(v, 0) * 100) / 100; }
-  /* [B226] #12 물가연동(π) 헬퍼 — 감사원 환수·징계금 최소·캡 연동 */
+                                                  
   function priceOf(s, v) {
     try { if (sim && typeof sim.priceOf === 'function') return sim.priceOf(s, v); } catch (eP) {}
     try { var _i = sim && sim._int; if (_i && typeof _i.priceOf === 'function') return _i.priceOf(s, v); } catch (eP2) {}
@@ -45,7 +45,7 @@
     try { if (sim._int && sim._int.ledgerAdd) sim._int.ledgerAdd(s, cat, label, amount, false, items || [{ k: cat, t: label, a: amount }]); } catch (e) {}
   }
 
-  /* ── 4대 기관 정의 ─────────────────────────────────────────────────────── */
+                                                                           
   var INSTS = {
     ex: {
       id: 'ex', jobId: 'ex', abbr: 'EX', emblem: '🛣️', name: '한국도로공사', founded: 1969, hq: '김천',
@@ -117,16 +117,16 @@
     }
   };
 
-  /* ── 기관별 고유 액션(직급 권한) 7종 + 공통 심화 3종 ─────────────────────── */
+                                                                 
   function pw(o) {
     o.risk = o.risk || { corruption: 0, expose: 0 };
-    if (o.adultOnly === undefined) o.adultOnly = false;
+    if (o.__adltOff === undefined) o.__adltOff = false;
     if (o.legal === undefined) o.legal = true;
     if (o.once === undefined) o.once = false;
     return o;
   }
   var POWERS = [
-    /* 한국도로공사 EX */
+                   
     pw({ id: 'ex.field', jobs: ['ex'], cat: 'agency', minRank: 0, directRank: 0, name: '노선·교통량 조사', short: '노선·교통량 조사', icon: '🛣️',
       desc: '고속도로 노선·교통량 현장 조사 — 실적 +8 · 스트레스 +3', cdDays: 14, effects: [{ k: 'perf', v: 8 }, { k: 'stress', v: 3 }] }),
     pw({ id: 'ex.bridge_check', jobs: ['ex'], cat: 'agency', minRank: 1, directRank: 1, name: '노후교량 안전점검', short: '노후교량 안전점검', icon: '🌉',
@@ -144,7 +144,7 @@
       desc: '국가간선 고속도로망 확충 — 실적 +18 · 내 구역 지가 ×1.10 · 세수 ×1.07 · 개발 +3 · 지지율 +3 · 건설 업종 +2% (60일)', cdDays: 365,
       effects: [{ k: 'perf', v: 18 }, { k: 'region', priceMult: 1.10, incomeMult: 1.07, dev: 3, support: 3 }, { k: 'marketPulse', sector: '건설', pct: 0.02, days: 60 }] }),
 
-    /* 한국토지주택공사 LH */
+                     
     pw({ id: 'lh.field', jobs: ['lh'], cat: 'agency', minRank: 0, directRank: 0, name: '택지·토지 실무', short: '택지·토지 실무', icon: '🗺️',
       desc: '택지·토지 실무 — 실적 +8 · 스트레스 +3', cdDays: 14, effects: [{ k: 'perf', v: 8 }, { k: 'stress', v: 3 }] }),
     pw({ id: 'lh.land_survey', jobs: ['lh'], cat: 'agency', minRank: 1, directRank: 1, name: '택지 수요·토지이용 조사', short: '택지 수요조사', icon: '📐',
@@ -163,7 +163,7 @@
       desc: '신도시 공공택지 지정 — 실적 +18 · 내 구역 지가 ×1.10 · 세수 ×1.07 · 개발 +3 · 지지율 +3 · 건설 업종 +2% (60일)', cdDays: 365,
       effects: [{ k: 'perf', v: 18 }, { k: 'region', priceMult: 1.10, incomeMult: 1.07, dev: 3, support: 3 }, { k: 'marketPulse', sector: '건설', pct: 0.02, days: 60 }] }),
 
-    /* 한국철도공사 KORAIL */
+                       
     pw({ id: 'korail.field', jobs: ['korail'], cat: 'agency', minRank: 0, directRank: 0, name: '역무·열차 실무', short: '역무·열차 실무', icon: '🚉',
       desc: '역무·열차 실무 — 실적 +8 · 스트레스 +3', cdDays: 14, effects: [{ k: 'perf', v: 8 }, { k: 'stress', v: 3 }] }),
     pw({ id: 'korail.safety_check', jobs: ['korail'], cat: 'agency', minRank: 1, directRank: 1, name: '선로 안전점검', short: '선로 안전점검', icon: '🛤️',
@@ -183,7 +183,7 @@
       desc: '고속철도 노선 확충 — 실적 +18 · 내 구역 지가 ×1.10 · 세수 ×1.07 · 개발 +2 · 지지율 +3 · 건설 업종 +2% (60일)', cdDays: 365,
       effects: [{ k: 'perf', v: 18 }, { k: 'region', priceMult: 1.10, incomeMult: 1.07, dev: 2, support: 3 }, { k: 'marketPulse', sector: '건설', pct: 0.02, days: 60 }] }),
 
-    /* 인천국제공항공사 IIAC */
+                       
     pw({ id: 'iiac.field', jobs: ['iiac'], cat: 'agency', minRank: 0, directRank: 0, name: '터미널·여객 실무', short: '터미널·여객 실무', icon: '🛫',
       desc: '터미널·여객 실무 — 실적 +8 · 스트레스 +3', cdDays: 14, effects: [{ k: 'perf', v: 8 }, { k: 'stress', v: 3 }] }),
     pw({ id: 'iiac.security_check', jobs: ['iiac'], cat: 'agency', minRank: 1, directRank: 1, name: '보안검색 강화', short: '보안검색 강화', icon: '🛡️',
@@ -203,7 +203,7 @@
       desc: '허브공항 네트워크 확장 — 실적 +18 · 내 구역 지가 ×1.10 · 세수 ×1.08 · 개발 +2 · 지지율 +3 · 소비재 업종 +2% (60일)', cdDays: 365,
       effects: [{ k: 'perf', v: 18 }, { k: 'region', priceMult: 1.10, incomeMult: 1.08, dev: 2, support: 3 }, { k: 'marketPulse', sector: '소비재', pct: 0.02, days: 60 }] }),
 
-    /* 공통 심화 — 자체 감사 / 입찰 청탁 / 낙하산 인사 청탁 (4대 기관 공통) */
+                                                      
     pw({ id: 'soc.audit_prep', jobs: ORDER.slice(), cat: 'agency', minRank: 1, directRank: 1, name: '자체 감사·청렴 점검', short: '자체 감사·청렴 점검', icon: '🧹',
       desc: '자체 감사·청렴 점검 — 청렴도 +3 · 실적 +2 · 감사 리스크 −15', cdDays: 90, effects: [{ k: 'perf', v: 2 }, { k: 'integrity', v: 3 }],
       handler: 'pubcorpHeat', hargs: [{ k: 'pubcorpHeat', v: -15 }] }),
@@ -225,7 +225,7 @@
     return out;
   }
 
-  /* ── 등록(멱등) ────────────────────────────────────────────────────────── */
+                                                                            
   if (L.PUBLIC_LADDERS && !(L.PUBLIC_LADDERS.ex && L.PUBLIC_LADDERS.ex.__b214)) {
     ORDER.forEach(function (id) {
       var inst = INSTS[id];
@@ -254,10 +254,10 @@
       if (!L.JOB_POWER_MAP[pw0.id]) { L.JOB_POWERS.push(pw0); L.JOB_POWER_MAP[pw0.id] = pw0; }
     });
   }
-  /* 공공기관 정년 60세(다른 공직·공공기관과 동일) — engine-sim payday 정년 로직이 L.PUBLIC_RETIRE_AGE[jobId] 를 읽는다 */
+                                                                                               
   if (L.PUBLIC_RETIRE_AGE) ORDER.forEach(function (id) { if (L.PUBLIC_RETIRE_AGE[id] == null) L.PUBLIC_RETIRE_AGE[id] = 60; });
 
-  /* ── 기재부 경영평가 등급(S~E) ─────────────────────────────────────────── */
+                                                                       
   var GRADES = [
     { id: 'S', label: '탁월', min: 90, mult: 1.6, budgetDelta: 0.08 },
     { id: 'A', label: '우수', min: 78, mult: 1.3, budgetDelta: 0.04 },
@@ -272,7 +272,7 @@
     return GRADES[GRADES.length - 1];
   }
 
-  /* ── 세이브 상태: s.pubcorpSoc = {v:214, inst:{ex:{budget,heat,evalAt,nextEvalAt,nextAuditAt,lastEval,lastAudit,evals,auditCount},...}, transfers:[]} ── */
+                                                                                                                                                         
   function ensure(s) {
     if (!s) return null;
     if (!s.pubcorpSoc || typeof s.pubcorpSoc !== 'object' || Array.isArray(s.pubcorpSoc)) s.pubcorpSoc = { v: 214, inst: {}, transfers: [] };
@@ -323,13 +323,13 @@
     return clamp(Math.round(raw), 0, 100);
   }
 
-  /* 기재부 경영평가 1회 시행 — 등급 확정 · 성과급(π 연동 월급여 × 배수 × 재직 개월 비례) · 예산 증감 */
+                                                                      
   function evaluate(s, id, opts) {
     opts = opts || {};
     id = id || curInstId(s); if (!id) return null;
     var p = s.player, inst = INSTS[id], rec = ensureInst(s, id); if (!rec) return null;
     var ri = null; try { ri = sim.rankInfo(s); } catch (e) {}
-    if (!ri || p.job.id !== id) return null; /* 현재 그 기관 재직 중일 때만 평가 */
+    if (!ri || p.job.id !== id) return null;                          
     var score = scoreOf(s, id);
     var g = gradeFor(score);
     var months = clamp((num(s.clock, 0) - num(rec.evalAt, 0)) / MONTH_MIN, 0, 24);
@@ -359,7 +359,7 @@
     return out;
   }
 
-  /* 국정감사·감사원 감사 1회 — heat·청렴도·비리 리스크 → 지적/환수. 수감·파면 없음(균형 리스크). */
+                                                                   
   function audit(s, id) {
     id = id || curInstId(s); if (!id) return null;
     var p = s.player, inst = INSTS[id], rec = ensureInst(s, id); if (!rec) return null;
@@ -383,7 +383,7 @@
       feed(s, '📋 국정감사·감사원 감사 — ' + inst.name + ' 지적 사항(시정 요구) · 실적 −4 · 평가 보정 −2 · 감사 리스크 ' + rec.heat + '로 완화', 'warn');
     } else {
       out.result = 'audit'; out.label = '감사원 감사 착수 — 징계·환수';
-      var fine = Math.round(Math.min(Math.max(priceOf(s, 1000000), num(p.cash, 0) * 0.03), priceOf(s, 30000000))); /* [B226] #12 최소·캡 모두 π 연동 */
+      var fine = Math.round(Math.min(Math.max(priceOf(s, 1000000), num(p.cash, 0) * 0.03), priceOf(s, 30000000)));                              
       fine = Math.max(0, Math.min(fine, Math.floor(Math.max(0, num(p.cash, 0)))));
       out.fine = fine; out.perfDelta = -8;
       if (fine > 0) {
@@ -406,7 +406,7 @@
     return out;
   }
 
-  /* dailyBus 일일 틱 — heat 월 감쇠 · 평가일/감사일 도래 시 시행 */
+                                                   
   function tick(s, d) {
     var p = s && s.player; if (!p || !p.job) return null;
     var id = curInstId(s); if (!id) return null;
@@ -423,7 +423,7 @@
     return out;
   }
 
-  /* ── 전보: 기존 public_corp(구세이브) 또는 다른 SOC 기관 → 4대 기관 (직급·근속·실적 유지) ── */
+                                                                         
   function transfer(s, targetId, opts) {
     opts = opts || {};
     var p = s && s.player;
@@ -432,7 +432,7 @@
     if (curId !== 'public_corp' && ORDER.indexOf(curId) < 0) return { ok: false, msg: '공기업(주요 공기업·4대 SOC 기관) 재직자만 전보할 수 있습니다' };
     if (ORDER.indexOf(targetId) < 0) return { ok: false, msg: '전보 대상 기관이 아닙니다' };
     if (curId === targetId) return { ok: false, msg: '이미 ' + INSTS[targetId].name + ' 소속입니다' };
-    var maxCareer = 5; /* 본부장·상임이사(5)까지 — 사장(6)은 157 임명·인준 전용 */
+    var maxCareer = 5;                                          
     var oldIdx = clamp(Math.floor(num(p.job.rankIdx, 0)), 0, 6);
     var newIdx = Math.min(oldIdx, maxCareer);
     var newJob = {
@@ -453,7 +453,7 @@
     return { ok: true, from: curId, to: targetId, rankIdx: newIdx, rankName: newName, msg: '🔁 ' + INSTS[targetId].name + ' 전보 완료 — ' + newName + ' (직급·근속·실적 유지)' };
   }
 
-  /* ── UI 패널 HTML (career 탭 내 직업 카드 안) ───────────────────────────── */
+                                                                        
   function nextDays(s, at) { return Math.max(0, Math.ceil((num(at, 0) - num(s.clock, 0)) / DAY_MIN)); }
   function panelHtml(s, p, ri) {
     if (!s || !p || !p.job) return '';
@@ -533,8 +533,8 @@
     return h.join('');
   }
 
-  /* ── 액션 어댑터 (app.js handleAction → pubcorpSocAct) ──────────────────── */
-  var _A = null; /* attach 로 받은 app 헬퍼 */
+                                                                            
+  var _A = null;                         
   function attach(api) { _A = api || null; return true; }
   function doTransfer(s, targetId) {
     var r = transfer(s, targetId);
@@ -561,7 +561,7 @@
     return true;
   }
 
-  /* ── POWER_HANDLERS: 감사 리스크(heat) 가감 ─────────────────────────────── */
+                                                                          
   if (sim.POWER_HANDLERS) {
     sim.POWER_HANDLERS.pubcorpHeat = function (s, pw0, target, hargs) {
       var d = 0;
@@ -571,7 +571,7 @@
     };
   }
 
-  /* ── dailyBus 등록 ────────────────────────────────────────────────────── */
+                                                                             
   try {
     if (sim.dailyBus && sim.dailyBus.register) sim.dailyBus.register('pubcorpB214', 64, function (s, d) { try { return tick(s, d); } catch (e) { return null; } });
   } catch (eReg) {}

@@ -1,16 +1,16 @@
-/* ===== [B229] 🌱 전 세계 자율 기부 · 화폐/자사주 소각 · 잉여 유동성 흡수(QT) · 디플레이션 사회 분위기 생태계 =====
- * 독립 모듈(engine-macro-burn.js) — engine-sim.js 5MiB 한도 보호를 위해 신규 파일로 분리.
- *   · engine-sim.js : livingBizRevMult 반환 직전 1줄 훅(사회 분위기·브랜드 신뢰 매출 배수)
- *   · app.js        : handleAction 훅 1줄 + 생활 탭 카드 1곳(🌱 사회 환원 · 통화 소각)
- *   · index.html    : <script src="engine-macro-burn.js"> 1줄
- * 상태: s.macroBurn · dailyBus 'macroBurnB229'(prio 68)
- *   - 매일   : 통화 흡수 압력 → 물가상승률·priceIndex 하방 압력(하한 0.5×개혁기준 · NaN/Inf/음수 0)
- *   - 매월   : ① 대기업(민간 기업 AI) 자율 기부·잉여현금 소각·자사주 소각 ③ AI 세력 캠페인  → 사회 분위기(mood) 갱신
- *   - 매분기 : ② 중앙은행 통화 흡수(QT)·국채 소각 + 공기업·공공기관 16종 잉여금 환수·QT·국채 소각·공공 인프라 기증
- *   - 플레이어(선택): 목적 기부(장학·연구·재난 구호) · 공공 인프라 기증 · 화폐 안정 기금(영구 소각) · 건전·품격 캠페인
- *                    → Δcash ≤ 0 · Δearned = 0 (돈복사 원천 차단) · 브랜드 신뢰/세무·정치 신뢰/명예 등급 보상 · 초고액(9,896경원) 안전
- * 노출: root.RW_MACRO_BURN_B229 · sim.macroBurnB229 · sim.macroBurnB229RevMult
- */
+                                                                                  
+                                                                        
+                                                                       
+                                                                       
+                                                             
+                                                      
+                                                                           
+                                                                                 
+                                                                            
+                                                                             
+                                                                                                        
+                                                                             
+   
 (function(root){
 'use strict';
 var sim = root.RW_SIM; if (!sim) return;
@@ -19,7 +19,7 @@ var VERSION = 'B229-1.0.0';
 var DAY = 1440;
 var STATE_KEY = 'macroBurn';
 
-/* ── 안전 수치 헬퍼 ─────────────────────────────────────────────────────── */
+                                                                         
 function clamp(v, a, b){ v = +v; if (!isFinite(v)) v = a; return v < a ? a : (v > b ? b : v); }
 function nz(v, d){ return (typeof v === 'number' && isFinite(v)) ? v : (d || 0); }
 function r2(v){ return Math.round(v * 100) / 100; }
@@ -40,7 +40,7 @@ function won(v){
   return Math.round(a).toLocaleString('ko-KR') + '원';
 }
 
-/* ── 거시 조회 헬퍼 ─────────────────────────────────────────────────────── */
+                                                                         
 function macroOf(s){ return (s && s.living && s.living.macro) || {}; }
 function baseOf(s){ var cr = s && s.econ && s.econ.currencyReform; var b = cr && cr.basePriceIndex; return (typeof b === 'number' && isFinite(b) && b > 1) ? b : 1; }
 function piOf(s){ try { var v = sim.priceIndexOf ? sim.priceIndexOf(s) : (s && s.econ && s.econ.priceIndex); if (typeof v === 'number' && isFinite(v) && v > 0) return v; } catch (e0) {} return 1; }
@@ -58,7 +58,7 @@ function ownedRegionList(s){
   return [];
 }
 
-/* ── 사회 분위기 밴드 ───────────────────────────────────────────────────── */
+                                                                        
 var BANDS = [
   { key: 'bubble', lo: 0, hi: 35, name: '거품·과시 소비', icon: '🫧', color: '#FFB0B0', desc: '사치·과시 브랜드에 보너스(매출↑) · 물가 압력 ↑' },
   { key: 'balanced', lo: 36, hi: 64, name: '균형 시장', icon: '⚖️', color: '#82A8FF', desc: '과열도 냉각도 아닌 중립 분위기' },
@@ -66,7 +66,7 @@ var BANDS = [
 ];
 function bandOf(mood){ mood = clamp(nz(mood, 50), 0, 100); return mood <= 35 ? BANDS[0] : (mood <= 64 ? BANDS[1] : BANDS[2]); }
 
-/* ── 공기업·공공기관 16종 ───────────────────────────────────────────────── */
+                                                                       
 var PUB16 = [
   { id: 'nps', name: '국민연금공단', icon: '🛡️' },
   { id: 'nhis', name: '국민건강보험공단', icon: '🏥' },
@@ -92,7 +92,7 @@ var PUB_KIND = {
   infra: { name: '공공 인프라 기증', icon: '🏗️', verb: '공공 인프라 기증' }
 };
 
-/* ── 액션 카탈로그 ──────────────────────────────────────────────────────── */
+                                                                         
 var GOALS = [
   { id: 'scholar', name: '장학 기부', icon: '🎓', desc: '인재 양성 장학금' },
   { id: 'research', name: '연구 기부', icon: '🔬', desc: '기초과학·의학 연구비' },
@@ -109,15 +109,15 @@ var HONORS = [
   { min: 1e20, name: '시대의 성인', icon: '🏛️' }
 ];
 
-/* ── 조율 상수 ──────────────────────────────────────────────────────────── */
-var K_DEFL = 0.5;          /* pressure × K = 하루 디플레 %p */
-var MAX_DEFL = 4.0;        /* 하루 최대 디플레 %p */
-var DEFL_MIN = -3.0;       /* 물가상승률 하한(기존 세수소각 B128 과 동일) */
-var DEFL_DECAY = 0.985;    /* 압력 일일 감쇠 */
-var PRESS_UNIT = 1e13;     /* 통화 흡수 1단위 = 10조원 × π */
-var PRESS_MAX = 12;        /* 압력 상한 */
+                                                                           
+var K_DEFL = 0.5;                                        
+var MAX_DEFL = 4.0;                          
+var DEFL_MIN = -3.0;                                        
+var DEFL_DECAY = 0.985;                  
+var PRESS_UNIT = 1e13;                               
+var PRESS_MAX = 12;                   
 
-/* ── 상태 초기화/정규화 ─────────────────────────────────────────────────── */
+                                                                       
 function zeroStats(){ return { corp: { donate: 0, burn: 0, buyback: 0 }, pub: { recover: 0, qt: 0, bondburn: 0, infra: 0 }, cb: { qt: 0, burn: 0 }, ai: { donate: 0, campaign: 0 }, player: { donate: 0, burn: 0, infra: 0, campaign: 0 } }; }
 function zeroPlayer(){ return { donated: 0, burned: 0, infra: 0, campaign: 0, brandPts: 0, brandBuffUntil: 0, brandBuffPct: 0, taxTrust: 0, politicalTrust: 0, lastAt: 0, count: 0, leadMonths: 0 }; }
 function ensure(s){
@@ -156,7 +156,7 @@ function ensure(s){
   return st;
 }
 
-/* ── 누적·비중 ──────────────────────────────────────────────────────────── */
+                                                                           
 function playerTotalOf(st){ var sp = st.stats.player; return numAdd(numAdd(nz(sp.donate), nz(sp.burn)), numAdd(nz(sp.infra), nz(sp.campaign))); }
 function worldTotalOf(st){
   var S = st.stats;
@@ -170,17 +170,17 @@ function honorOf(s){
   var p = playerTotalOf(st); var idx = 0;
   for (var i = 0; i < HONORS.length; i++) if (p >= HONORS[i].min) idx = i;
   var share = leadShareOf(st); var lead = p >= 1e10 && share >= 0.25;
-  if (lead && idx < 4) idx = 4; /* 기부·소각 선도(누적 100억↑ · 비중 25%↑) 시 최소 '화폐를 지킨 가문' */
+  if (lead && idx < 4) idx = 4;                                                    
   return { idx: idx, name: HONORS[idx].name, icon: HONORS[idx].icon, score: p, share: share, lead: lead };
 }
 
-/* ── 뉴스 로그 ──────────────────────────────────────────────────────────── */
+                                                                           
 function newsPush(st, o){
   st.news.unshift({ at: o.at != null ? o.at : 0, y: o.y != null ? o.y : 0, m: o.m != null ? o.m : 0, who: o.who || 'world', kind: o.kind || 'info', amt: Math.round(nz(o.amt, 0)), text: String(o.text || '').slice(0, 200) });
   if (st.news.length > 40) st.news.length = 40;
 }
 
-/* ── 통화 흡수 압력 ─────────────────────────────────────────────────────── */
+                                                                         
 function addPressure(st, amt, pi){
   amt = +amt || 0; if (!(amt > 0)) return 0;
   pi = (typeof pi === 'number' && isFinite(pi) && pi > 0) ? pi : 1;
@@ -191,14 +191,14 @@ function addPressure(st, amt, pi){
 }
 function heatOf(s){
   var infl = inflOf(s);
-  var inflHeat = clamp((infl - 2.4) / 2.2, 0, 1);     /* 2.4% → 0 · 4.6% 이상 → 1 */
-  var pxHeat = clamp((piRelOf(s) - 3.0) / 5.0, 0, 1);   /* 누적 물가(개혁 후) 3.0 → 0 · 8.0 이상 → 1 */
+  var inflHeat = clamp((infl - 2.4) / 2.2, 0, 1);                                 
+  var pxHeat = clamp((piRelOf(s) - 3.0) / 5.0, 0, 1);                                         
   var h = Math.max(inflHeat, pxHeat);
   try { if (macroOf(s).phase === 'overheat') h = Math.max(h, 0.35); } catch (e0) {}
   return clamp(h, 0, 1);
 }
 
-/* ── 일일: 압력 → 물가 하방 · 하한 안전 ─────────────────────────────────── */
+                                                                   
 function dailyPressure(s, st){
   var m = macroOf(s);
   var e = null; try { e = sim.ensureEcon ? sim.ensureEcon(s) : (s.econ || null); } catch (e0) { e = s.econ || null; }
@@ -206,8 +206,8 @@ function dailyPressure(s, st){
   var defl = 0;
   var mood = clamp(nz(st.mood, 50), 0, 100);
   if (press > 1e-9){ defl += Math.min(MAX_DEFL, press * K_DEFL); press *= DEFL_DECAY; if (press < 1e-6) press = 0; st.pressure = press; }
-  if (mood >= 65){ defl += 0.010 + (mood - 65) / 35 * 0.020; } /* 건전·품격 사회의 완만한 디플레이션 압력 */
-  if (mood <= 35){ defl -= 0.004 * (36 - mood) / 36; }          /* 거품·과시 사회의 물가 압력 ↑ */
+  if (mood >= 65){ defl += 0.010 + (mood - 65) / 35 * 0.020; }                             
+  if (mood <= 35){ defl -= 0.004 * (36 - mood) / 36; }                                 
   defl = clamp(defl, -0.5, MAX_DEFL);
   if (Math.abs(defl) > 1e-12 && m && typeof m === 'object'){
     var inf = nz(m.inflation, 2.4);
@@ -216,7 +216,7 @@ function dailyPressure(s, st){
     st.deflNow = r2(Math.max(0, defl));
     st.deflDays = (inf < 0) ? (nz(st.deflDays, 0) + 1) : 0;
   } else if (st.deflNow !== 0) st.deflNow = 0;
-  /* 하한·유한 안전: priceIndex ∈ [0.5×개혁기준, 10×개혁기준] */
+                                                  
   if (e && typeof e === 'object'){
     var base = baseOf(s), floor = 0.5 * base, cap = 10.0 * base;
     if (typeof e.priceIndex !== 'number' || !isFinite(e.priceIndex) || e.priceIndex <= 0) e.priceIndex = base;
@@ -225,7 +225,7 @@ function dailyPressure(s, st){
   }
 }
 
-/* ── 안전 차감 ──────────────────────────────────────────────────────────── */
+                                                                           
 function takeCash(p, amt){
   amt = Math.floor(+amt || 0);
   var cash = nz(p && p.cash, 0);
@@ -235,14 +235,14 @@ function takeCash(p, amt){
   var before = p.cash;
   try { if (typeof sim.cashDelta === 'function') sim.cashDelta(p, -take); else p.cash = before - take; } catch (e0) { p.cash = before - take; }
   if (typeof p.cash !== 'number' || !isFinite(p.cash) || p.cash < 0) p.cash = 0;
-  if (p.cash > before) p.cash = before; /* 절대 증가 금지 */
+  if (p.cash > before) p.cash = before;               
   var delta = before - p.cash;
   return { taken: take, delta: delta > 0 ? delta : 0 };
 }
 function amtTier(amt){ return clamp(Math.floor(Math.log10(Math.max(1, +amt || 1))) - 6, 0, 14); }
 
-/* ── 브랜드 신뢰·세무/정치 신뢰 보상 ────────────────────────────────────── */
-/* B84 brand9B84.setIndices 는 '절대값 설정' API — 현재값을 읽어 증감분을 더해 다시 설정한다 */
+                                                                  
+                                                                       
 function bumpBrand(E, s, b, dd){
   if (!E || typeof E.setIndices !== 'function' || typeof E.brandOf !== 'function') return null;
   var br = E.brandOf(s, b); if (!br) return null;
@@ -267,7 +267,7 @@ function brandBoost(s, st, kind, tier){
     for (var i = 0; i < list.length; i++){
       var b = list[i]; if (!b || b.seized) continue;
       var bt = (LIF().BIZ_MAP || {})[b.typeId] || null;
-      if (bt && bt.adult && !(s.settings && s.settings.adultMode)) continue;
+      if (bt && bt.adult && !(s.settings && false)) continue;
       try {
         var br0 = E.brandOf ? E.brandOf(s, b) : null; var sc0 = br0 ? nz(br0.score, 0) : 0;
         var br1 = bumpBrand(E, s, b, dd);
@@ -294,7 +294,7 @@ function trustBoost(s, p, st, kind, tier){
   return { pol: polAdd, integrity: intAdd, taxRiskCut: taxCut };
 }
 
-/* ── 월간: ① 대기업·민간 기업(AI) 자율 기부·소각 ────────────────────────── */
+                                                                
 function corpTick(s, st, dt, ym, heat, moodV, pi){
   var agg = { donate: 0, burn: 0, buyback: 0, n: 0 };
   var list = Array.isArray(s.aiConglomerates) ? s.aiConglomerates : [];
@@ -303,7 +303,7 @@ function corpTick(s, st, dt, ym, heat, moodV, pi){
     var c = list[i]; if (!c) continue;
     var cash = nz(c.cash, 0); if (!(cash > 0)) continue;
     var liq = clamp(cash / 2e12, 0.5, 3);
-    var rate = (0.0008 + 0.012 * Math.pow(moodV, 1.6) + 0.016 * heat) * liq; /* 월 환원율 */
+    var rate = (0.0008 + 0.012 * Math.pow(moodV, 1.6) + 0.016 * heat) * liq;            
     var amt = Math.floor(cash * rate);
     if (!(amt > 10000)) continue;
     var dShare = clamp(0.60 - 0.25 * heat, 0.30, 0.75);
@@ -328,7 +328,7 @@ function corpTick(s, st, dt, ym, heat, moodV, pi){
   return agg;
 }
 
-/* ── 월간: ③ AI 세력 — 분위기 반응 캠페인·기부 ──────────────────────────── */
+                                                                 
 function aiTick(s, st, dt, ym, heat, moodV){
   var agg = { donate: 0, campaign: 0, n: 0 };
   var fs = s.factions || {};
@@ -351,7 +351,7 @@ function aiTick(s, st, dt, ym, heat, moodV){
   return agg;
 }
 
-/* ── 분위기에 따른 플레이어 사업체 브랜드 조정(사치 vs 신뢰) ───────────── */
+                                                        
 function isLuxuryBiz(s, b, bt){
   if (!bt) return false;
   try { var t = (bt.tiers && b && b.tier != null) ? bt.tiers[b.tier] : null; if (t && t.vip) return true; } catch (e0) {}
@@ -367,7 +367,7 @@ function moodBrandTick(s, st, bandKey){
   for (var i = 0; i < list.length; i++){
     var b = list[i]; if (!b || b.seized) continue;
     var bt = (LIF().BIZ_MAP || {})[b.typeId] || null; if (!bt) continue;
-    if (bt.adult && !(s.settings && s.settings.adultMode)) continue;
+    if (bt.adult && !(s.settings && false)) continue;
     var lux = isLuxuryBiz(s, b, bt);
     try {
       if (bandKey === 'virtuous'){
@@ -381,7 +381,7 @@ function moodBrandTick(s, st, bandKey){
   return n;
 }
 
-/* ── 월간 틱 ────────────────────────────────────────────────────────────── */
+                                                                            
 function monthlyTick(s, st, dt, ym){
   var heat = heatOf(s); var moodV = clamp(st.mood, 0, 100) / 100; var pi = piOf(s);
   var band0 = bandOf(st.mood);
@@ -390,11 +390,11 @@ function monthlyTick(s, st, dt, ym){
   var c = corpTick(s, st, dt, ym, heat, moodV, pi); rec.corp = { donate: c.donate, burn: c.burn, buyback: c.buyback, n: c.n };
   var a = aiTick(s, st, dt, ym, heat, moodV); rec.ai = { donate: a.donate, campaign: a.campaign, n: a.n };
 
-  /* 이번 달 플레이어 환원액(직전 월간 틱 이후 증가분) */
+                                     
   var pNow = playerTotalOf(st); var pPrev = nz(st._pPrev, 0);
   var pMonth = pNow > pPrev ? (pNow - pPrev) : 0; st._pPrev = pNow; rec.player = pMonth;
 
-  /* 분위기 갱신 — 살아 있는 피드백 루프 */
+                             
   var world = c.donate + c.burn + c.buyback + a.donate + a.campaign;
   var moodAdd = 0.20 + 120 * (world / PRESS_UNIT) + Math.min(20, 150 * (pMonth / PRESS_UNIT)) - 6.0 * heat + (50 - st.mood) * 0.10;
   if (!isFinite(moodAdd)) moodAdd = 0;
@@ -403,10 +403,10 @@ function monthlyTick(s, st, dt, ym){
   rec.moodAdd = r2(moodAdd); rec.mood1 = r2(moodNew);
   var band1 = bandOf(moodNew);
 
-  /* 월간 브랜드 분위기 조정 */
+                     
   try { rec.brandMoodN = moodBrandTick(s, st, band1.key); } catch (eBm) {}
 
-  /* 선도 보너스: 이번 달 플레이어 비중 ≥ 25% */
+                                  
   var mTotal = world + pMonth;
   var leadPct = mTotal > 0 ? pMonth / mTotal : 0;
   rec.leadPct = r3(leadPct);
@@ -417,7 +417,7 @@ function monthlyTick(s, st, dt, ym){
     newsPush(st, { at: s.clock, y: dt.y, m: dt.m, who: 'player', kind: 'lead', amt: pMonth, text: '👑 선도 환원 — 이달 세상 환원의 ' + Math.round(leadPct * 100) + '%를 내가 이끌었다 (' + won(pMonth) + ') · 분위기 +2' });
   } else rec.leadBonus = false;
 
-  /* 월간 뉴스 헤드라인(게임 뉴스·피드) */
+                            
   try {
     var ctot = c.donate + c.burn + c.buyback, atot = a.donate + a.campaign;
     var head = '자율 환원의 달 — 기업 ' + won(ctot) + ' · AI 세력 ' + won(atot) + ' · 사회 분위기 ' + Math.round(st.mood) + '점(' + band1.name + ')';
@@ -430,7 +430,7 @@ function monthlyTick(s, st, dt, ym){
   return rec;
 }
 
-/* ── 공공 인프라 기증 효과 ──────────────────────────────────────────────── */
+                                                                      
 function applyInfraGift(s, amt, inst, tagKey){
   var out = { rid: null, supportAdd: 0, priceMult: null, dev: null, regionName: '' };
   var list = ownedRegionList(s);
@@ -455,15 +455,15 @@ function applyInfraGift(s, amt, inst, tagKey){
   return out;
 }
 
-/* ── 분기: ② 중앙은행 QT + 공기업·공공기관 16종 ─────────────────────────── */
+                                                                 
 function quarterlyTick(s, st, dt, qk){
   var heat = heatOf(s); var pi = piOf(s); var moodV = clamp(st.mood, 0, 100) / 100;
   var rec = { qk: qk, at: s.clock, y: dt.y, m: dt.m, heat: r2(heat), cb: { qt: 0 }, pub: { recover: 0, qt: 0, bondburn: 0, infra: 0, n: 0 }, mood0: r2(st.mood) };
 
-  /* 중앙은행 — 과열 시 통화 흡수(QT)·국채 소각, 평상시 완만한 흡수 (실질 기준 × 명목 물가 π) */
+                                                                 
   var cbQt = (heat < 0.10) ? 1.5e12 : (4e12 + 2.8e13 * heat);
   cbQt *= (0.9 + 0.2 * h01('cb|' + qk));
-  if (st.mood >= 65) cbQt += 2e12 * (st.mood - 64) / 36; /* 건전·환원 사회의 자율 QT */
+  if (st.mood >= 65) cbQt += 2e12 * (st.mood - 64) / 36;                      
   cbQt = Math.round(cbQt * pi);
   if (cbQt > 0){
     st.stats.cb.qt = numAdd(st.stats.cb.qt, cbQt);
@@ -474,14 +474,14 @@ function quarterlyTick(s, st, dt, qk){
       text: '🏛️ 한국은행 — 통화 흡수(QT) · 국채 소각 ' + won(cbQt) + (heat >= 0.5 ? ' (물가 과열 대응)' : ' (완만한 흡수)') });
   }
 
-  /* 공기업·공공기관 16종 */
+                    
   for (var i = 0; i < PUB16.length; i++){
     var inst = PUB16[i];
     var roll = h01(inst.id + '|' + qk + '|act');
     var actP = 0.30 + 0.70 * heat;
     if (roll >= actP) continue;
     var mag = (0.35 + 1.65 * heat) * (0.7 + 0.6 * h01(inst.id + '|' + qk + '|mag'));
-    var amt = Math.round(5e11 * mag * pi); /* 실질 기준 × 명목 물가 π */
+    var amt = Math.round(5e11 * mag * pi);                      
     if (!(amt > 0)) continue;
     var kk = h01(inst.id + '|' + qk + '|kind');
     var kind = kk < 0.22 ? 'recover' : (kk < 0.52 ? 'qt' : (kk < 0.78 ? 'bondburn' : 'infra'));
@@ -497,13 +497,13 @@ function quarterlyTick(s, st, dt, qk){
     }
   }
 
-  /* 분기 분위기 보정 */
+                 
   var qTot = rec.cb.qt + rec.pub.recover + rec.pub.qt + rec.pub.bondburn + rec.pub.infra;
   var qm = 0.3 + 2.0 * clamp(qTot / PRESS_UNIT / 8, 0, 1) - 1.2 * heat;
   st.mood = clamp(st.mood + qm, 0, 100);
   rec.moodAdd = r2(qm); rec.mood1 = r2(st.mood);
 
-  /* 분기 헤드라인 */
+               
   try {
     var pubTot = rec.pub.recover + rec.pub.qt + rec.pub.bondburn + rec.pub.infra;
     var hq = '분기 통화 흡수·환원 — 중앙은행 QT ' + won(rec.cb.qt) + ' · 공기업·공공기관 16종 ' + rec.pub.n + '곳 ' + won(pubTot) + (heat >= 0.5 ? ' · 물가 과열 대응' : '');
@@ -515,10 +515,10 @@ function quarterlyTick(s, st, dt, qk){
   return rec;
 }
 
-/* ── dailyBus 틱 (매일) ─────────────────────────────────────────────────── */
+                                                                            
 function busTick(s, d){
   var st = ensure(s); if (!st) return null;
-  if (st.flags && st.flags.paused) return null; /* 테스트 전용 정지 토글 */
+  if (st.flags && st.flags.paused) return null;                   
   var dt = (d && typeof d.y === 'number' && typeof d.m === 'number') ? d : dtOf(s);
   var dayIdx = Math.floor(nz(s.clock, 0) / DAY);
   if (st.lastDayIdx === dayIdx) return { skipped: true };
@@ -533,7 +533,7 @@ function busTick(s, d){
   return { day: dayIdx, ym: ym, qk: qk };
 }
 
-/* ── 플레이어 참여(선택) ────────────────────────────────────────────────── */
+                                                                       
 function fail(msg){ return { ok: false, msg: msg }; }
 function okObj(o){ o = o || {}; o.ok = true; return o; }
 function goalOf(id){ for (var i = 0; i < GOALS.length; i++) if (GOALS[i].id === id) return GOALS[i]; return GOALS[0]; }
@@ -594,11 +594,11 @@ function act(s, kind, opts){
     newsText = '📣 나 — 건전·품격 캠페인 ' + won(rec.taken);
   }
 
-  /* 지출 장부 — earned 는 절대 건드리지 않는다(Δearned = 0) */
+                                                 
   try { if (p.lifetime) p.lifetime.spent = numAdd(nz(p.lifetime.spent, 0), rec.taken); } catch (e0) {}
   try { ledger(s, '환원', label + ' (' + won(rec.taken) + ')', -rec.taken, [{ k: '환원', t: label, a: -rec.taken }]); } catch (e1) {}
 
-  /* 보상 */
+          
   moodGain = r2(moodGain);
   st.mood = clamp(st.mood + moodGain, 0, 100);
   var br = brandBoost(s, st, kind, tier);
@@ -630,7 +630,7 @@ function act(s, kind, opts){
   return okObj(out);
 }
 
-/* ── 요약 ───────────────────────────────────────────────────────────────── */
+                                                                             
 function summary(s){
   var st = ensure(s); if (!st) return null;
   var band = bandOf(st.mood);
@@ -658,7 +658,7 @@ function summaryText(s){
   return b.icon + ' ' + b.name + ' ' + Math.round(st.mood) + ' · 소각 ' + won(st.burnedTotal) + ' · 물가 ×' + piOf(s).toFixed(2);
 }
 
-/* ── 매출 배수 훅 (engine-sim.js livingBizRevMult 1줄) ──────────────────── */
+                                                                         
 function revMult(s, b, bt){
   var st = s && s[STATE_KEY]; if (!st) return 1;
   var mood = clamp(nz(st.mood, 50), 0, 100);
@@ -675,7 +675,7 @@ function revMult(s, b, bt){
   return clamp(m, 0.90, 1.15);
 }
 
-/* ── UI 카드 (생활 탭 · 360px) ──────────────────────────────────────────── */
+                                                                          
 var host = null;
 function attach(h){ host = h || host; injectStyle(); return true; }
 function injectStyle(){
@@ -808,7 +808,7 @@ function domAct(a, d){
   return true;
 }
 
-/* ── API ────────────────────────────────────────────────────────────────── */
+                                                                               
 var API = {
   __v: VERSION, version: VERSION, STATE_KEY: STATE_KEY,
   BANDS: BANDS, GOALS: GOALS, PUB16: PUB16, AMT_TIERS: AMT_TIERS, HONORS: HONORS,

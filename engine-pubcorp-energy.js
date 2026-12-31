@@ -1,9 +1,9 @@
-/* [B215] 에너지·자원 공기업 4종 심화 — 한국전력공사(kepco) · 한국수자원공사(kwater) · 한국가스공사(kogas) · 한국석유공사(knoc)
- *  · 독립 모듈(engine-pubcorp-energy.js). engine-sim.js 최소 훅(직무활동/직급권한 핸들러/원가/디렉터리/이벤트) + index.html 1줄 + app.js 카드 1곳.
- *  · 등록: L.JOBS / L.JOB_MAP / L.JOB_POWERS / L.JOB_POWER_MAP — 로드 시 attach() 1회(멱등).
- *  · 상태: s.pce215 (구세이브 자동 초기화). 일일 dailyBus('pubcorpEnergyB215', 63) · 월간(1일) 경영평가·성과급.
- *  · 연동: 전기요금·예비율 → 제조·반도체·데이터센터·정유 원가(addCost) / 전략비축유·LNG → 원유선물·정유·물가(π) / 가뭄·방재 → 농업·식품·건설·지역 지지율 / 경영평가 S~E · 국정감사·감사원 리스크.
- */
+                                                                                           
+                                                                                                                    
+                                                                                     
+                                                                                         
+                                                                                                                                 
+   
 (function(root){
 'use strict';
 var VERSION='B215-1.0.0';
@@ -22,7 +22,7 @@ function priceOf(s,v){var i=INT();try{if(i.priceOf)return i.priceOf(s,v);}catch(
 function dtOf(clock){var sim=SIM();try{return sim&&sim.dt?sim.dt(clock):null;}catch(e){return null;}}
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
-/* ══════════════════════════ 1. 기관 메타 ══════════════════════════ */
+                                                                    
 var ORG_ORDER=['kepco','kwater','kogas','knoc'];
 var ORGS={
  kepco:{id:'kepco',name:'한국전력공사',short:'한전',icon:'⚡',en:'KEPCO'},
@@ -33,7 +33,7 @@ var ORGS={
 function isOrgJob(id){return ORG_ORDER.indexOf(String(id||''))>=0;}
 function catOverride(jobId){return isOrgJob(jobId)?'agency':null;}
 
-/* 경영평가 등급 S~E — 성과급 배율(기본급 대비 · π 연동) */
+                                         
 var GRADES=[
  {id:'S',min:88,rate:0.15,label:'탁월'},
  {id:'A',min:76,rate:0.10,label:'우수'},
@@ -49,7 +49,7 @@ function gradeOf(score){
  return {id:g.id,label:g.label,rate:g.rate,min:g.min,score:sc};
 }
 
-/* ══════════════════════════ 2. 직군(JOBS) 정의 ══════════════════════════ */
+                                                                          
 var JOB_DEFS=[
 {id:'kepco',name:'한국전력공사 (KEPCO · 송배전·전력수급)',cat:'공공기관',publicExam:true,kcalPerHour:22,
  req:{minAge:19,edu:'high',stats:{knowledge:52}},
@@ -105,7 +105,7 @@ var JOB_DEFS=[
  desc:'신입사원→대리→과장→처장→상임이사→사장 · NCS 공채 · 전략비축유 비축/방출·동해/해외 유전 시추·석유제품 유통 안정·유가 급등락 대응'}
 ];
 
-/* 일일 직무활동(기존 jobWork — 4개/기관) */
+                                 
 function A(id,label,perf,o){o=o||{};return {id:id,label:label,perf:perf,hours:o.hours||2,pay:o.pay||0,know:o.know||0,stress:o.stress==null?3:o.stress,fatigue:o.fatigue==null?5:o.fatigue,stat:o.stat||null,risk:o.risk||0,incident:o.incident||''};}
 var ACTS={
  kepco:[A('grid','⚡ 송배전 설비 점검',9,{stress:4,know:0.3,risk:0.03,incident:'정전 복구 현장 — 안전 점검'}),A('substation','🔌 변전소·배전선로 순시',8,{stress:5,fatigue:6}),A('night','🌙 야간 전력수급 당직',11,{hours:3,pay:1.5,stress:8}),A('study','📚 전력계통·전기안전 교육',4,{know:0.8,stress:1})],
@@ -115,12 +115,12 @@ var ACTS={
 };
 function actsFor(jobId){var a=ACTS[jobId];if(!a)return null;return a.slice();}
 
-/* ══════════════════════════ 3. 직급 권한(JOB_POWERS) 33종 ══════════════════════════ */
+                                                                                    
 function PW(o){
- return Object.assign({jobs:[o.job],cat:'agency',adultOnly:false,legal:true,once:false,risk:{corruption:0,expose:0},effects:[],handler:'pce215',hargs:[{k:'pce',op:o.op||o.id}],target:'none'},o);
+ return Object.assign({jobs:[o.job],cat:'agency',__adltOff:false,legal:true,once:false,risk:{corruption:0,expose:0},effects:[],handler:'pce215',hargs:[{k:'pce',op:o.op||o.id}],target:'none'},o);
 }
 var POWERS=[
- /* ── 한국전력공사 ── */
+                   
  PW({id:'kepco.field',job:'kepco',minRank:0,directRank:0,name:'송배전 설비 현장점검',icon:'⚡',desc:'안전지수 +3 · 경영평가 점수 +0.8 · 실적 +6 · 스트레스 +3',cdDays:14,effects:[{k:'perf',v:6},{k:'stress',v:3}],op:'kepco_field'}),
  PW({id:'kepco.grid',job:'kepco',minRank:1,directRank:3,approvalLabel:'처장',name:'송배전망 증설·계통 보강',icon:'🔌',desc:'전력 예비율 +1.5%p · 경영평가 +3.2 · 부채 +0.25조원 · 반도체 업종 +0.3% (60일) · 실적 +10',cdDays:120,effects:[{k:'perf',v:10}],op:'kepco_grid'}),
  PW({id:'kepco.renew',job:'kepco',minRank:1,directRank:2,approvalLabel:'과장',name:'재생에너지 계통연계 확대',icon:'🌞',desc:'재생 비중 +2.5 · 예비율 +0.6%p · 경영평가 +2.2 · 내 구역 지지율 +1 · 실적 +8',cdDays:90,effects:[{k:'perf',v:8}],op:'kepco_renew'}),
@@ -129,7 +129,7 @@ var POWERS=[
  PW({id:'kepco.tariff_cut',job:'kepco',minRank:2,directRank:4,approvalLabel:'상임이사',name:'전기요금 인하·동결',icon:'💡',desc:'산업용 전기요금 지수 −0.04(하한 0.85) · 내 구역 지지율 +1.2 · 부채 +0.35조원 · 반도체·화학 업종 +0.5% (45일) · 실적 +8',cdDays:150,effects:[{k:'perf',v:8}],op:'kepco_tariff_cut'}),
  PW({id:'kepco.debt',job:'kepco',minRank:3,directRank:3,name:'누적적자·한전채 관리(자구계획)',icon:'📉',desc:'부채 −0.8조원 · 경영평가 +2.6 · 실적 +10 · 스트레스 +5',cdDays:180,effects:[{k:'perf',v:10},{k:'stress',v:5}],op:'kepco_debt'}),
  PW({id:'kepco.president',job:'kepco',minRank:5,directRank:5,name:'전력 정책 총괄(사장)',icon:'🏛️',desc:'예비율 +2%p · 재생 +3 · 부채 −0.5조원 · 경영평가 +4.5 · 내 구역 지지율 +1 · 반도체 +0.4% (60일) · 물가 −0.05% · 실적 +15',cdDays:240,effects:[{k:'perf',v:15}],op:'kepco_president'}),
- /* ── 한국수자원공사 ── */
+                    
  PW({id:'kwater.field',job:'kwater',minRank:0,directRank:0,name:'댐·정수장 안전점검',icon:'💧',desc:'안전지수 +3 · 경영평가 +0.8 · 실적 +6 · 스트레스 +3',cdDays:14,effects:[{k:'perf',v:6},{k:'stress',v:3}],op:'kwater_field'}),
  PW({id:'kwater.dam',job:'kwater',minRank:1,directRank:3,approvalLabel:'처장',name:'다목적댐 건설·증고',icon:'🏗️',desc:'댐 저수지수 +4%p · 홍수위험 −5 · 경영평가 +3.2 · 부채 +0.3조원 · 실적 +10',cdDays:150,effects:[{k:'perf',v:10}],op:'kwater_dam'}),
  PW({id:'kwater.release',job:'kwater',minRank:1,directRank:1,name:'댐 방류·홍수 조절',icon:'🌊',desc:'홍수위험 −14 · 저수지수 −3%p · 내 구역 지지율 +1.2 · 경영평가 +1.5(홍수위험 60↑ 시 +2.5) · 실적 +8',cdDays:30,effects:[{k:'perf',v:8}],op:'kwater_release'}),
@@ -139,7 +139,7 @@ var POWERS=[
  PW({id:'kwater.hydro',job:'kwater',minRank:2,directRank:2,name:'수력발전 증설',icon:'⚡',desc:'수력 비중 +2 · 전력 예비율 +0.8%p · 경영평가 +2.2 · 실적 +8',cdDays:120,effects:[{k:'perf',v:8}],op:'kwater_hydro'}),
  PW({id:'kwater.citydev',job:'kwater',minRank:3,directRank:3,name:'친수구역(수변도시) 개발',icon:'🏙️',desc:'대상 구역 개발 +1 · 지지율 +3 · 지가 ×1.04 · 세수 ×1.03 · 경영평가 +3 · 부채 +0.4조원 · 실적 +10',cdDays:180,target:'region',effects:[{k:'perf',v:10}],op:'kwater_citydev'}),
  PW({id:'kwater.president',job:'kwater',minRank:5,directRank:5,name:'수자원 정책 총괄(사장)',icon:'🏛️',desc:'저수지수 +5%p · 홍수위험 −8 · 가뭄 −15 · 경영평가 +4.5 · 내 구역 지지율 +1 · 부채 −0.3조원 · 실적 +15',cdDays:240,effects:[{k:'perf',v:15}],op:'kwater_president'}),
- /* ── 한국가스공사 ── */
+                   
  PW({id:'kogas.field',job:'kogas',minRank:0,directRank:0,name:'주배관망·LNG기지 점검',icon:'🔥',desc:'안전지수 +3 · 경영평가 +0.8 · 실적 +6 · 스트레스 +3',cdDays:14,effects:[{k:'perf',v:6},{k:'stress',v:3}],op:'kogas_field'}),
  PW({id:'kogas.lng_deal',job:'kogas',minRank:1,directRank:3,approvalLabel:'처장',name:'해외 LNG 장기 도입계약',icon:'🚢',desc:'계약 이행률 +8 · LNG 비축일수 +2일 · 도매요금 −0.02 · 경영평가 +3.0 · 부채 +0.2조원 · 실적 +10',cdDays:150,effects:[{k:'perf',v:10}],op:'kogas_lng_deal'}),
  PW({id:'kogas.pipeline',job:'kogas',minRank:1,directRank:2,approvalLabel:'과장',name:'주배관망 확장',icon:'🛢️',desc:'배관망 지수 +6 · 안전 +1.5 · 경영평가 +2.2 · 부채 +0.3조원 · 실적 +8',cdDays:120,effects:[{k:'perf',v:8}],op:'kogas_pipeline'}),
@@ -148,7 +148,7 @@ var POWERS=[
  PW({id:'kogas.wholesale_cut',job:'kogas',minRank:2,directRank:4,approvalLabel:'상임이사',name:'도매 가스요금 인하·동결',icon:'💨',desc:'도매요금 지수 −0.04(하한 0.80) · 내 구역 지지율 +1.2 · 부채 +0.25조원 · 도시가스·화학 원가↓ · 실적 +8',cdDays:150,effects:[{k:'perf',v:8}],op:'kogas_wholesale_cut'}),
  PW({id:'kogas.overseas',job:'kogas',minRank:3,directRank:3,name:'해외 자원개발 지분 투자',icon:'🌍',desc:'해외 지분 +5 · 계약 이행률 +2 · 경영평가 +2.4 · 부채 +0.3조원 · 비리 +3 · 적발 5% · 실적 +10',cdDays:180,risk:{corruption:3,expose:0.05},effects:[{k:'perf',v:10}],op:'kogas_overseas'}),
  PW({id:'kogas.president',job:'kogas',minRank:5,directRank:5,name:'가스 정책 총괄(사장)',icon:'🏛️',desc:'계약 이행률 +10 · LNG 비축 +2일 · 도매요금 −0.02 · 경영평가 +4.5 · 부채 −0.2조원 · 내 구역 지지율 +1 · 실적 +15',cdDays:240,effects:[{k:'perf',v:15}],op:'kogas_president'}),
- /* ── 한국석유공사 ── */
+                   
  PW({id:'knoc.field',job:'knoc',minRank:0,directRank:0,name:'비축기지·유전 현장점검',icon:'🛢️',desc:'안전지수 +3 · 경영평가 +0.8 · 실적 +6 · 스트레스 +3',cdDays:14,effects:[{k:'perf',v:6},{k:'stress',v:3}],op:'knoc_field'}),
  PW({id:'knoc.explore',job:'knoc',minRank:1,directRank:3,approvalLabel:'처장',name:'해외·동해 유전 시추',icon:'⛏️',desc:'시추 지수 +8 · 공급능력 +15 · 경영평가 +2.6 · 부채 +0.3조원 · 적발 4% · 실적 +10',cdDays:150,risk:{corruption:0,expose:0.04},effects:[{k:'perf',v:10}],op:'knoc_explore'}),
  PW({id:'knoc.spr_fill',job:'knoc',minRank:1,directRank:1,name:'전략비축유 비축',icon:'📦',desc:'비축일수 +4일(상한 130일) · 경영평가 +1.2(비축 60일 미만 시 +1.6) · 실적 +8',cdDays:60,effects:[{k:'perf',v:8}],op:'knoc_spr_fill'}),
@@ -159,7 +159,7 @@ var POWERS=[
  PW({id:'knoc.president',job:'knoc',minRank:5,directRank:5,name:'석유 정책 총괄(사장)',icon:'🏛️',desc:'비축 +6일 · 공급 +15 · 원유 선물 −1.0% · 유가안정 +10 · 경영평가 +4.5 · 내 구역 지지율 +1 · 실적 +15',cdDays:240,effects:[{k:'perf',v:15}],op:'knoc_president'})
 ];
 
-/* ══════════════════════════ 4. 상태(s.pce215) ══════════════════════════ */
+                                                                           
 function defaults(){
  return {
   v:215,build:VERSION,lastDay:'',monthKey:'',yearKey:'',lastPayKey:'',auditEventAt:0,alertLow:false,
@@ -200,7 +200,7 @@ function ensure(s){
  return st;
 }
 
-/* 경영평가 목표점수(지표 기반) — 일일 3%씩 수렴 */
+                                  
 function targetScore(st,id){
  var t;
  if(id==='kepco'){var k=st.kepco;
@@ -215,21 +215,21 @@ function targetScore(st,id){
  return CL(t,5,97);
 }
 
-/* 계절 계수(월 1~12) */
+                   
 var SEASON={
- kepcoReserve:[12,10,14,15,15,12,10,10,13,15,15,12],      /* 겨울·여름 피크 낮음 */
+ kepcoReserve:[12,10,14,15,15,12,10,10,13,15,15,12],                       
  waterTarget:[62,60,64,66,68,80,92,90,78,70,64,60],
- lngDrain:[0.14,0.14,0.03,0.02,0.02,0.02,0.02,0.02,0.03,0.05,0.10,0.16], /* 겨울 난방 소비 */
+ lngDrain:[0.14,0.14,0.03,0.02,0.02,0.02,0.02,0.02,0.03,0.05,0.10,0.16],               
  floodTarget:[10,10,14,18,22,52,68,66,34,18,12,10]
 };
 
-/* ══════════════════════════ 5. 경제 연동 헬퍼 ══════════════════════════ */
-/* ① 전기요금 → 제조·반도체·데이터센터·정유 원가 비중 */
+                                                                       
+                                    
 var ELEC_SHARE={fac_semi:0.09,data_center:0.14,refinery:0.06,fac_chem:0.08,steel:0.08,fac_auto:0.04,battery:0.06,shipbuilding:0.03,automaker:0.05,fac_food:0.02,fac_logi:0.02,pharma:0.03,power_plant:0.03,grid_equipment:0.02,fac_logi:0.02,semiconductor:0.08};
-/* ② 광역상수도·가뭄 → 농업·식품·건설 */
+                           
 var WATER_SHARE={agri:0.10,smart_farm:0.10,ranch:0.06,healthfood:0.05,fac_food:0.05,restaurant:0.02,hansik:0.015,bunsik:0.012,chicken:0.012,food_nutrition:0,construction:0.025};
 var FLOOD_TYPES={construction:1,interior_shop:1,architecture:0};
-/* ③ 도매 가스요금 → 도시가스·발전·화학·식품 */
+                               
 var GAS_SHARE={city_gas:0.35,lng_terminal:0.10,power_plant:0.08,fac_chem:0.06,steel:0.04,fac_food:0.03,restaurant:0.02,fac_auto:0.015,battery:0.02};
 
 function addCost(s,b,bt,rev){
@@ -241,33 +241,33 @@ function addCost(s,b,bt,rev){
   var eSh=ELEC_SHARE[t]||0;
   if(eSh>0){
    var k=st.kepco;var delta=CL(NUM(k.tariff,1)-1,-0.2,0.4);
-   if(NUM(k.reserve,13)<5)delta+=0.06;            /* 예비율 5% 미만 — 전력수급 경보: 생산 차질 원가 */
+   if(NUM(k.reserve,13)<5)delta+=0.06;                                               
    if(delta)out+=Math.round(rev*eSh*delta);
   }
   var wSh=WATER_SHARE[t]||0;
   if(wSh>0){
    var kw=st.kwater;
    var wd=CL(NUM(kw.water,72),0,100);
-   if(wd<55)out+=Math.round(rev*wSh*((55-wd)/100)*0.8);           /* 가뭄 — 용수 원가 */
-   out+=Math.round(rev*wSh*CL(NUM(kw.tariff,1)-1,-0.2,0.4)*0.5);  /* 광역상수도 요금 */
-   if(FLOOD_TYPES[t]&&NUM(kw.flood,18)>70)out+=Math.round(rev*0.02*((NUM(kw.flood,18)-70)/30)); /* 홍수 — 건설 중단·보강 */
+   if(wd<55)out+=Math.round(rev*wSh*((55-wd)/100)*0.8);                           
+   out+=Math.round(rev*wSh*CL(NUM(kw.tariff,1)-1,-0.2,0.4)*0.5);                
+   if(FLOOD_TYPES[t]&&NUM(kw.flood,18)>70)out+=Math.round(rev*0.02*((NUM(kw.flood,18)-70)/30));                    
   }
   var gSh=GAS_SHARE[t]||0;
   if(gSh>0){
    var g=st.kogas;
    out+=Math.round(rev*gSh*CL(NUM(g.wholesale,1)-1,-0.2,0.4));
-   if(NUM(g.lngDays,18)<6)out+=Math.round(rev*gSh*0.08);          /* LNG 재고 경고 */
+   if(NUM(g.lngDays,18)<6)out+=Math.round(rev*gSh*0.08);                         
   }
   return out;
  }catch(e){return 0;}
 }
 
-/* 원유 선물(futures.oil) 드리프트 — sim.cmdtyB126Drift 래핑(무패치 훅) */
+                                                            
 function oilDrift(s){
  try{
   var st=s&&s.pce215;if(!st||st.v!==215)return 0;
   var n=st.knoc,k=st.kogas;var d=0;
-  if(s.clock<NUM(n.releaseUntil,0))d-=0.0022;                 /* 전략비축유 방출 효과(30일) */
+  if(s.clock<NUM(n.releaseUntil,0))d-=0.0022;                                       
   if(NUM(n.sprDays,92)>105)d-=0.0003;else if(NUM(n.sprDays,92)<55)d+=0.0006;
   if(k&&NUM(k.lngDays,18)<7)d+=0.0002;
   return CL(d,-0.004,0.004);
@@ -331,9 +331,9 @@ function addSupportOwned(s,v){
  }catch(e){return 0;}
 }
 
-/* ══════════════════════════ 6. 직급 권한 핸들러(op) ══════════════════════════ */
+                                                                            
 var OPS={
- /* ── KEPCO ── */
+                  
  kepco_field:function(s,st){var k=st.kepco;k.safety=CL(k.safety+3,0,100);k.score=CL(k.score+0.8,0,100);return '안전지수 +3 · 경영평가 +0.8';},
  kepco_grid:function(s,st){var k=st.kepco;k.reserve=CL(k.reserve+1.5,1,35);k.debt=CL(k.debt+0.25,0,30);k.score=CL(k.score+3.2,0,100);k.safety=CL(k.safety+2,0,100);var n=marketSector(s,'반도체',0.003,60,'송배전망 증설');return '예비율 +1.5%p · 경영평가 +3.2 · 부채 +0.25조원'+(n?' · 반도체 '+n+'종 +0.3%':'');},
  kepco_renew:function(s,st){var k=st.kepco;k.renew=CL(k.renew+2.5,0,60);k.reserve=CL(k.reserve+0.6,1,35);k.score=CL(k.score+2.2,0,100);var n=addSupportOwned(s,1);return '재생 계통연계 +2.5 · 예비율 +0.6%p · 경영평가 +2.2 · 지지율 +1('+n+'개 구역)';},
@@ -342,7 +342,7 @@ var OPS={
  kepco_tariff_cut:function(s,st){var k=st.kepco;var b=k.tariff;k.tariff=CL(k.tariff-0.04,0.85,1.35);var d=b-k.tariff;if(d<0.001)return '전기요금 지수 하한(0.85) 도달 — 인하 없음';k.debt=CL(k.debt+0.35,0,30);k.score=CL(k.score+0.5,0,100);addSupportOwned(s,1.2);marketSector(s,'반도체',0.005,45,'전기요금 인하');marketSector(s,'화학·철강·소재',0.005,45,'전기요금 인하');return '산업용 전기요금 지수 '+R2(b)+'→'+R2(k.tariff)+' · 지지율 +1.2 · 부채 +0.35조원 · 반도체·화학 +0.5%';},
  kepco_debt:function(s,st){var k=st.kepco;k.debt=CL(k.debt-0.8,0,30);k.score=CL(k.score+2.6,0,100);return '부채 −0.8조원 · 경영평가 +2.6';},
  kepco_president:function(s,st){var k=st.kepco;k.reserve=CL(k.reserve+2,1,35);k.renew=CL(k.renew+3,0,60);k.debt=CL(k.debt-0.5,0,30);k.score=CL(k.score+4.5,0,100);addSupportOwned(s,1);marketSector(s,'반도체',0.004,60,'전력 정책 총괄');nudgePi(s,-0.0005);return '예비율 +2%p · 재생 +3 · 부채 −0.5조원 · 경영평가 +4.5 · 물가 −0.05%';},
- /* ── KWATER ── */
+                   
  kwater_field:function(s,st){var w=st.kwater;w.safety=CL(w.safety+3,0,100);w.score=CL(w.score+0.8,0,100);return '안전지수 +3 · 경영평가 +0.8';},
  kwater_dam:function(s,st){var w=st.kwater;w.water=CL(w.water+4,0,100);w.flood=CL(w.flood-5,0,100);w.debt=CL(w.debt+0.3,0,30);w.score=CL(w.score+3.2,0,100);return '저수지수 +4%p · 홍수위험 −5 · 경영평가 +3.2 · 부채 +0.3조원';},
  kwater_release:function(s,st){var w=st.kwater;var hi=w.flood>=60;w.flood=CL(w.flood-14,0,100);w.water=CL(w.water-3,0,100);var sc=hi?2.5:1.5;w.score=CL(w.score+sc,0,100);var n=addSupportOwned(s,1.2);return '홍수위험 −14 · 저수지수 −3%p · 경영평가 +'+sc+' · 지지율 +1.2('+n+'개 구역)';},
@@ -352,7 +352,7 @@ var OPS={
  kwater_hydro:function(s,st){var w=st.kwater,k=st.kepco;w.hydro=CL(w.hydro+2,0,40);k.reserve=CL(k.reserve+0.8,1,35);w.score=CL(w.score+2.2,0,100);return '수력 비중 +2 · 전력 예비율 +0.8%p · 경영평가 +2.2';},
  kwater_citydev:function(s,st,pw,target){var w=st.kwater;var rg=target&&s.regions&&s.regions[target];if(!rg)return '대상 구역이 없습니다';rg.dev=CL(NUM(rg.dev,0)+1,0,99);rg.support=CL(NUM(rg.support,50)+3,0,100);rg.priceMult=CL(NUM(rg.priceMult,1)*1.04,0.2,5);rg.incomeMult=CL(NUM(rg.incomeMult,1)*1.03,0.2,5);w.dev=CL(w.dev+1,0,99);w.water=CL(w.water+1,0,100);w.debt=CL(w.debt+0.4,0,30);w.score=CL(w.score+3,0,100);return '친수구역 개발 — 개발 +1 · 지지율 +3 · 지가 ×1.04 · 세수 ×1.03 · 경영평가 +3 · 부채 +0.4조원';},
  kwater_president:function(s,st){var w=st.kwater;w.water=CL(w.water+5,0,100);w.flood=CL(w.flood-8,0,100);w.drought=CL(w.drought-15,0,100);w.debt=CL(w.debt-0.3,0,30);w.score=CL(w.score+4.5,0,100);addSupportOwned(s,1);return '저수지수 +5%p · 홍수위험 −8 · 가뭄 −15 · 경영평가 +4.5 · 지지율 +1';},
- /* ── KOGAS ── */
+                  
  kogas_field:function(s,st){var g=st.kogas;g.safety=CL(g.safety+3,0,100);g.score=CL(g.score+0.8,0,100);return '안전지수 +3 · 경영평가 +0.8';},
  kogas_lng_deal:function(s,st){var g=st.kogas;g.contract=CL(g.contract+8,0,100);g.lngDays=CL(g.lngDays+2,0,40);var b=g.wholesale;g.wholesale=CL(g.wholesale-0.02,0.80,1.35);g.debt=CL(g.debt+0.2,0,30);g.score=CL(g.score+3.0,0,100);return '계약 이행률 +8 · LNG 비축 +2일 · 도매요금 '+R2(b)+'→'+R2(g.wholesale)+' · 경영평가 +3.0';},
  kogas_pipeline:function(s,st){var g=st.kogas;g.pipe=CL(g.pipe+6,50,200);g.safety=CL(g.safety+1.5,0,100);g.debt=CL(g.debt+0.3,0,30);g.score=CL(g.score+2.2,0,100);return '주배관망 지수 +6 · 안전 +1.5 · 경영평가 +2.2 · 부채 +0.3조원';},
@@ -361,7 +361,7 @@ var OPS={
  kogas_wholesale_cut:function(s,st){var g=st.kogas;var b=g.wholesale;g.wholesale=CL(g.wholesale-0.04,0.80,1.35);if(g.wholesale-b>=0)return '도매요금 하한(0.80) 도달 — 인하 없음';g.debt=CL(g.debt+0.25,0,30);g.score=CL(g.score+0.5,0,100);addSupportOwned(s,1.2);return '도매 가스요금 '+R2(b)+'→'+R2(g.wholesale)+' · 지지율 +1.2 · 부채 +0.25조원';},
  kogas_overseas:function(s,st){var g=st.kogas;g.stakes=CL(g.stakes+5,0,100);g.contract=CL(g.contract+2,0,100);g.debt=CL(g.debt+0.3,0,30);g.score=CL(g.score+2.4,0,100);g.audit=CL(g.audit+3,0,100);return '해외 자원개발 지분 +5 · 경영평가 +2.4 · 부채 +0.3조원 · 감사 리스크 +3';},
  kogas_president:function(s,st){var g=st.kogas;g.contract=CL(g.contract+10,0,100);g.lngDays=CL(g.lngDays+2,0,40);g.wholesale=CL(g.wholesale-0.02,0.80,1.35);g.debt=CL(g.debt-0.2,0,30);g.score=CL(g.score+4.5,0,100);addSupportOwned(s,1);return '계약 이행률 +10 · LNG +2일 · 도매요금 −0.02 · 경영평가 +4.5 · 지지율 +1';},
- /* ── KNOC ── */
+                 
  knoc_field:function(s,st){var n=st.knoc;n.safety=CL(n.safety+3,0,100);n.score=CL(n.score+0.8,0,100);return '안전지수 +3 · 경영평가 +0.8';},
  knoc_explore:function(s,st){var n=st.knoc;n.explore=CL(n.explore+8,0,100);n.prod=CL(n.prod+15,0,200);n.debt=CL(n.debt+0.3,0,30);n.score=CL(n.score+2.6,0,100);n.audit=CL(n.audit+1,0,100);return '시추 지수 +8 · 공급능력 +15 · 경영평가 +2.6 · 부채 +0.3조원';},
  knoc_spr_fill:function(s,st){var n=st.knoc;var low=n.sprDays<60;n.sprDays=CL(n.sprDays+4,30,130);var sc=low?1.6:1.2;n.score=CL(n.score+sc,0,100);return '전략비축유 '+R1(n.sprDays)+'일분 · 경영평가 +'+sc;},
@@ -381,7 +381,7 @@ function handler(s,pw,target,hargs,run){
  }catch(e){return {label:'',err:String(e&&e.message||e)};}
 }
 
-/* ══════════════════════════ 7. 감사 이벤트(국정감사·감사원) ══════════════════════════ */
+                                                                               
 function registerEvent(){
  var E=INT().EVENTS;if(!E||E.pce215_audit)return;
  E.pce215_audit={
@@ -406,7 +406,7 @@ function registerEvent(){
  };
 }
 
-/* ══════════════════════════ 8. 일일·월간 틱 ══════════════════════════ */
+                                                                      
 function laborBase(id){return id==='kepco'?70:(id==='kwater'?72:(id==='kogas'?68:70));}
 function debtWarn(id){return id==='kepco'?11:(id==='kwater'?2.5:(id==='kogas'?5:6));}
 function laborTarget(st,id){var o=st[id];return CL(laborBase(id)-(o.debt>debtWarn(id)?10:0)-(o.audit>35?8:0),10,95);}
@@ -417,7 +417,7 @@ function monthlyTick(s,st,d){
   var g=gradeOf(st[id].score);
   st.eval[id]={grade:g.id,label:g.label,rate:g.rate,score:R1(st[id].score),y:d.y,m:d.m};
  });
- /* 성과급 — 재직 기관 1곳, 월 1회 · 기본급 × 등급배율 × π */
+                                            
  var p=s.player,j=p&&p.job;
  if(j&&isOrgJob(j.id)&&st.lastPayKey!==mk){
   st.lastPayKey=mk;
@@ -431,13 +431,13 @@ function monthlyTick(s,st,d){
    feed(s,'🎖️ '+ORGS[j.id].name+' 경영평가 '+ev.grade+'등급 — 성과급 없음','warn');
   }
  }
- /* 안전·노사 리스크 롤(월 1회) — 지표가 낮으면 사고·노사분규로 경영평가 타격 */
+                                                   
  ORG_ORDER.forEach(function(id){
   var o=st[id];
   if(o.safety<55&&Math.random()<(55-o.safety)/250){o.safety=CL(o.safety+5,0,100);o.score=CL(o.score-3.5,0,100);o.audit=CL(o.audit+4,0,100);feed(s,'⚠️ '+ORGS[id].short+' 안전점검 지적·중대재해 예방조치 — 경영평가 −3.5 · 감사 리스크 +4','warn');}
   if(o.labor<58&&Math.random()<(58-o.labor)/250){o.score=CL(o.score-2.5,0,100);o.labor=CL(o.labor+4,0,100);feed(s,'⚠️ '+ORGS[id].short+' 노조 임금협상 결렬·부분 파업 — 경영평가 −2.5','warn');}
  });
- /* 감사 리스크 롤(월 1회) */
+                     
  ORG_ORDER.forEach(function(id){
   var o=st[id];if(o.audit<25)return;
   if((s.clock||0)-(st.auditEventAt||0)<60*DAY())return;
@@ -447,13 +447,13 @@ function monthlyTick(s,st,d){
    var i=INT();if(i.pushPending)i.pushPending('pce215_audit',{org:id});
   }
  });
- /* 물가 소폭 연동 — 유가·전기요금 파급 */
+                            
  try{
   var oilP=(s.futures&&s.futures.oil&&s.futures.oil.price)||72;
   if(oilP>95)nudgePi(s,0.0012);else if(oilP<55)nudgePi(s,-0.0008);
   if(st.kepco.tariff>1.2)nudgePi(s,0.0004);
  }catch(ePi){}
- /* 연간 공시(1월) — 1회 */
+                     
  if(d.m===1&&st.yearKey!==String(d.y)){
   st.yearKey=String(d.y);
   var msg='📊 '+(d.y-1)+'회계연도 공기업 경영평가 공시 — '+ORG_ORDER.map(function(id){return ORGS[id].short+' '+st.eval[id].grade+'등급';}).join(' · ');
@@ -468,7 +468,7 @@ function dailyTick(s,d){
  if(st.lastDay===dk)return false;
  st.lastDay=dk;
  var m=(d&&d.m)||dtOf(s.clock).m||1;if(m<1||m>12)m=1;
- /* ── 한전: 예비율 계절 수렴 · 재생 · 부채 ── */
+                                    
  var k=st.kepco;
  var rt=SEASON.kepcoReserve[m-1];
  k.reserve=CL(k.reserve+(rt-k.reserve)*0.04+(k.reserve>20?-0.05:0),1,35);
@@ -478,7 +478,7 @@ function dailyTick(s,d){
  if(k.tariff<1.0)k.debt=CL(k.debt+0.004,0,30);else if(k.tariff>1.1)k.debt=CL(k.debt-0.002,0,30);
  if(k.reserve<5&&!st.alertLow){st.alertLow=true;feed(s,'🚨 전력수급 경보 — 예비율 '+R1(k.reserve)+'% (5% 미만) · 제조·반도체·데이터센터 원가 상승 압력','warn');}
  else if(k.reserve>=7&&st.alertLow){st.alertLow=false;feed(s,'⚡ 전력 예비율 정상화 — '+R1(k.reserve)+'%','info');}
- /* ── 수자원: 저수지수·가뭄·홍수 ── */
+                            
  var w=st.kwater;
  var wt=SEASON.waterTarget[m-1];
  w.water=CL(w.water+(wt-w.water)*0.02,0,100);
@@ -488,30 +488,30 @@ function dailyTick(s,d){
  w.safety=CL(w.safety+(74-w.safety)*0.004,0,100);
  w.labor=CL(w.labor+(laborTarget(st,'kwater')-w.labor)*0.006,0,100);
  w.audit=CL(w.audit-0.03,0,100);
- /* ── 가스: LNG 비축일수 계절 소비 ── */
+                               
  var g=st.kogas;
  g.lngDays=CL(g.lngDays-SEASON.lngDrain[m-1]+(g.lngDays<18?0.05:0),0,40);
  g.safety=CL(g.safety+(73-g.safety)*0.004,0,100);
  g.labor=CL(g.labor+(laborTarget(st,'kogas')-g.labor)*0.006,0,100);
  g.audit=CL(g.audit-0.03,0,100);
- /* ── 석유: 비축일수 기저 수렴 ── */
+                           
  var n=st.knoc;
  n.sprDays=CL(n.sprDays+(92-n.sprDays)*0.01,30,130);
  n.safety=CL(n.safety+(70-n.safety)*0.004,0,100);
  n.labor=CL(n.labor+(laborTarget(st,'knoc')-n.labor)*0.006,0,100);
  n.audit=CL(n.audit-0.03,0,100);
- /* ── 경영평가 점수 — 목표점수로 3% 수렴 ── */
+                                  
  ORG_ORDER.forEach(function(id){
   var o=st[id];var tg=targetScore(st,id);
   o.score=CL(o.score+(tg-o.score)*0.03,0,100);
   clampOrg(id,o);
  });
- /* ── 월간(1일) ── */
+                   
  if(d&&d.d===1){try{monthlyTick(s,st,d);}catch(eM){}}
  return true;
 }
 
-/* ══════════════════════════ 9. 상태 요약(info) — 검증/UI 공용 ══════════════════════════ */
+                                                                                     
 function info(s){
  var st=ensure(s);if(!st)return null;
  var out={v:215,orgs:{},eval:{}};
@@ -527,7 +527,7 @@ function info(s){
 }
 function futuresOil(s){try{return s.futures&&s.futures.oil?R2(s.futures.oil.price):0;}catch(e){return 0;}}
 
-/* ══════════════════════════ 10. UI 카드(360px) ══════════════════════════ */
+                                                                            
 var CSS_ID='pce215-css';
 function ensureCss(){
  try{
@@ -597,7 +597,7 @@ function cardHtml(s,p,ri){
  }catch(e){return '';}
 }
 
-/* ══════════════════════════ 11. 등록(attach) ══════════════════════════ */
+                                                                          
 function registerJobs(L){
  if(!L||!Array.isArray(L.JOBS)||!L.JOB_MAP)return 0;
  var n=0;

@@ -154,7 +154,7 @@ const defs=instrumentDefs(s);
 defs[kind].forEach(function(it){initInstrumentCandles(s,kind,it.id,it.price,it.vol);});
 });
 }
-function pruneDelistedCoinCandles(s){ /* [B183-COINC] 구세이브·로드 정리 — 상장 중이거나 보유 중인 코인 캔들은 절대 삭제하지 않는다 */
+function pruneDelistedCoinCandles(s){                                                                 
 if(!s||!s.candles||typeof s.candles!=='object')return 0;
 const st=s.x4&&s.x4.stock;const coins=(st&&Array.isArray(st.coins))?st.coins:null;
 if(!coins||!coins.length)return 0;
@@ -163,9 +163,9 @@ const pc=(s.player&&s.player.coins)||{};
 const keys=Object.keys(s.candles);let n=0;
 for(let i=0;i<keys.length;i++){
 const k=keys[i];if(k.indexOf('coin:')!==0)continue;
-const id=k.slice(5);const c=byId[id];if(!c)continue; /* 알 수 없는 코인 — 보수적으로 보존 */
-if(c.listed)continue; /* 상장 중 — 절대 삭제 금지 */
-const h=pc[id];if(h&&h.qty>0)continue; /* 보유 중 — 절대 삭제 금지 */
+const id=k.slice(5);const c=byId[id];if(!c)continue;                           
+if(c.listed)continue;                      
+const h=pc[id];if(h&&h.qty>0)continue;                      
 try{delete s.candles[k];n++;}catch(e){}
 }
 return n;
@@ -341,7 +341,7 @@ holders:{founder:0.28,inst:0.22,retail:0.50},
 friendly:0,friendlyBy:null,controlledBy:null,ceo:null,ceoSubUid:null,
 controlledAt:0,lastProxyFailAt:0,controlThreat:null,
 controlDefense:{whiteKnightUntil:0,poisonPillUntil:0,whiteKnightAt:0,poisonPillAt:0},
-dividendPolicy:0,lastDividendAt:0,lastDivFreqChangeAt:0,lastPayoutBeforeNone:0,lastCapitalEventAt:0,lastTreasuryBuyAt:0,lastTreasuryCancelAt:0,halted:false, /* [B208] 자사주 매입·소각 90일 쿨다운 */
+dividendPolicy:0,lastDividendAt:0,lastDivFreqChangeAt:0,lastPayoutBeforeNone:0,lastCapitalEventAt:0,lastTreasuryBuyAt:0,lastTreasuryCancelAt:0,halted:false,                               
 capitalEventCount:0,ipo:false
 };
 }
@@ -367,7 +367,7 @@ const gender=opts.gender==='f'?'f':'m';
 const s={
 ver:1,createdAt:Date.now(),clock:startClock,birthClock,
 civicBaseRegionId:region.id,
-settings:{adultMode:!!opts.adultMode},
+settings:{},
 time:{speed:1,secAccum:0},
 generation:1,
 player:{
@@ -423,7 +423,7 @@ removeAds:false,cloudSave:false,memberRecoverWeek:'',verifiedAt:0,serverTime:0
 ads:{v:1,dayKey:'',used:{},freeUsed:0,lastAt:0,rewardLog:[]},
 town:{regionId:region.id,x:500,y:360,tx:500,ty:360,wander:false,lastEventAt:0,place:null,moving:false},
 playerPos:null,
-casino:null,nts:{auditAt:0,seizeAt:0},
+_rw_q_0:null,nts:{auditAt:0,seizeAt:0},
 nextUid:1,daily:{dayKey:''},stats:{days:0,flips:0,attacks:0,attackWins:0,ntsOps:0,ntsReaper:0,ntsSeizes:0,schoolFightWins:0,schoolFightLosses:0,fireSuccess:0,varReversals:0,weightClassWin:0,clubTitles:0,purged:0,rivalWon:0,futLiquidations:0,scholarship:0},
 legacy:{bestNetWorth:0,bestNetWorthGen:1,bestRealNetWorth:0,bestRealNetWorthGen:1,maxRegions:0,maxRegionsGen:1,fastestUnifyDays:null,fastestUnifyGen:null,longestLife:0,longestLifeName:'',maxGeneration:1,maxBusinesses:0,maxBusinessesGen:1,bestMonthlyIncome:0,bestMonthlyIncomeGen:1,bestCareerScore:0,bestCareerName:'',bestCareerGen:1},
 achievements:{},title:null,expandVer:3,execViceVer:1,finScaleB114:1,indScaleB123:1,
@@ -435,7 +435,7 @@ geoAlerts:[],geoAlertSeq:0,agmAlerts:[],ceoAlertSeq:0,lifeAlerts:[],lifeAlertSeq
 };
 s.onboarding=onbFreshState(opts);
 ensureGov(s);
-ensurePublicFunds(s);ensureBaccara(s);ensureInsurance(s.player);
+ensurePublicFunds(s);_rw_q_1(s);ensureInsurance(s.player);
 ensureExt(s);
 initFutures(s);
 initWorld(s);
@@ -482,8 +482,8 @@ if(!g.cooldowns)g.cooldowns={};
 if(!g.appointees)g.appointees={};
 if(!('impeachment'in g))g.impeachment=null;
 if(!('inheritTaxDiscount'in g))g.inheritTaxDiscount=false;
-if(!g.policy||typeof g.policy!=='object')g.policy={}; /* [B199] 국회 법안 정책 수치 */
-if(!Array.isArray(g.bills))g.bills=[]; /* [B199] 발의·심사·표결 법안 목록 */
+if(!g.policy||typeof g.policy!=='object')g.policy={};                         
+if(!Array.isArray(g.bills))g.bills=[];                            
 if(typeof g.billSeq!=='number')g.billSeq=0;
 return g;
 }
@@ -596,7 +596,7 @@ const gs=postGroupsOf(p.job.id);if(!gs)return null;
 const grp=gs.find(function(x){return x.id===groupId;});if(!grp)return null;
 let pid=(p.job.posts&&p.job.posts[groupId])||grp.defaultPost||grp.posts[0].id;
 const selPost=grp.posts.find(function(x){return x.id===pid;});
-if(selPost&&selPost.adultOnly&&!(s.settings&&s.settings.adultMode))pid=grp.defaultPost||grp.posts[0].id;
+if(selPost&&selPost.__adltOff&&!(s.settings&&false))pid=grp.defaultPost||grp.posts[0].id;
 return{group:grp,post:grp.posts.find(function(x){return x.id===pid;})||grp.posts[0]};
 }
 function setJobPost(groupId,postId){
@@ -614,11 +614,11 @@ return ok({post:_postM});
 }
 const gs=postGroupsOf(p.job.id);if(!gs)return fail('보직 선택 대상 직업이 아닙니다');
 const grp=gs.find(function(x){return x.id===groupId;});if(!grp)return fail('보직 그룹 없음');
-if(!b155PostGroupReady(s,grp)){const _ldp=(function(){const j=L.JOB_MAP[p.job.id];return j&&j.ladder?L.PUBLIC_LADDERS[j.ladder]:null;})();const _rkp=_ldp?(_ldp.ranks[grp.minRank]||null):null;const _kp=_rkp?b155EntryKind(_rkp):'career';if(_kp!=='career')return fail(grp.name+' 보직은 '+rankNameAt(p.job.id,grp.minRank)+' — '+(_kp==='elected'?'🗳️ 선거로만 진입':'🏛️ 임명·인준·선출 전용')+(_rkp&&_rkp.entryNote?' ('+_rkp.entryNote+')':'')+' · 승진 시험 보직이 아닙니다');} /* [CAREER-B155] */
+if(!b155PostGroupReady(s,grp)){const _ldp=(function(){const j=L.JOB_MAP[p.job.id];return j&&j.ladder?L.PUBLIC_LADDERS[j.ladder]:null;})();const _rkp=_ldp?(_ldp.ranks[grp.minRank]||null):null;const _kp=_rkp?b155EntryKind(_rkp):'career';if(_kp!=='career')return fail(grp.name+' 보직은 '+rankNameAt(p.job.id,grp.minRank)+' — '+(_kp==='elected'?'🗳️ 선거로만 진입':'🏛️ 임명·인준·선출 전용')+(_rkp&&_rkp.entryNote?' ('+_rkp.entryNote+')':'')+' · 승진 시험 보직이 아닙니다');}                    
 if(p.job.rankIdx<grp.minRank)return fail(grp.name+' 보직은 '+rankNameAt(p.job.id,grp.minRank)+' 이상부터 선택할 수 있습니다');
 const post=grp.posts.find(function(x){return x.id===postId;});if(!post)return fail('없는 보직');
-if(post.adultOnly&&!(s.settings&&s.settings.adultMode))return fail('성인 모드(19세)에서만 선택할 수 있는 보직입니다');
-if(p.job.id==='assembly'){ /* [B199-겸임] 본 상임위 ↔ 겸임 상임위 중복 금지 — 겸임은 본 상임위와 다른 위원회만 */
+if(post.__adltOff&&!(s.settings&&false))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
+if(p.job.id==='assembly'){                                                          
 if(groupId==='concom'&&postId!=='none'){const _cmB=jobPostOf(s,'committee');const _midB=(_cmB&&_cmB.post)?_cmB.post.id:'';if(postId===_midB)return fail('이미 본 상임위로 배정된 위원회입니다 — 겸임 상임위는 본 상임위와 다른 위원회만 선택할 수 있습니다');}
 if(groupId==='committee'){const _cnB=(p.job.posts&&p.job.posts['concom'])||'none';if(_cnB!=='none'&&_cnB===postId)return fail('상임위 겸임 중인 위원회입니다 — 겸임을 해제(none)하거나 다른 위원회를 본 상임위로 선택하세요');}
 }
@@ -698,7 +698,7 @@ let m=(rs&&rs.incomeMult?rs.incomeMult:1)*(g.greenbelt[reg.id]?1.3:1)*(g.special
 return m;
 }
 function bizCashShare(s,bt,ops){
-if(bt.cat==='유흥'||String(bt.id).indexOf('night')===0||['lounge_bar','hunting_pub','noraebang','danran','gayao','vip_lounge','karaoke','club'].indexOf(bt.id)>=0){
+if(false){
 let sh=0.55+(ops&&ops.untaxedLiquor?0.2:0)+(ops&&ops.cashOnly?0.1:0);
 return clamp(sh,0,0.95);
 }
@@ -819,7 +819,7 @@ function vehicleOf(p){return L.VEHICLE_MAP[p.vehicles.current]||L.VEHICLES[0];}
 function housingOf(p){return L.HOUSING_MAP[p.housing.id]||L.HOUSINGS[0];}
 function effCharm(s){
 const p=s.player;
-let v=p.stats.charm+clothesOf(p).charm+(vehicleOf(p).charm||0)+(housingOf(p).charmBonus||0)+(houseComfort(p).charmBonus||0)+wellnessCharmBonus(s)+(L.CAROPT_B150?L.CAROPT_B150.charmBonusOf(s,p):0); /* [CAR-OPT-B150] 매력 보정 */
+let v=p.stats.charm+clothesOf(p).charm+(vehicleOf(p).charm||0)+(housingOf(p).charmBonus||0)+(houseComfort(p).charmBonus||0)+wellnessCharmBonus(s)+(L.CAROPT_B150?L.CAROPT_B150.charmBonusOf(s,p):0);                           
 if(p.body.type==='비만')v-=6;else if(p.body.type==='과체중')v-=2;else if(p.body.type==='저체중')v-=3;
 if(p.love.married)v+=2;
 return clamp(Math.round(v),0,120);
@@ -905,7 +905,7 @@ p.needs.stress=clamp(p.needs.stress+6,0,100);
 function addStat(p,k,v){
 if(!(k in p.stats))return;
 let _v199=v;
-try{if(k==='knowledge'){const _s199=S();if(_s199&&p===_s199.player){const _eb=assemblyPolicyNum(_s199,'eduGain');if(_eb)_v199=v*(1+clamp(_eb,0,1));}}}catch(eB199b){} /* [B199-edu] 교육재정 확대 — 지식 습득 가산 */
+try{if(k==='knowledge'){const _s199=S();if(_s199&&p===_s199.player){const _eb=assemblyPolicyNum(_s199,'eduGain');if(_eb)_v199=v*(1+clamp(_eb,0,1));}}}catch(eB199b){}                                    
 p.stats[k]=clamp(p.stats[k]+_v199,0,100);
 }
 function bmrOf(s){
@@ -954,7 +954,7 @@ return 0;
 if(!ri.ladder)return 0;
 return ri.cmd||0;
 }
-function militaryConscriptRank(s){ /* [B196] 군의관·공보의는 중위(10)·대위(11) — 일반병은 이병~병장(0~3) */
+function militaryConscriptRank(s){                                                      
 const mm=(s&&s.player&&s.player.military)||{};
 if(mm.branch==='mo'||mm.branch==='ph'){if(mm.officerRank==='대위')return 11;if(mm.officerRank==='중위')return 10;return milMedTrained(s.player)?11:10;}
 const m=(s.clock-(mm.startClock!=null?mm.startClock:s.clock))/(30.44*DAY_MIN);
@@ -1024,7 +1024,7 @@ Object.keys(p.coins||{}).forEach(function(id){const h=p.coins[id];const c=coins.
 try{const x3av=x3AssetValue(s);if(x3av&&x3av.total>0)v+=x3av.total;}catch(eNwX){}
 Object.keys(p.fx).forEach(function(cur){v+=(p.fx[cur]||0)*fxRateSafe(s,cur);});
 p.businesses.forEach(function(b){if(b.seized)return;v+=bizAssetValueOf(b);});
-ownedRegions(s).forEach(function(r){v+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r));}); /* [B176] 영토 자산가치 물가지수 1회 반영 */
+ownedRegions(s).forEach(function(r){v+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r));});                                
 try{ownedRegions(s).forEach(function(r){const rs0=s.regions[r.id];const mg0=rs0&&rs0.recon&&rs0.recon.mega;if(mg0)v+=megaAssetValueOf(s,mg0);});}catch(eMgNW){}
 try{
 const myRegIdsNW=Object.keys((s.zones&&s.zones.myRegions)||{});
@@ -1046,7 +1046,7 @@ vehV+=vd.isCar?vehicleResaleValue(s,vd).proceeds:Math.round(vd.price*0.4);
 });
 if(vehV>0)v+=vehV;
 }catch(eVehNw){}
-try{if(sim._int&&sim._int.ulNetValue)v+=sim._int.ulNetValue(s);}catch(eUlNW){} /* [B225] VVIP 사치품 감정가 순자산 합산 */
+try{if(sim._int&&sim._int.ulNetValue)v+=sim._int.ulNetValue(s);}catch(eUlNW){}                                 
 return Math.round(v);
 }
 function bizAssetValueOf(b){
@@ -1144,7 +1144,7 @@ return out;
 function monthlyIncomeEstimate(s){
 const p=s.player;let total=0;
 if(p.job){const lvEst=leaveOf(p);const ri=rankInfo(s);if(ri)total+=lvEst?estimateLeaveMonthly(lvEst):(ri.salary+ri.allowance);}
-if(p.military.status==='serving')total+=Math.round(L.PUBLIC_LADDERS.military.ranks[militaryConscriptRank(s)].salary*priceIndexOf(s)); /* [B203-E05] 징병·군의관 봉급 π 연동 */
+if(p.military.status==='serving')total+=Math.round(L.PUBLIC_LADDERS.military.ranks[militaryConscriptRank(s)].salary*priceIndexOf(s));                                
 p.businesses.forEach(function(b){total+=(b.lastProfit||0);});
 ownedRegions(s).forEach(function(r){total+=regionNetIncome(s,r);});
 total+=gangPassiveIncome(s);
@@ -1400,7 +1400,7 @@ st0.inhBasis=mv;st0.inhAt=s.clock;nP++;
 try{
 ownedRegions(s).forEach(function(r){
 const rs=s.regions[r.id];if(!rs||rs.owner!=='me')return;
-rs.basis=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r));nR++; /* [B178] 승계 기준가 물가지수 1회 반영 */
+rs.basis=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r));nR++;                               
 });
 }catch(eRgSb){}
 if(nH+nP+nR>0)pushFeed(s,'🧾 승계 부동산 기준가 리셋 — 주택 '+nH+'채 · 부지·건물 '+nP+'곳 · 영토 '+nR+'개 구역 취득가를 상속개시일 시가로 재설정','info');
@@ -1513,7 +1513,7 @@ function hasCert(p,id){return!!(p.certs&&p.certs[id]);}
 function ownedCertList(p){return Object.keys(p.certs||{}).filter(function(id){return hasCert(p,id);});}
 function degreeAllowance(s,baseSalary){
 const p=s.player;const dg=p&&p.edu?p.edu.degree:'none';
-if(dg==='phd')return Math.round(baseSalary*0.10*priceIndexOf(s)); /* [B203-E02] 학위수당 π 연동 */
+if(dg==='phd')return Math.round(baseSalary*0.10*priceIndexOf(s));                           
 if(dg==='master')return Math.round(baseSalary*0.04*priceIndexOf(s));
 return 0;
 }
@@ -1528,7 +1528,7 @@ const p=s.player;
 if(!p.job)return 0;
 let sum=0;
 ownedCertList(p).forEach(function(id){const c=L.CERT_MAP[id];if(c)sum+=c.allowance||0;});
-return Math.round(sum*(econOf(s).wageMult||1)*priceIndexOf(s)); /* [B203-E03] 자격수당 π 연동 */
+return Math.round(sum*(econOf(s).wageMult||1)*priceIndexOf(s));                           
 }
 function certPromoPoints(s){
 const p=s.player;if(!p.job)return 0;
@@ -1557,7 +1557,7 @@ return b;
 function adjustedSalary(s,job,rk){
 const p=s.player;const econ=econOf(s);
 let mult=econ.wageMult||1;
-try{if(job&&job.id==='assembly'){const _b199=assemblyPolicyNum(s,'assemblyPay');if(_b199)mult*=(1+clamp(_b199,-0.5,0.6));}}catch(eB199a){} /* [B199-ops] 국회의원 세비 인상률 */
+try{if(job&&job.id==='assembly'){const _b199=assemblyPolicyNum(s,'assemblyPay');if(_b199)mult*=(1+clamp(_b199,-0.5,0.6));}}catch(eB199a){}                             
 let bonus=0;
 if(p.job&&p.job.salaryCut&&p.job.salaryCut.until>s.clock)mult*=1-clamp(jpNum(p.job.salaryCut.pct,0.10),0,0.5);
 if(p.flags&&p.flags.jobSalaryBoost)mult*=(1+jpNum(p.flags.jobSalaryBoost,0));
@@ -1603,7 +1603,7 @@ if(post.id==='pol_csi'&&hasCert(p,'info_eng'))bonus+=150000;
 bonus+=jobCertBonus(s);
 if(p.job.since!=null){const yrs=clamp((s.clock-p.job.since)/YEAR_MIN,0,30);mult*=1+Math.min(0.30,Math.floor(yrs)*0.012);}
 const tp=titlePassive(s);
-return Math.round((rk.salary*mult+bonus*(econ.wageMult||1))*(1+(tp.salary||0))*priceIndexOf(s)); /* [B203-E01] 개인 급여 물가연동(π) — 명목 기본값 × priceIndexOf(s) 1회 (저장값 재곱 없음) */
+return Math.round((rk.salary*mult+bonus*(econ.wageMult||1))*(1+(tp.salary||0))*priceIndexOf(s));                                                                         
 }
 const PERF_GRADES=[
 {id:'S',min:90,rate:0.20,special:0.20,label:'탁월'},
@@ -1639,7 +1639,7 @@ function perfPayPlan(s,ri,d){return perfPayOf(ri?ri.salary:0,jobPerfScoreOf(s),d
 function orgPerfPayPlan(s,d){
 const org=s&&s.player&&s.player.org;if(!org||!org.active)return null;
 const sc=clamp(Math.floor((typeof org.performance==='number'&&isFinite(org.performance))?org.performance:50),0,100);
-return perfPayOf(Math.round((org.salary||0)*priceIndexOf(s)),sc,d||dt(s.clock),'org'); /* [B203-E15] 조직 성과급 — 저장 salary(명목 원액) × π */
+return perfPayOf(Math.round((org.salary||0)*priceIndexOf(s)),sc,d||dt(s.clock),'org');                                               
 }
 function jobKcalPerHour(s){
 const p=s.player;const job=p.job?L.JOB_MAP[p.job.id]:null;if(!job)return 25;
@@ -1694,7 +1694,7 @@ return list;
 }
 function gangPassiveIncome(s){
 const p=s.player;if(!p.gang)return 0;
-return Math.round(((p.gang.turf||0)*1500000+(p.gang.loan?3000000:0)+(p.gang.fun?5000000:0))*priceIndexOf(s)); /* [B203-E04] 조직 수입 π 연동 */
+return Math.round(((p.gang.turf||0)*1500000+(p.gang.loan?3000000:0)+(p.gang.fun?5000000:0))*priceIndexOf(s));                            
 }
 const BIZ_KIND={
 cafe:'food',restaurant:'food',karaoke:'food',club:'food',
@@ -1704,8 +1704,8 @@ realestate:'estate',
 it:'tech',logistics:'tech',
 fac_food:'factory',fac_semi:'factory',fac_auto:'factory',fac_logi:'factory',fac_chem:'factory',
 adagency:'media',media_company:'media',ent_company:'ent',rnd_lab:'lab',
-intercasino:'dark_gamble',toto:'dark_gamble',phishing:'dark_phish',drug:'dark_drug',
-clinic:'service',pharmacy:'service',lawfirm:'service',taxoffice:'service',laboroffice:'service',casino:'service',sportsclub:'service',
+phishing:'dark_phish',drug:'dark_drug',
+clinic:'service',pharmacy:'service',lawfirm:'service',taxoffice:'service',laboroffice:'service',_rw_q_0:'service',sportsclub:'service',
 bank_biz:'finance_bank',securities_biz:'finance_sec',asset_mgmt:'finance_am',insurance_biz:'finance_ins',capital_biz:'finance_cap',illegal_loan:'finance_loan_dark',
 labor_office:'mp_day',dispatch_co:'mp_dispatch',service_co:'mp_service',headhunter:'mp_head',foreign_labor:'mp_foreign',illegal_broker:'mp_dark',
 lounge_bar:'night_lounge',hunting_pub:'night_hunt',night_club:'night_club',noraebang:'night_noraebang',danran:'night_danran',gayao:'night_gayao',vip_lounge:'night_vip',
@@ -1737,7 +1737,7 @@ if(kind==='factory')ops.unionDealUntil=0;
 if(kind==='media'){ops.lastCampaign=0;ops.lastExpose=0;}
 if(kind==='ent'){ops.trainees=0;ops.trainLevel=0;ops.albums=0;ops.tours=0;ops.lastDebut=0;ops.lastTour=0;ops.lastCast=0;ops.scandalUntil=0;}
 if(kind==='lab')ops.researchers=0;
-if(kind==='dark_gamble'){ops.payout=0.90;ops.settle=0.95;ops.distributors=0;ops.hiddenUntil=0;ops.serverAt=0;}
+if(false){ops.payout=0.90;ops.settle=0.95;ops.distributors=0;ops.hiddenUntil=0;ops.serverAt=0;}
 if(kind==='dark_phish'){ops.bases=1;ops.accounts=0;ops.mules=0;ops.hiddenUntil=0;ops.quietUntil=0;}
 if(kind==='dark_drug'){ops.raw=1;ops.process=1;ops.dist=1;ops.couriers=0;ops.monopolyUntil=0;ops.monoAt=0;ops.hiddenUntil=0;ops.quietUntil=0;}
 if(kind==='finance_bank')Object.assign(ops,{deposits:500,loans:300,bis:14,loanRate:5.0,capital:0,lastRecallAt:0,lastLendAt:0,lastPbAt:0,lastFxAt:0,lastRateAt:0,lastRunAt:0});
@@ -1793,8 +1793,8 @@ if(!b)return b;
 b.seizedReason=null;b.seizedAt=null;b.seizedCure=null;b.closureKind=null;b.closureUntil=null;
 return b;
 }
-function bizCost(s,bt){return Math.round(priceOf(s,bt.cost)*(1+clamp(assemblyPolicyNum(s,'carbonTax'),0,0.2)));} /* [B199-env] 탄소세 — 사업체 원가 */
-function bizBaseRev(s,bt){return Math.round(bt.rev*(econOf(s).priceMult||1)*(priceIndexOf(s)+wageIndexOf(s))/2*(1+clamp(assemblyPolicyNum(s,'bizBoost'),0,0.5)));} /* [B199-ind] 중소기업 판로 지원 — 사업체 매출 */
+function bizCost(s,bt){return Math.round(priceOf(s,bt.cost)*(1+clamp(assemblyPolicyNum(s,'carbonTax'),0,0.2)));}                              
+function bizBaseRev(s,bt){return Math.round(bt.rev*(econOf(s).priceMult||1)*(priceIndexOf(s)+wageIndexOf(s))/2*(1+clamp(assemblyPolicyNum(s,'bizBoost'),0,0.5)));}                                     
 function bizCostModelOf(bt){
 const M=(L&&L.BIZ_COST_MODEL)||{};
 const cm=(bt&&(M[bt.id]||M[bt.cat]))||M.default||{cogs:0.25,rent:0.08,cogsLabel:'재료비·매입원가'};
@@ -1828,7 +1828,7 @@ ops.reitTickAt=s.clock;
 }
 function bizOpsSummary(s,b,bt){
 const p=s.player;const ops=ensureBizOps(b);const kind=ops.kind;
-try{if(sim&&sim.finFixB147)sim.finFixB147(s,b,ops,kind);}catch(eFix147){} /* [FINGUARD-B147] */
+try{if(sim&&sim.finFixB147)sim.finFixB147(s,b,ops,kind);}catch(eFix147){}                      
 let revMult=1,riskMult=1,variance=0.10;
 if(s&&s.player)revMult*=1+selfdevBonus(s,'business')*0.01;
 const q=ops.quality||0,rm=ops.remodel||0;
@@ -1858,7 +1858,7 @@ else revMult*=1;
 if(p.mediaBoost&&p.mediaBoost.until>s.clock&&kind!=='media')revMult*=(p.mediaBoost.mult||1.15);
 if(kind==='factory'&&ops.unionDealUntil>s.clock)revMult*=1.05;
 if(b.boostUntil&&b.boostUntil>s.clock)revMult*=(b.boostMult||1.5);
-if(kind==='dark_gamble'){
+if(false){
 const po=ops.payout==null?0.90:ops.payout;
 const st=ops.settle==null?0.95:ops.settle;
 revMult*=(0.55+po*0.5)*((1-po)/0.10)*(0.70+st*0.32)*(1+(ops.distributors||0)*0.12);
@@ -1888,7 +1888,7 @@ if((hasCert(p,'doctor_lic')||hasCert(p,'pharmacist_lic'))&&(bt.id==='clinic'||bt
 if(hasCert(p,'lawyer_lic')&&bt.id==='lawfirm')revMult*=1.10;
 if(hasCert(p,'safety_eng')&&kind==='factory')riskMult*=0.9;
 if(kind==='finance_bank'){
-/* [FINGUARD-B147] b117 자금운용(이자수익+수수료)이 매출을 대체 → 레거시 예수금 선형 배수(폭주 원인) 미적용 */
+                                                                            
 if(!(sim&&sim.finOps117))revMult*=(1+((ops.deposits||500)-500)/2500)*(1+((ops.loanRate==null?5:ops.loanRate)-5)*0.05)*(1+(ops.capital||0)/3000);
 if((ops.bis||14)<8)revMult*=0.8;
 riskMult*=(ops.bis||14)<8?1.5:1;
@@ -1901,10 +1901,10 @@ if(s.clock<(ops.probeUntil||0))revMult*=0.8;
 }else if(kind==='finance_ins'){
 revMult*=(0.82+(ops.strict==null?1:ops.strict)*0.24)*(1+(ops.policy||1)*0.06);
 }else if(kind==='finance_cap'){
-/* [FINGUARD-B147] b117 자금운용이 매출을 대체 → 레거시 여신 배수 미적용 */
+                                                       
 if(!(sim&&sim.finOps117))revMult*=1+(ops.loans||100)/300;
 }else if(kind==='finance_loan_dark'){
-/* [FINGUARD-B147] b117 자금운용이 매출을 대체 → 레거시 여신 배수 미적용 */
+                                                       
 if(!(sim&&sim.finOps117))revMult*=1+(ops.loans||100)/250;
 riskMult*=1+(ops.thugUses||0)*0.03;
 if(s.clock<(ops.hiddenUntil||0))riskMult*=0.1;
@@ -2111,7 +2111,7 @@ night_floor:1,night_vip_guest:1,night_police_raid:1,night_office_ban:1,night_fir
 night_nts_audit:1,night_hygiene_check:1,night_vip_lobby:1,night_staff_scout:1,
 gang_rival_clash:1,gang_collect_offer:1,gang_police_raid:1
 };
-/* [B213] F2 병역법 단일 소스 — 대한민국 현역/보충역 징병·입영 의무는 만 35세까지, 만 36세 이상은 병역의무 연령 초과 */
+                                                                               
 const MIL_DRAFT_MAX_AGE=35;
 const MIL_AGE_OVER_REASON='병역의무 연령 초과 (만 36세 이상)';
 function milDraftAgeOver(a){return typeof a==='number'&&isFinite(a)&&a>=MIL_DRAFT_MAX_AGE+1;}
@@ -2136,13 +2136,13 @@ function pushPending(defId,params){
 const s=sim.state;
 const def=EVENTS[defId];
 if(!def){console.warn('unknown event',defId);return null;}
-/* [B196] 단일 진입점 가드 — 군필·면제·복무 중이면 입영 통지서를 절대 발행하지 않는다 */
-if(defId==='military_enlist'){const _pmE=s&&s.player;if(_pmE&&_pmE.military&&['done','exempt','serving','served'].indexOf(_pmE.military.status)>=0)return null;/* [B213] F2 만 36세 이상(병역의무 연령 초과) — 현재 나이 또는 후계자 나이(age 파라미터)가 36세 이상이면 입영 통지서를 절대 발행하지 않는다 */if(_pmE&&milDraftAgeOver(ageOf(s)))return null;if(params&&typeof params.age==='number'&&milDraftAgeOver(params.age))return null;}
+                                                         
+if(defId==='military_enlist'){const _pmE=s&&s.player;if(_pmE&&_pmE.military&&['done','exempt','serving','served'].indexOf(_pmE.military.status)>=0)return null;                                                                                              if(_pmE&&milDraftAgeOver(ageOf(s)))return null;if(params&&typeof params.age==='number'&&milDraftAgeOver(params.age))return null;}
 if(ADULT_ONLY_EVENT_IDS[defId]){
 const _ageE=ageOf(s);
-if(!(s.settings&&s.settings.adultMode)||(Number.isFinite(_ageE)&&_ageE<19))return null;
+if(!(s.settings&&false)||(Number.isFinite(_ageE)&&_ageE<19))return null;
 }
-/* [B198] 병역법 정책 게이트 — 모병제·여성 징병제 미시행·군필/면제/복무중이면 입영 통지 미발행 (196 단일 진입점 가드와 독립) */
+                                                                                  
 if(defId==='military_enlist'&&milPolicyNoticeBlocked(s))return null;
 try{
 const _onb=root.RW_ONB;
@@ -2173,16 +2173,16 @@ if(!s)return 0;
 if(!Array.isArray(s.pending)){s.pending=[];return 0;}
 let dropped=0;
 const keep=[];
-const adultOn5=!!(s.settings&&s.settings.adultMode);
+const adultOn5=!!(s.settings&&false);
 const ageNow5=ageOf(s);
 const minor5=Number.isFinite(ageNow5)&&ageNow5<19;
 for(let i=0;i<s.pending.length;i++){
 const ev=s.pending[i];
 if(!ev||!ev.defId){dropped++;continue;}
 if(ADULT_ONLY_EVENT_IDS[ev.defId]&&(!adultOn5||minor5)){dropped++;continue;}
-/* [B196] 이미 군필·면제·복무 중이면 남아 있는 입영 통지서는 폐기 */
+                                             
 if(ev.defId==='military_enlist'&&s.player&&s.player.military&&['done','exempt','serving','served'].indexOf(s.player.military.status)>=0){dropped++;continue;}
-/* [B213] F2 만 36세 이상(병역의무 연령 초과) — 남아 있는 입영 통지서는 자동 폐기(기확정 상태는 위 가드가 처리, 복무 중 serving의 상태 자체는 건드리지 않음) */
+                                                                                                          
 if(ev.defId==='military_enlist'&&milDraftAgeOver(ageNow5)){dropped++;continue;}
 const def=EVENTS[ev.defId];
 if(!def){dropped++;continue;}
@@ -2197,7 +2197,7 @@ keep.push(ev);
 }catch(err){dropped++;}
 }
 s.pending=keep;
-/* [B213] F2 구세이브 자동 구제 — 만 36세 이상 미필(status none)은 로드·정리 시점에 연령 초과 면제로 전환(기확정 done/exempt/serving/served는 헬퍼가 건드리지 않음) */
+                                                                                                                          
 if(s.player&&milDraftAgeOver(ageNow5)){try{milAgeOverExemptIfDue(s,s.player);}catch(eAgeEx){}}
 return dropped;
 }
@@ -2732,16 +2732,16 @@ return{gross:gross,withheld:withheld,extra:extra,net:gross-withheld-extra,note:n
 function propertyTaxBreakdown(s){
 const p=s.player;let holdings=0;let bizCount=0;
 ownedRegions(s).forEach(function(r){if(r.countryId==='kr'){holdings++;}});
-/* [B167] 사업장 재산세 과세대상 정리(임차인 오부과 차단) — 내 소유 상가(tenure 'own')만 과세.
-   임차 상가(건물주=임대인 부담)·재택 창업(거주 주택에서 과세)·내 토지 위 건설(구역 토지 plotAssetValueOf에서 과세)은 제외.
-   상가 정보가 없는 구세이브 사업체는 기존 모델(과세)을 유지한다. */
+                                                                  
+                                                                                  
+                                          
 const _b167Pr=(p.premises||[]);
 const _b167Owns=function(b){if(b.homeBase)return false;if(b.plotRef)return false;if(b.premise){var pr=null;for(var i=0;i<_b167Pr.length;i++)if(_b167Pr[i]&&_b167Pr[i].uid===b.premise){pr=_b167Pr[i];break;}if(pr)return pr.tenure==='own';}return true;};
 const _b167BizOf=function(b){if(!b||b.seized)return null;const bt=L.BIZ_MAP[b.typeId];const reg=W.REGIONS[b.regionId];if(!bt||!reg||reg.countryId!=='kr')return null;if(!_b167Owns(b))return null;return bt;};
 let published=0;
 ownedRegions(s).forEach(function(r){if(r.countryId==='kr')published+=r.priceEok*1e8*regionPriceMult(s,r)*0.6;});
 p.businesses.forEach(function(b){const bt=_b167BizOf(b);if(!bt)return;bizCount++;published+=bt.cost*((FIN_SCALE_114_LEGACY_BASE[bt.id]||IND_SCALE_123_LEGACY_BASE[bt.id])?bizTierDef(bt,b.tier==null?1:b.tier).costMult:1)*0.5*0.6;});
-const kPEpb=priceIndexOf(s); /* [B211-F2] 보유 부지·경매물건의 가치는 이미 명목(×π) — 아래 합산 후 ×kPE와 이중 곱(×π²)이 되지 않도록 ÷π */
+const kPEpb=priceIndexOf(s);                                                                               
 if(s.zones&&s.zones.myRegions){
 Object.keys(s.zones.myRegions).forEach(function(rid){
 const reg=W.REGIONS[rid];const rs=s.regions&&s.regions[rid];if(!reg||reg.countryId!=='kr'||!rs||!rs.plots)return;
@@ -2756,7 +2756,7 @@ if(Array.isArray(p.properties)){
 p.properties.forEach(function(pr){
 if(!pr)return;
 const reg=W.REGIONS[pr.regionId];if(!reg||reg.countryId!=='kr')return;
-const v=Math.max(0,+pr.value||0);if(v>0){holdings++;published+=(v*0.6)/kPEpb;} /* [B211-F2] 경매 낙찰 물건도 명목 가치 — ÷π 후 아래 ×kPE */
+const v=Math.max(0,+pr.value||0);if(v>0){holdings++;published+=(v*0.6)/kPEpb;}                                               
 });
 }
 let homePubNom=0,homeN=0,homeHoldMax=0;
@@ -2973,7 +2973,7 @@ publicFundPay(s,'pension',penOut,'national');
 const mkt=ph==='boom'?0.006:ph==='overheat'?0.003:ph==='recession'?-0.007:0.004;
 const inv=Math.round(pf.pension.balance*mkt);
 if(inv>=0)publicFundAdd(s,'pension',inv,'invest');else publicFundPay(s,'pension',-inv,'invest');
-publicFundAdd(s,'health',Math.round(2400e4*14e4*c*act*(1+clamp(assemblyPolicyNum(s,'healthSupport'),0,1))),'national'); /* [B199-hlth] 건강보험 국고지원 확대 */
+publicFundAdd(s,'health',Math.round(2400e4*14e4*c*act*(1+clamp(assemblyPolicyNum(s,'healthSupport'),0,1))),'national');                               
 publicFundPay(s,'health',Math.round(2400e4*13e4*c*(ph==='recession'?1.06:1)),'national');
 publicFundAdd(s,'employment',Math.round(1400e4*300e4*w*0.0205*act),'national');
 publicFundPay(s,'employment',Math.round(45e4*190e4*(ph==='recession'?1.6:ph==='recovery'?1.2:1)),'national');
@@ -3145,8 +3145,8 @@ const em=ins.months.employment||0;
 if(em<6)return{eligible:false,reason:'고용보험 피보험 기간 6개월 미만 ('+em+'개월)'};
 if(!ins.separation)return{eligible:false,reason:'이직(퇴사·해고·폐업) 이력 없음'};
 const avg=Math.round((ins.employmentBase||0)/Math.max(1,em));
-const floor=priceOf(s,INS_RATES.minWage*8*0.8*30); /* [B192-R2] 물가연동 */
-const cap=priceOf(s,66000*30); /* [B192-R2] 물가연동 */
+const floor=priceOf(s,INS_RATES.minWage*8*0.8*30);                     
+const cap=priceOf(s,66000*30);                     
 const monthly=Math.max(floor,Math.min(cap,Math.round(avg*0.5)));
 const totalMonths=em>=120?8:em>=60?7:em>=36?6:em>=12?5:4;
 return{eligible:true,monthly:monthly,totalMonths:totalMonths,avgWage:avg,reason:'수급 자격 충족 ('+ins.separation.reason+' · '+ins.separation.insuredMonths+'개월)'};
@@ -3213,9 +3213,9 @@ if(!hazardous)return null;
 if(rnd()<0.0035)return industrialAccidentRoll(s,1,j.name+' 현장 작업');
 return null;
 }
-function ensureBaccara(s){
-if(!s.baccara||typeof s.baccara!=='object')s.baccara={shoe:[],max:96};
-const b=s.baccara;
+function _rw_q_1(s){
+if(!s._rw_q_4||typeof s._rw_q_4!=='object')s._rw_q_4={shoe:[],max:96};
+const b=s._rw_q_4;
 if(!Array.isArray(b.shoe))b.shoe=[];
 if(typeof b.max!=='number')b.max=96;
 if(b.shoe.length>b.max)b.shoe=b.shoe.slice(b.shoe.length-b.max);
@@ -3223,21 +3223,21 @@ if(!(b.shoeLimit>=60&&b.shoeLimit<=80))b.shoeLimit=rint(60,80);
 if(!b.shoeNo)b.shoeNo=1;
 return b;
 }
-function baccaraAddRound(s,round){
-const b=ensureBaccara(s);
+function _rw_q_5(s,round){
+const b=_rw_q_1(s);
 b.shoe.push(round);
 if(b.shoe.length>b.max)b.shoe.splice(0,b.shoe.length-b.max);
 return b.shoe.length;
 }
-function baccaraNewShoe(){
+function _rw_q_6(){
 const s=S(),p=s.player;if(!p)return fail('플레이어 없음');
 const err=requireAdult(s);if(err)return err;
-const b=ensureBaccara(s);const prev=b.shoe.length;
+const b=_rw_q_1(s);const prev=b.shoe.length;
 b.shoe=[];b.shoeNo++;b.shoeLimit=rint(60,80);
-pushFeed(s,'바카라 새 슈 #'+b.shoeNo+' 시작 — 출목표 리셋 ('+prev+'회차 기록 종료)','info');
+pushFeed(s,''+b.shoeNo+' 시작 — 출목표 리셋 ('+prev+'회차 기록 종료)','info');
 return ok({rounds:prev,shoe:0,shoeNo:b.shoeNo,shoeLimit:b.shoeLimit});
 }
-function baccaratStats(shoe){
+function _rw_q_7(shoe){
 const st={rounds:0,B:0,P:0,T:0,bankerPairs:0,playerPairs:0,naturals:0};
 (shoe||[]).forEach(function(x){
 st.rounds++;
@@ -3318,7 +3318,7 @@ cursor=width;
 });
 return{cells:cells,width:Math.max(1,width),rows:6};
 }
-function baccaratPredict(shoe){
+function _rw_q_8(shoe){
 const seq=Array.isArray(shoe)?shoe:[];
 const bigCols0=buildBigRoadCols(seq);
 const defs=[['bigEyeBoy',1],['smallRoad',2],['cockroachPig',3]];
@@ -3343,18 +3343,18 @@ out[side]=pr;
 });
 return out;
 }
-function baccaratRoads(shoe){
+function _rw_q_9(shoe){
 const seq=Array.isArray(shoe)?shoe:[];
 const bigCols=buildBigRoadCols(seq);
 return{
-stats:baccaratStats(seq),
+stats:_rw_q_7(seq),
 bead:seq.map(function(x){return{r:x.r,pp:x.pp?1:0,bp:x.bp?1:0,nat:x.nat?1:0};}),
 bigRoad:packBigRoadCols(bigCols),
 bigRoadCols:bigCols.map(function(c){return{side:c.side,len:c.cells.length};}),
 bigEyeBoy:packDerivedCols(deriveRoadCols(bigCols,1)),
 smallRoad:packDerivedCols(deriveRoadCols(bigCols,2)),
 cockroachPig:packDerivedCols(deriveRoadCols(bigCols,3)),
-predict:baccaratPredict(seq)
+predict:_rw_q_8(seq)
 };
 }
 function troopMoraleMult(s){
@@ -3541,7 +3541,7 @@ checkExams(s,dNow);
 try{civilExamDaily(s,dNow);}catch(eCeDaily){}
 const bd=dt(s.birthClock);
 if(dNow.m===bd.m&&dNow.d===bd.d)onBirthday(s,dNow);
-try{militaryDeferTick(s,dNow);}catch(eMilDf){} /* [B196] 연기 만료 재통지(학적별 제한연령·일수) */
+try{militaryDeferTick(s,dNow);}catch(eMilDf){}                                    
 if(dNow.d===1)monthStart(s,dNow);
 try{finDailyTick(s,dNow);}catch(eFinD){}
 try{if(typeof housingDailyTick==='function')housingDailyTick(s,dNow);}catch(eHdH2){}
@@ -3590,7 +3590,7 @@ if(!hasActiveBiz&&hadBiz)recordJobLoss(s,'폐업');
 }
 }catch(eCl){}
 try{yearRecapObserve(s);}catch(eYrO){}
-try{milPolicyDailyTick(s,dNow);}catch(eMilB198){} /* [B198] 병역법 정책 일일 틱 — 여성 징병제 18세 통지·모병제 통지 차단·징병제 복귀 재개 */
+try{milPolicyDailyTick(s,dNow);}catch(eMilB198){}                                                             
 checkDeath(s,dNow);
 s.stats.days++;
 dailyHook(s,'onNewDay');
@@ -3680,9 +3680,9 @@ if(ns.stage!=='grad')p.edu.stage=ns.stage;
 if(newAge===18&&!p.flags.leaveHome)pushPending('leave_home',{});
 if(newAge===19&&!p.flags.adultNotice){
 p.flags.adultNotice=true;
-pushFeed(s,'성인이 되었습니다 (19세).','info');
+pushFeed(s,'성인이 되었습니다.','info');
 }
-/* [B196] 18세 입영 통지 — 이미 군필/면제/복무 중이면 절대 발동하지 않음. 연기 만료 재통지는 militaryDeferTick(매일)이 학적별 제한연령·일수로 처리 */
+                                                                                                      
 if(newAge===18&&sys.military&&sys.military.required&&p.gender==='m'&&!p.flags.militaryEvent&&p.military&&p.military.status==='none'&&!milStatusSettled(p)){
 p.flags.militaryEvent=true;
 pushPending('military_enlist',{v:2});
@@ -3769,11 +3769,11 @@ if(ownedVhList.length){
 let upkeepTotal=0;const upkeepItems=[];
 ownedVhList.forEach(function(v){
 const upMul=priceIndexOf(s)*(v.price>=B2.upkeepLuxPrice?B2.upkeepLuxMul:1);
-const _co150=L.CAROPT_B150?(()=>{try{return L.CAROPT_B150.effectsFor(s,v);}catch(eU150){return null;}})():null;const _uMul150=_co150?_co150.upkeepMul:1; /* [CAR-OPT-B150] */
+const _co150=L.CAROPT_B150?(()=>{try{return L.CAROPT_B150.effectsFor(s,v);}catch(eU150){return null;}})():null;const _uMul150=_co150?_co150.upkeepMul:1;                     
 upkeepTotal+=Math.round(v.upkeep*upMul*_uMul150);
 if(v.isCar){
-const insM=Math.round(((v.insuranceYear||0)/12+(v.maintYear||0)/12)*upMul*_uMul150); /* [CAR-OPT-B150] */
-const fuelM=Math.round((v.fuelYear||0)/12*upMul*_uMul150); /* [CAR-OPT-B150] */
+const insM=Math.round(((v.insuranceYear||0)/12+(v.maintYear||0)/12)*upMul*_uMul150);                     
+const fuelM=Math.round((v.fuelYear||0)/12*upMul*_uMul150);                     
 upkeepItems.push({k:'생활',t:v.name+' 월 보험료·정비비 (보험사·정비소 지급)',a:-insM});
 upkeepItems.push({k:'생활',t:v.name+' 월 유류·충전비 (주유소·충전소 지급)',a:-fuelM});
 }else{
@@ -3794,7 +3794,7 @@ ledgerAdd(s,'인사','심복 급여 ('+p.subordinates.length+'명)',-subPay,fals
 (function(){
 const troopN=Math.max(0,Math.round(p.troops||0));
 const gangN=Math.max(0,Math.round((p.gang&&p.gang.troops)||0));
-const upkeep=priceOf(s,troopN*TROOP_UPKEEP)+priceOf(s,gangN*GANG_UPKEEP); /* [B192-R10] 물가연동 */
+const upkeep=priceOf(s,troopN*TROOP_UPKEEP)+priceOf(s,gangN*GANG_UPKEEP);                      
 if(typeof p.troopMorale!=='number')p.troopMorale=100;
 if(p.gang&&typeof p.gang.loyalty!=='number')p.gang.loyalty=100;
 if(upkeep<=0){p.troopMorale=clamp(p.troopMorale+2,0,100);return;}
@@ -3822,17 +3822,17 @@ if(p.edu.stage==='univ'&&!p.edu.academy&&p.edu.major&&(d.m===3||d.m===9)&&!(p.ed
 const mj=L.MAJOR_MAP[p.edu.major];
 const tier=L.TIERS[p.tierId]||L.TIERS.middle;
 let support=(tier.passive&&tier.passive.tuitionSupport)||0;
-/* [B170] 국가장학금 I유형 — 소득 1분위(흙수저) 학부생 등록금 50% 자동 지원(중산층 50%·금수저 100% 지원과 중복 없음) */
+                                                                                  
 let _b170NatSch=0;
 if(p.tierId==='dirt'&&support<0.5)_b170NatSch=0.5;
 if(_b170NatSch>0)support=Math.min(1,support+_b170NatSch);
-const pay=Math.round(priceOf(s,effectiveTuitionOf(p.edu.major,p.edu.schoolTier||'A'))*(1-support)); /* [B209-F3] */
+const pay=Math.round(priceOf(s,effectiveTuitionOf(p.edu.major,p.edu.schoolTier||'A'))*(1-support));                
 const schNm=schoolNameOf(s,p.edu.schoolTier||'A',0);
 const semLabelP1=d.m===3?'1학기':'2학기';
 let payAvailP1=Math.max(0,Math.floor(Number.isFinite(p.cash)?p.cash:0));
 let payNowP1=Math.min(pay,payAvailP1);
 let payShortP1=Math.max(0,pay-payNowP1);
-/* [B170] 흙수저 첫 학기 학자금 함정 완화 — 등록금 부족분은 학자금대출(ICL) 자동 연결(재학 중 이자 유예 · 현금+X·부채+X → 돈 창조 0). 대출 불가 시 기존 체납 처리 유지 */
+                                                                                                                 
 let _b170Loan=null;
 if(payShortP1>0){
 _b170Loan=b170AutoStudentLoan(s,payShortP1);
@@ -3859,7 +3859,7 @@ ensureEduExtras(p);
 const gk0=p.edu.stage==='grad_m'?'master':'phd';const gi0=L.GRAD_INFO[gk0];
 const fund=p.edu.gradFunding==='tara'?'tara':'scholarship';
 const cut=fund==='tara'?gi0.taraCut:gi0.scholarshipCut;
-const tuG=priceOf(s,gi0.tuition);const payG=Math.round(tuG*(1-cut)); /* [B209-F3] */
+const tuG=priceOf(s,gi0.tuition);const payG=Math.round(tuG*(1-cut));                
 const semLabelG1=d.m===3?'1학기':'2학기';
 const payGAvail=Math.max(0,Math.floor(Number.isFinite(p.cash)?p.cash:0));
 const payGNow=Math.min(payG,payGAvail);
@@ -3867,8 +3867,8 @@ const payGShort=Math.max(0,payG-payGNow);
 if(payGNow>0){
 cashFloorSub(p,(payGNow));p.lifetime.spent+=payGNow;p.edu.gradTuitionPaid=(p.edu.gradTuitionPaid||0)+payGNow;
 ledgerAdd(s,'교육','대학원 등록금 ('+gi0.name+' · '+semLabelG1+' · '+(fund==='tara'?'TA·RA 조교 ':'연구장학금 ')+Math.round(cut*100)+'% 감면)'+(payGShort>0?' — 일부 납부':''),-payGNow,false,[
-{k:'교육',t:gi0.name+' 등록금 원금 (대학교 지급)',a:-Math.round(tuG) /* [B209-F3] */},
-{k:'교육',t:(fund==='tara'?'TA·RA 조교':'연구장학금')+' '+Math.round(cut*100)+'% 감면 (대학교·장학금 상계)',a:Math.round(tuG)-Math.round(payG) /* [B209-F3] */},
+{k:'교육',t:gi0.name+' 등록금 원금 (대학교 지급)',a:-Math.round(tuG)                },
+{k:'교육',t:(fund==='tara'?'TA·RA 조교':'연구장학금')+' '+Math.round(cut*100)+'% 감면 (대학교·장학금 상계)',a:Math.round(tuG)-Math.round(payG)                },
 payGShort>0?{k:'교육',t:'대학원 등록금 미납 이월 (체납 누적)',a:payGShort}:null
 ].filter(function(x){return x&&x.a;}));
 }
@@ -3944,7 +3944,7 @@ if(l.scope==='region'&&regionId&&l.regionId!==regionId)return;
 if(l.scope==='region'&&!regionId)return;
 let matches=false;
 if(l.targetType==='biz')matches=(l.targetId==='all'||l.targetId===bt.id);
-else if(l.targetType==='tax'){if(l.targetId==='leisure')matches=(bt.cat==='유흥'||bt.id==='casino'||bt.cat==='지하');else matches=true;}
+else if(l.targetType==='tax'){if(l.targetId==='leisure');else matches=true;}
 else matches=true;
 if(!matches)return;
 const eff=customLawScopeEff(s,l);
@@ -3972,7 +3972,7 @@ if(b.corpJuris.kind==='haven'||b.corpJuris.kind==='freezone')return 0;
 if(b.corpJuris.kind==='us'&&typeof b.corpJuris.taxRate==='number')r=b.corpJuris.taxRate;
 }
 if(bt.illegal&&g.legalized[bt.id])r=0.15;
-if(bt.cat==='유흥'||bt.id==='casino')r+=g.leisureTaxDelta;
+if(false)r+=g.leisureTaxDelta;
 r+=g.corpTaxDelta;
 const mods=customLawMods(s,bt,regionId);
 if(bt.illegal&&mods.legalized)r=0.15;
@@ -3989,7 +3989,7 @@ if(!bt)return'일반';
 if(bt.illegal)return'면세(불법)';
 const exemptCats=['교육','의료'];
 if(exemptCats.indexOf(bt.cat)>=0)return'면세';
-const excluded=['유흥','법률','금융','지하'];
+const excluded=['법률','금융','지하'];
 const annualRev=(b&&b.lastRev?b.lastRev:bizBaseRev(s,bt))*12;
 if(excluded.indexOf(bt.cat)<0&&annualRev<=104000000)return'간이';
 return'일반';
@@ -4028,7 +4028,7 @@ const p=s.player;ensurePlayerExtras(p);ensureGov(s);
 let total=0;
 p.businesses.forEach(function(b){
 const bt=L.BIZ_MAP[b.typeId];if(!bt||b.seized)return;
-if(bt.adult&&!(s.settings&&s.settings.adultMode))return;
+if(bt.adult&&!(s.settings&&false))return;
 const reg=W.REGIONS[b.regionId];
 const ops=ensureBizOps(b);
 reitOpsTick(s,b,bt);
@@ -4037,9 +4037,9 @@ const sum=bizOpsSummary(s,b,bt);
 const hidden=(ops.hiddenUntil||0)>s.clock;
 const illegalNow=bizIsIllegal(s,bt,b.regionId);
 let rev=bizBaseRev(s,bt)*sum.revMult*(1+(rnd()-0.5)*2*sum.variance);
-try{if(sim.hotelB144&&sim.hotelB144.isH(bt)){var _hb144r=sim.hotelB144.monthRev(s,b,bt,ops,sum);if(_hb144r!=null)rev=_hb144r;}}catch(eHb144r){} /* [HOTEL-B144] */
-try{if(sim.oilchemB168&&sim.oilchemB168.isOC(bt)){var _oc168r=sim.oilchemB168.monthRev(s,b,bt,ops,sum);if(_oc168r!=null)rev=_oc168r;}}catch(eOC168r){} /* [OILCHEM-B168] */
-try{if(sim.autobattB201&&sim.autobattB201.isAB(bt)){var _ab201r=sim.autobattB201.monthRev(s,b,bt,ops,sum);if(_ab201r!=null)rev=_ab201r;}}catch(eAB201r){} /* [AUTOBATT-B201] */
+try{if(sim.hotelB144&&sim.hotelB144.isH(bt)){var _hb144r=sim.hotelB144.monthRev(s,b,bt,ops,sum);if(_hb144r!=null)rev=_hb144r;}}catch(eHb144r){}                   
+try{if(sim.oilchemB168&&sim.oilchemB168.isOC(bt)){var _oc168r=sim.oilchemB168.monthRev(s,b,bt,ops,sum);if(_oc168r!=null)rev=_oc168r;}}catch(eOC168r){}                     
+try{if(sim.autobattB201&&sim.autobattB201.isAB(bt)){var _ab201r=sim.autobattB201.monthRev(s,b,bt,ops,sum);if(_ab201r!=null)rev=_ab201r;}}catch(eAB201r){}                      
 if(hidden)rev=0;
 if(b.listedFinance&&b.listedFinance.revenueMonthly>0&&!hidden){
 rev=Math.max(0,Math.round(b.listedFinance.revenueMonthly*(1+(rnd()-0.5)*2*sum.variance)));
@@ -4068,8 +4068,8 @@ if(b.fiscalBuffUntil&&b.fiscalBuffUntil>s.clock)rev*=(1+(b.fiscalBuffPct||0));
 if(typeof extBizRevMult==='function')rev*=extBizRevMult(s,b,bt);
 if(typeof x3BizRevMult==='function')rev*=x3BizRevMult(s,b,bt);
 if(typeof x3AutoRevMult==='function')rev*=x3AutoRevMult(s,b,bt);
-try{if(sim.fleetB151)rev*=sim.fleetB151.revMult(s,b,bt,ops,rev);}catch(eFl151r){} /* [FLEET-B151] */
-try{if(sim.natB154)rev*=sim.natB154.bizRevMult(s,b,bt,ops);}catch(eNb154r){} /* [NAT-B154] 전시경제·징집·제재·국가관 */
+try{if(sim.fleetB151)rev*=sim.fleetB151.revMult(s,b,bt,ops,rev);}catch(eFl151r){}                   
+try{if(sim.natB154)rev*=sim.natB154.bizRevMult(s,b,bt,ops);}catch(eNb154r){}                                
 try{if(sim.finOps118){const _fo118r=sim.finOps118.revOverride(s,b,bt,ops,sum,rev);if(_fo118r!=null)rev=_fo118r;}}catch(eFo118r){}
 const tw=ensureTaxWin(p);
 const startupActive=!!(tw.startup&&tw.startup.until>s.clock&&tw.startup.regionId===b.regionId);
@@ -4113,7 +4113,7 @@ for(let si2=0;si2<sDefs2.length&&si2<3;si2++){
 const sb2=b.staff[si2]||{};
 if(sb2.mode==='hired'&&sb2.salary>0){salary+=sb2.salary;sb2.months=(sb2.months||0)+1;}
 }
-if(b.law)ensureLaw(b);if(b.law&&b.law.retainer>0){ /* [B192-R1] 정산 전 고문료 raw 정규화 */
+if(b.law)ensureLaw(b);if(b.law&&b.law.retainer>0){                                 
 salary+=b.law.retainer;
 const ghN=(b.law.advisors||[]).filter(function(a){return a.kind==='gohun';}).length;
 if(ghN)p.tax.risk=clamp(p.tax.risk-0.02*ghN,0,1);
@@ -4143,7 +4143,7 @@ p.tax.risk=clamp(p.tax.risk+(b.corpJuris.trackRisk||0.1)*0.05,0,1);
 if(b.franchiseBrand&&b.lastRev){}
 const costModel=bizCostModelOf(bt);
 let rawCost=b.listedFinance?0:(sum.kind==='factory'?Math.round(rev*(costModel.raw==null?0.18:costModel.raw)*macroCostMult(s)*(sim.cmdtyB126RawMult?sim.cmdtyB126RawMult(s,b,bt):1)):0);
-let cogsCost=b.listedFinance?0:Math.round(rev*(costModel.cogs||0)*macroCostMult(s)*farmSupplyCogsMult(s,b,bt)+(sim.cmdtyB126CogsAdd?sim.cmdtyB126CogsAdd(s,b,bt,rev):0)+(sim.hotelB144?sim.hotelB144.addCost(s,b,bt,rev):0)+(sim.oilchemB168?sim.oilchemB168.addCost(s,b,bt,rev):0)+(sim.autobattB201?sim.autobattB201.addCost(s,b,bt,rev):0)+(sim.pceB215?sim.pceB215.addCost(s,b,bt,rev):0) /* [B215] */); /* [HOTEL-B144] */ /* [OILCHEM-B168] */ /* [AUTOBATT-B201] */
+let cogsCost=b.listedFinance?0:Math.round(rev*(costModel.cogs||0)*macroCostMult(s)*farmSupplyCogsMult(s,b,bt)+(sim.cmdtyB126CogsAdd?sim.cmdtyB126CogsAdd(s,b,bt,rev):0)+(sim.hotelB144?sim.hotelB144.addCost(s,b,bt,rev):0)+(sim.oilchemB168?sim.oilchemB168.addCost(s,b,bt,rev):0)+(sim.autobattB201?sim.autobattB201.addCost(s,b,bt,rev):0)+(sim.pceB215?sim.pceB215.addCost(s,b,bt,rev):0)             );                                                              
 if(!b.listedFinance&&sum.kind!=='factory'&&p.pol&&p.pol.dawnSavingUntil>s.clock&&FARM_SUPPLY_CATS.indexOf(bt.cat)>=0)cogsCost=Math.round(cogsCost*0.9);
 let rentCost=b.listedFinance?0:Math.round(rev*(costModel.rent||0)*macroLandMult(s));
 try{if(sim.finOps118){const _fo118c=sim.finOps118.costOverride(s,b,bt,ops,sum,rev,rentCost);if(_fo118c!=null)cogsCost=_fo118c;}}catch(eFo118c){}
@@ -4180,7 +4180,7 @@ ops.tips=Math.round((ops.tips||0)+rev*0.04);
 }else if(sum.kind==='mp_dispatch'&&ops.disguised&&!ops.permit&&rnd()<0.06){
 pushPending('mp_dispatch_inspection',{bizUid:b.uid,typeId:bt.id});
 }
-try{if(sim.fleetB151){var _fl151c=sim.fleetB151.monthCost(s,b,bt,ops);if(_fl151c>0)cogsCost+=_fl151c;}}catch(eFl151c){} /* [FLEET-B151] */
+try{if(sim.fleetB151){var _fl151c=sim.fleetB151.monthCost(s,b,bt,ops);if(_fl151c>0)cogsCost+=_fl151c;}}catch(eFl151c){}                   
 let net=Math.round(rev-tax-salary-employerIns-rawCost-cogsCost-rentCost);
 if(sim.FINOPS117&&(sum.kind==='finance_bank'||sum.kind==='finance_cap'||sum.kind==='finance_loan_dark')){try{var _f117=sim.FINOPS117.month(s,b,bt,ops,{d:d,rev:rev,tax:tax,salary:salary,employerIns:employerIns,rawCost:rawCost,cogsCost:cogsCost,rentCost:rentCost,net:net,sum:sum});if(_f117&&_f117.on){rev=_f117.rev;tax=_f117.tax;salary=_f117.salary;employerIns=_f117.employerIns;rawCost=_f117.rawCost||0;cogsCost=_f117.cogs;rentCost=_f117.rent;net=_f117.net;}}catch(eF117){}}
 if(b.listedFinance&&typeof b.listedFinance.netProfitMonthly==='number'&&isFinite(b.listedFinance.netProfitMonthly)){
@@ -4216,7 +4216,7 @@ if(b.taxYear){b.taxYear.profit=(b.taxYear.profit||0)+net;b.taxYear.prepaid=(b.ta
 else{tw.incomeAcc=(tw.incomeAcc||0)+Math.max(0,net);tw.incomePrepaid=(tw.incomePrepaid||0)+tax;}
 }
 b.totalProfit=(b.totalProfit||0)+net;
-let settleCashDelta=ownerCash,darkPart=0; /* [MERGED-FIX] 224 치환과 로컬 변수명 충돌 방지 */
+let settleCashDelta=ownerCash,darkPart=0;                                        
 if(ownerCash>0&&(illegalNow||isNightKind(sum.kind))){
 darkPart=Math.round(ownerCash*cashShare);
 p.darkCash=(p.darkCash||0)+darkPart;
@@ -4248,10 +4248,10 @@ if(bt.id==='sportsclub'){
 ownedRegions(s).forEach(function(r){s.regions[r.id].support=clamp(s.regions[r.id].support+1,0,100);});
 }
 if(illegalNow){
-p.tax.risk=clamp(p.tax.risk+0.03*mods.enforceMult,0,1); /* [BIZREAL-B202] 지하 사업체 세무조사·추적 리스크 3배 */
+p.tax.risk=clamp(p.tax.risk+0.03*mods.enforceMult,0,1);                                           
 const rr=hidden?0:(bt.raidRisk||0)*sum.riskMult*mods.enforceMult;
 if(rr>0&&rnd()<rr){
-if(ops.kind==='dark_gamble'||ops.kind==='dark_phish'||ops.kind==='dark_drug')pushPending('joint_raid_intel',{bizUid:b.uid,typeId:bt.id});
+if(false)pushPending('joint_raid_intel',{bizUid:b.uid,typeId:bt.id});
 else pushPending('raid',{bizUid:b.uid,typeId:bt.id});
 }
 }else if(rev>0){
@@ -4280,8 +4280,8 @@ cafe:['상업','관광','대학'],restaurant:['상업','주거','관광'],mart:[
 karaoke:['상업','대학','관광'],club:['관광','상업','대학'],academy:['학원','주거','대학'],
 dojang:['주거','학원','서민'],gym:['주거','상업','대학'],clinic:['부촌','주거','상업'],
 lawfirm:['법조','금융'],realestate:['주거','상업','부촌'],shoppingmall:['상업','부촌','대학'],
-logistics:['산업'],it:['산업','상업','대학'],franchise:['상업','부촌'],casino:['관광'],
-intercasino:[],toto:[],sportsclub:['주거','서민']
+logistics:['산업'],it:['산업','상업','대학'],franchise:['상업','부촌'],_rw_q_0:['관광'],
+_rw_q_2:[],_rw_q_3:[],sportsclub:['주거','서민']
 };
 function rr2_industrial(s,regionId){const r=s.regions[regionId]&&s.regions[regionId].recon;return!!(r&&r.type==='industrial'&&r.stage>=2);}
 function regionIncome(s,d){
@@ -4295,13 +4295,13 @@ const famSup=Math.round(fbR.support||0)+Math.round(mfxR.support||0);
 const loyDecay=1-Math.min(1,(mfxR.loyalty||0));
 const famLoyaltyFloor=famSynR.loyaltyFloor||0;
 const famBetrayMult=1-(famSynR.betrayalMitigation||0);
-/* [B161-SKIP] 국가관 과부하 세제(overextension→electSync 전체 재동기화)를 구역마다 반복하던 O(N²)를 정산 1회 계산으로 호이스팅 */
+                                                                                               
 let natB154On161=false,natB154Oe161=null,natB154StanceInc161=1,natB154OeSido161={};
 try{const nb161=s.natB154;if(nb161&&nb161.v===154&&sim.natB154&&typeof sim.natB154.overextension==='function'){natB154On161=true;if(nb161.stance&&(nb161.stance.actions||0)>0&&typeof nb161.stanceMods==='function'){const _sm161=nb161.stanceMods(s);natB154StanceInc161=(_sm161&&_sm161.regionInc!=null)?_sm161.regionInc:1;}natB154Oe161=sim.natB154.overextension(s);if(natB154Oe161&&natB154Oe161.count>0&&Array.isArray(natB154Oe161.sidos)){for(let _i161=0;_i161<natB154Oe161.sidos.length;_i161++){natB154OeSido161[String(natB154Oe161.sidos[_i161].code)]=natB154Oe161.taxLossPct||0;}}}}catch(eNb161){natB154On161=false;natB154Oe161=null;}
 ownedRegions(s).forEach(function(reg){
 const rs=s.regions[reg.id];
 let inc=regionNetIncome(s,reg);
-try{if(natB154On161){const nb161=s.natB154;let _m161=1;if(natB154StanceInc161!==1&&reg&&reg.countryId===nb161.homeCountry)_m161*=natB154StanceInc161;if(reg&&reg.countryId===nb161.homeCountry&&reg.sidoId){const _tx161=natB154OeSido161[String(reg.sidoId)];if(_tx161)_m161*=(1-_tx161);}if(_m161!==1)inc*=clamp(Math.round(_m161*10000)/10000,0.05,1.3);}else if(sim.natB154&&sim.natB154.regionIncMult){inc*=sim.natB154.regionIncMult(s,reg);}}catch(eNb154i){} /* [NAT-B154] 국가관 세제 [B161-SKIP] 정산 1회 호이스팅 값 사용 */
+try{if(natB154On161){const nb161=s.natB154;let _m161=1;if(natB154StanceInc161!==1&&reg&&reg.countryId===nb161.homeCountry)_m161*=natB154StanceInc161;if(reg&&reg.countryId===nb161.homeCountry&&reg.sidoId){const _tx161=natB154OeSido161[String(reg.sidoId)];if(_tx161)_m161*=(1-_tx161);}if(_m161!==1)inc*=clamp(Math.round(_m161*10000)/10000,0.05,1.3);}else if(sim.natB154&&sim.natB154.regionIncMult){inc*=sim.natB154.regionIncMult(s,reg);}}catch(eNb154i){}                                                    
 const rec=rs.recon||{};
 if(rec.stage>=2){
 if(rec.type==='newtown'){rs.pop=clamp((rs.pop||0)+Math.max(0.05,reg.pop*0.08),0,reg.pop);if(rs.ruin&&rs.pop>0.05)rs.ruin=false;}
@@ -4323,7 +4323,7 @@ if(directSub){
 sub.months=(sub.months||0)+1;
 if(sub.months%24===0&&sub.level<5){sub.level++;pushFeed(s,'심복 '+sub.name+' 레벨 '+sub.level+' 달성','good');}
 sub.loyalty=clamp((sub.loyalty<=famLoyaltyFloor)?sub.loyalty:Math.max(sub.loyalty-loyDecay,famLoyaltyFloor),0,100);
-if(sub.loyalty<25&&rnd()<0.04*famBetrayMult*(typeof clanBetrayalMultB200==='function'?clanBetrayalMultB200(sub):1)){ /* [CLAN-B200-H4] 가문 방계 심복 배신 리스크 완화 */
+if(sub.loyalty<25&&rnd()<0.04*famBetrayMult*(typeof clanBetrayalMultB200==='function'?clanBetrayalMultB200(sub):1)){                                        
 p.flags.subBetrayed=true;
 pushFeed(s,'심복 '+sub.name+' 충성도 저하 — 배신 위험!','bad');
 }
@@ -4573,14 +4573,10 @@ const _pubBill=!!(root.RW_BUILD&&root.RW_BUILD.profile==='public');
 return{ok:false,billingSlot:true,packId:pk.id,productId:'region_pack_'+pk.id,price:pk.price,priceText:L.regionPackPriceText(pk.price),msg:'['+pk.name+' · '+L.regionPackPriceText(pk.price)+'] '+(_pubBill?'Google Play 스토어 인앱 결제로 해금할 수 있어요.':'결제는 출시 후 App Store / Play 인앱 결제로 열립니다.')};
 }
 function dlcApplyPurchase(packId,receipt){
-const s=S();const pk=L.REGION_PACKS[packId];if(!pk)return fail('알 수 없는 지역 패키지입니다');
-if(!receipt)return fail('결제 영수증이 필요합니다');
-const d=ensureDlc(s);d.owned[packId]={at:s.clock,receipt:String(receipt).slice(0,80)};
-d.purchases.push({packId:packId,at:s.clock,productId:'region_pack_'+packId});
-if(d.purchases.length>50)d.purchases.splice(0,d.purchases.length-50);
-pushFeed(s,'🌍 지역 패키지 해금 — '+pk.name+' ('+L.regionPackPriceText(pk.price)+')','good');
-return ok({packId:packId,unlocked:true});
-}
+    const s = S(); const pk = L.REGION_PACKS[packId]; if (!pk) return fail('알 수 없는 지역 패키지입니다');
+    if (root && root.RW_BILLING && typeof root.RW_BILLING.verifyReceipt === 'function') return root.RW_BILLING.verifyReceipt(packId, receipt);
+    return { ok: false, reason: 'billing_verification_required', msg: '결제 영수증 서버 검증이 연결되지 않았습니다' };
+  }
 function ensureEntitlements(s){
 if(!s||typeof s!=='object')return null;
 if(!s.entitlements||typeof s.entitlements!=='object')s.entitlements={};
@@ -4764,7 +4760,7 @@ try{analyticsPush(s,'ad_reward',{slot:slotId,via:via==='free'?'free':'ad'});}cat
 pushFeed(s,'📺 광고 보상 — '+(res.label||slotId),'good');
 return ok({slot:slotId,via:via,result:res,msg:'📺 '+(res.label||'광고 보상')});
 }
-function b218ScopeCountryId(scope,id){/* [B218] 위임 scope/id → 국가 코드 (국가 코드 직접 전달도 허용) */
+function b218ScopeCountryId(scope,id){                                                  
 if(id==null||id==='')return null;
 const sid=String(id);
 try{if(W.COUNTRY_MAP&&W.COUNTRY_MAP[sid])return sid;}catch(e0){}
@@ -4777,16 +4773,16 @@ if(scope==='zone'){const ids=(typeof scopeRegionIds==='function'?scopeRegionIds(
 }catch(e1){}
 return null;
 }
-function b218CountryOccupied(s,cid){/* [B218] 과반 점령(군정) 여부 — nationControlInfo 기준 */
+function b218CountryOccupied(s,cid){                                                
 if(!s||!cid)return false;
 try{const n=nationControlInfo(s)||[];for(let i=0;i<n.length;i++)if(n[i]&&String(n[i].countryId)===String(cid))return true;}catch(e0){}
 return false;
 }
-function b218CountryDelegateLabel(s,cid){/* [B218] 국가 위임 라벨 — 평화=국가 총책 (한국 위임) / 점령=국가 군정총독 (한국 점령) */
+function b218CountryDelegateLabel(s,cid){                                                             
 const t=deputyTitleOf('country',s,cid);const c=(W.COUNTRY_MAP&&W.COUNTRY_MAP[cid]&&W.COUNTRY_MAP[cid].name)||cid;
 return t+' ('+c+(b218CountryOccupied(s,cid)?' 점령':' 위임')+')';
 }
-function deputyTitleOf(scope,s,id){/* [B218] 심복 5단계 위임 직함 2트랙 — 평화=총책·대리인 / 과반 점령=군정총독·사령관 (1인자 호출은 평화 트랙 하위 호환) */
+function deputyTitleOf(scope,s,id){                                                                                
 let occ=false;try{if(s&&id!=null&&id!==''){const cid=b218ScopeCountryId(scope,id);if(cid)occ=b218CountryOccupied(s,cid);}}catch(e0){}
 if(scope==='country')return occ?'국가 군정총독':'국가 총책';
 if(scope==='zone')return occ?'권역 군정사령관':'권역 총책';
@@ -4794,7 +4790,7 @@ if(scope==='sido')return occ?'방면 사령관':'광역 총책';
 if(scope==='group')return occ?'지구 사령관':'지역 총책';
 if(scope==='dong')return occ?'파견관':'구역 대리인';
 return '대리인';
-} /* [B218] */
+}             
 function subordinateCapInfo(s){
 if(!s||!s.player)return{cap:8,base:8,tierName:'평민',tierIdx:0,regions:0,growth:0};
 const fp=familyPrestige(s);const tiers=L.FAMILY_TIERS||[];
@@ -4890,7 +4886,7 @@ return out;
 if(sub.regionId&&s.regions[sub.regionId]&&s.regions[sub.regionId].owner==='me')return[sub.regionId];
 return[];
 }
-/* [SUBSCOPE-B153] 심복 정복·확장 — 위임 구역(상위 scope) 내부 + 같은 국가(countryId) 하드 컷 */
+                                                                           
 function subConquerDomain(s,sub){
 const sc=subScopeOf(sub);
 if(!sc||!s||!sub)return null;
@@ -4926,7 +4922,7 @@ try{pushNews(s,{tag:'[영토]',cat:'war',headline:'심복 '+sub.name+'('+label+'
 }
 return null;
 }
-function subPromoteTargetOf(sub,s){ /* [B218] */
+function subPromoteTargetOf(sub,s){             
 const sc=subScopeOf(sub);if(!sc)return null;
 let ps=null,pid=null;
 if(sc.scope==='group'){const g=W.GROUPS[sc.id];if(!g||!g.sidoId)return null;ps='sido';pid=String(g.sidoId);}
@@ -5036,7 +5032,7 @@ pushFeed(s,'🤝 심복 '+sub.name+' 외교·로비 — '+label+' 지지율 +1 �
 return{kind:'diplomacy',cost:cost,diploUp:diploUp};
 }
 const ownedSet={};domain.forEach(function(rid){ownedSet[rid]=true;});
-/* [SUBSCOPE-B153] 정복·확장 — 위임 구역(상위 scope ids) 내부 + 같은 국가(countryId)만 자동 공격 */
+                                                                              
 const domB153=subConquerDomain(s,sub);
 if(!domB153||!domB153.sc||!domB153.ids.length)return null;
 const scopeIdsB153=domB153.ids,scopeSetB153=domB153.set,homeB153=domB153.home,scopeKeyB153=domB153.sc.scope+':'+domB153.sc.id;
@@ -5045,7 +5041,7 @@ for(let i=0;i<scopeIdsB153.length;i++){const rsB=s.regions[scopeIdsB153[i]];if(!
 if(unownedB153<=0)return subScopeCompleteNotice(s,sub,domB153,false);
 if(sub.scopeComplete&&sub.completeScopeKey===scopeKeyB153){sub.scopeComplete=false;sub.completeScopeKey=null;}
 let best=null;
-/* ① 위임 구역 내 인접(neighbors) 미점령 구역 우선 */
+                                       
 for(let i=0;i<domain.length;i++){
 const reg=W.REGIONS[domain[i]];if(!reg||!reg.neighbors)continue;
 for(let k=0;k<reg.neighbors.length;k++){
@@ -5061,7 +5057,7 @@ if(cost>budget)continue;
 if(!best||need<best.need)best={id:nid,reg:reg2,rs:rs,need:need,cost:cost};
 }
 }
-/* ② 인접 후보가 없거나 예산 밖이면 — 월경지·섬·고립 구역도 완주하도록 위임 구역 안 최약체 미점령 구역 */
+                                                                 
 if(!best){
 for(let i=0;i<scopeIdsB153.length;i++){
 const nid=scopeIdsB153[i];if(ownedSet[nid])continue;
@@ -5177,7 +5173,7 @@ if(!sub)return null;
 ensureSubFiscal(sub);
 const sc=subScopeOf(sub);
 const base={uid:sub.uid,name:sub.name,scope:sc?sc.scope:null,scopeId:sc?sc.id:null,scopeName:sc?scopeShortName(sc.scope,sc.id):'',title:sc?deputyTitleOf(sc.scope,s,sc.id):(sub.regionId&&W.REGIONS[sub.regionId]?deputyTitleOf('dong',s,sub.regionId):'대기'),deputies:0,regions:0,scopeOwned:0,scopeTotal:0,appointed:!!(sc||sub.regionId),monthlyTax:0,deputyBonus:0,bonusRate:0,treasury:Math.round(sub.treasury||0),titheRate:sub.titheRate,directive:sub.directive,lastReport:sub.lastReport||'',riskFlags:(sub.riskFlags||[]).slice()};
-base.scopeComplete=false;base.scopeCompleteAt=sub.completeAt||0;base.promoteTarget=null;base.scopeConquerTotal=0;base.scopeConquerOwned=0;/* [SUBSCOPE-B153] */
+base.scopeComplete=false;base.scopeCompleteAt=sub.completeAt||0;base.promoteTarget=null;base.scopeConquerTotal=0;base.scopeConquerOwned=0;                     
 const res=subReserveBreakdown(s,sub);
 base.reserve=res.total;base.reserveDetail=res;base.safeCollect=Math.max(0,Math.floor((sub.treasury||0)-res.total));
 base.lastIncome=sub.fiscal.lastIncome;base.lastTithe=sub.fiscal.lastTithe;base.lastWelfare=sub.fiscal.lastWelfare;base.arrears=sub.fiscal.lastArrears;
@@ -5199,13 +5195,13 @@ regions++;tax+=regionNetIncome(s,rgS);
 base.deputies=deps.length;base.regions=regions;base.monthlyTax=Math.round(tax);
 base.scopeOwned=owned;base.scopeTotal=ids.length;
 try{const _dCB153=subConquerDomain(s,sub);if(_dCB153&&_dCB153.sc){let _oCB153=0;for(let _i=0;_i<_dCB153.ids.length;_i++){const _rsB=s.regions[_dCB153.ids[_i]];if(_rsB&&_rsB.owner==='me')_oCB153++;}base.scopeConquerTotal=_dCB153.ids.length;base.scopeConquerOwned=_oCB153;base.scopeComplete=(_dCB153.ids.length>0&&_oCB153>=_dCB153.ids.length);}}catch(eScB153){}
-base.promoteTarget=subPromoteTargetOf(sub,s);/* [SUBSCOPE-B153] */
+base.promoteTarget=subPromoteTargetOf(sub,s);                     
 base.bonusRate=0.08+(sub.level||1)*0.02;base.deputyBonus=Math.round(tax*base.bonusRate);
 return base;
 }
 function assignSubHierarchy(uid,level,scopeKey){
 const lv=String(level||'').trim();
-const map={country:'country','국가':'country','총독':'country','국가총독':'country','총책':'country','국가총책':'country','군정총독':'country','국가군정총독':'country',zone:'zone','권역':'zone','권역총독':'zone','총독권역':'zone','권역총책':'zone','군정사령관':'zone','권역군정사령관':'zone',sido:'sido','시도':'sido','시·도':'sido','도지사':'sido','주지사':'sido','시도지사':'sido','광역총책':'sido','시도총책':'sido','방면사령관':'sido',group:'group','시군구':'group','시·군·구':'group','시군구청장':'group','구청장':'group','지역총책':'group','지구사령관':'group',dong:'dong','동':'dong','동장':'dong','구역대리인':'dong','대리인':'dong','파견관':'dong',region:'dong'}; /* [B218] 구 명령어 alias 유지 + 신 직함 입력 허용 */
+const map={country:'country','국가':'country','총독':'country','국가총독':'country','총책':'country','국가총책':'country','군정총독':'country','국가군정총독':'country',zone:'zone','권역':'zone','권역총독':'zone','총독권역':'zone','권역총책':'zone','군정사령관':'zone','권역군정사령관':'zone',sido:'sido','시도':'sido','시·도':'sido','도지사':'sido','주지사':'sido','시도지사':'sido','광역총책':'sido','시도총책':'sido','방면사령관':'sido',group:'group','시군구':'group','시·군·구':'group','시군구청장':'group','구청장':'group','지역총책':'group','지구사령관':'group',dong:'dong','동':'dong','동장':'dong','구역대리인':'dong','대리인':'dong','파견관':'dong',region:'dong'};                                         
 const sc=map[lv]||lv;
 if(sc==='dong')return assignSubordinate(uid,scopeKey);
 return assignSubordinateScope(uid,sc,scopeKey);
@@ -5254,7 +5250,7 @@ if(Array.isArray(sub.directExcluded))sub.directExcluded=sub.directExcluded.filte
 if(!Array.isArray(sub.autoRegions))sub.autoRegions=[];
 if(sub.autoRegions.indexOf(q.regionId)<0)sub.autoRegions.push(q.regionId);
 const deps=ensureSubDeputies(s,sub);
-pushFeed(s,'👑 '+q.regionName+' → '+sub.name+' ('+deputyTitleOf(q.via,s,(q.via==='group'?reg.groupId:q.via==='sido'?reg.sidoId:q.via==='zone'?zoneOfSido(reg.sidoId):reg.countryId))+') 자동 위임 — 하위 대리인 '+deps.length+'명이 관리','good'); /* [B218] */
+pushFeed(s,'👑 '+q.regionName+' → '+sub.name+' ('+deputyTitleOf(q.via,s,(q.via==='group'?reg.groupId:q.via==='sido'?reg.sidoId:q.via==='zone'?zoneOfSido(reg.sidoId):reg.countryId))+') 자동 위임 — 하위 대리인 '+deps.length+'명이 관리','good');             
 return ok({delegated:true,regionId:q.regionId,subUid:sub.uid,deputies:deps.length});
 }
 function subScopeOf(sub){
@@ -5284,7 +5280,7 @@ if(g&&!isDirectExcluded(g,reg.id))return g;
 if(reg.sidoId){const sd=scopeDelegateOf(s,'sido',reg.sidoId);if(sd&&!isDirectExcluded(sd,reg.id))return sd;}
 if(reg.sidoId){const _zid20=zoneOfSido(reg.sidoId);if(_zid20){const zd=scopeDelegateOf(s,'zone',_zid20);if(zd&&!isDirectExcluded(zd,reg.id))return zd;}}
 if(reg.countryId){const c=scopeDelegateOf(s,'country',reg.countryId);if(c&&!isDirectExcluded(c,reg.id))return c;}
-if(reg.countryId){const _ctB153=W.COUNTRY_MAP[reg.countryId];if(_ctB153&&_ctB153.continentCode){const ctB153=scopeDelegateOf(s,'continent',_ctB153.continentCode);if(ctB153&&!isDirectExcluded(ctB153,reg.id))return ctB153;}}/* [SUBSCOPE-B153] 대륙 위임 폴백(국가 다음 순위) */
+if(reg.countryId){const _ctB153=W.COUNTRY_MAP[reg.countryId];if(_ctB153&&_ctB153.continentCode){const ctB153=scopeDelegateOf(s,'continent',_ctB153.continentCode);if(ctB153&&!isDirectExcluded(ctB153,reg.id))return ctB153;}}                                        
 return null;
 }
 function subordinateGroupTick(s){
@@ -5312,16 +5308,16 @@ if(!ownedIds.length)continue;
 if(sub.loyalty<40)continue;
 if(dayNum<(sub.expandNextDay||0))continue;
 let homeB153=null;try{const _dGB153=subConquerDomain(s,sub);homeB153=_dGB153&&_dGB153.home?String(_dGB153.home):null;}catch(eHgB153){}
-let best=null,bestCost=Infinity;/* [SUBSCOPE-B153] 인접 확장도 같은 기준국가만 */
+let best=null,bestCost=Infinity;                                     
 for(let k=0;k<ids.length;k++){
 const id=ids[k];const rs=s.regions[id];
 if(!rs||rs.owner!=='neutral'||rs.ruin)continue;
 const reg=W.REGIONS[id];
-if(homeB153&&reg.countryId!==homeB153)continue;/* [SUBSCOPE-B153] 국경 너머 확장 금지 */
+if(homeB153&&reg.countryId!==homeB153)continue;                                 
 let adj=false;
 for(let n=0;n<reg.neighbors.length;n++)if(ownedSet[reg.neighbors[n]]){adj=true;break;}
 if(!adj)continue;
-const cost=Math.round(priceOf(s,reg.priceEok*1e8)*0.5*regionPriceMult(s,reg)); /* [B178] 심복 확장 매입가 물가지수 1회 반영 */
+const cost=Math.round(priceOf(s,reg.priceEok*1e8)*0.5*regionPriceMult(s,reg));                                  
 if(cost<bestCost){bestCost=cost;best=reg;}
 }
 if(!best){sub.expandNextDay=dayNum+7;continue;}
@@ -5353,7 +5349,7 @@ p.job.options={stockId:'005930',qty:qty,strike:strike,grantedClock:s.clock,vestC
 p.job.lastOptionGrant=s.clock;
 pushFeed(s,'스톡옵션 '+qty+'주 부여 (행사가 '+strike.toLocaleString()+'원 · 1년 베스팅)','good');
 }
-/* ===== [CAREER-B155] 공직 선출직·임명직 분리 — 실무 career 사다리 게이트 ===== */
+                                                                 
 function b155EntryKind(rank){return (rank&&(rank.entryKind==='elected'||rank.entryKind==='appointed'))?rank.entryKind:'career';}
 function b155NextCareerIdx(ld,idx){if(!ld||!ld.ranks)return -1;for(let i=idx+1;i<ld.ranks.length;i++){if(b155EntryKind(ld.ranks[i])==='career')return i;}return -1;}
 function b155HasSplit(ld){return !!(ld&&ld.ranks&&ld.ranks.some(function(r){return b155EntryKind(r)!=='career';}));}
@@ -5361,7 +5357,7 @@ function b155EntryLabel(k){return k==='elected'?'선거 전용':(k==='appointed'
 function b155Gate(s){
 const p=s&&s.player;if(!p||!p.job)return null;
 const job=L.JOB_MAP[p.job.id];const ld=(job&&job.ladder&&L.PUBLIC_LADDERS&&L.PUBLIC_LADDERS[job.ladder])?L.PUBLIC_LADDERS[job.ladder]:null;
-if(!ld||!b155HasSplit(ld))return null;if(!job.publicExam&&!(typeof b157LadderActive==='function'&&b157LadderActive(ld)))return null; /* [CAREER-B157] */
+if(!ld||!b155HasSplit(ld))return null;if(!job.publicExam&&!(typeof b157LadderActive==='function'&&b157LadderActive(ld)))return null;                    
 const n=ld.ranks.length;const idx=Math.max(0,Math.min(n-1,p.job.rankIdx||0));
 const cur=ld.ranks[idx];const curKind=b155EntryKind(cur);
 const adjIdx=(idx+1<n)?idx+1:-1;const adj=adjIdx>=0?ld.ranks[adjIdx]:null;const adjKind=adj?b155EntryKind(adj):null;
@@ -5402,7 +5398,7 @@ if(p.job.posts&&p.job.posts[grp.id])return true;
 return false;
 }
 var B155_KIND_LABEL={career:'일반(실무·보좌직)',elected:'선출직(선거 전용)',appointed:'임명·인준직'};
-/* ===== [CAREER-B157] 공직 기관장·사법 임명·인준 심사 — 14개 사다리 (헌법재판관 법조 경력 루트 포함) ===== */
+                                                                                
 var B157_LEGAL_JOB_IDS={court:1,prosecution:1,cio:1,lawyer:1};
 var B157_LEGAL_MONTHS=180;
 var B157_COOLDOWN_DAYS=180;
@@ -5523,9 +5519,9 @@ function promoteJob(s,silent){
 const p=s.player;if(!p.job)return false;
 const ri=rankInfo(s);
 if(!ri||ri.monthsNeed===null||ri.idx>=ri.max)return false;
-/* [CORP-B159] 오너 전용(부회장·회장)·이사회 선임·핵심 보직 미충족 승격 차단 */
+                                                      
 try{if(sim.corpB159&&sim.corpB159.promoBlock&&sim.corpB159.promoBlock(s,ri))return false;}catch(eB159b5){}
-/* [CAREER-B155] 선출·임명직 분리 — 승진 시험은 실무·보좌 career 사다리(다음 career 직급)만 */
+                                                                      
 const _g155=b155Gate(s);let _tgt155=p.job.rankIdx+1;
 if(_g155){if(!_g155.allowed||_g155.targetIdx<0)return false;_tgt155=_g155.targetIdx;}
 p.job.rankIdx=_tgt155;p.job.perf=0;p.job.months=0;
@@ -5539,7 +5535,7 @@ const n2=rankInfo(s);
 const promoPts=certPromoPoints(s);
 let extra='';
 if(promoPts>0){
-const bonusPay=Math.round(n2.baseSalary*Math.min(0.5,promoPts/100)*priceIndexOf(s)); /* [B203-E21] 자격증 승진 보너스 π 연동 */
+const bonusPay=Math.round(n2.baseSalary*Math.min(0.5,promoPts/100)*priceIndexOf(s));                                 
 cashDelta(p,+(bonusPay));p.lifetime.earned+=bonusPay;ledgerAdd(s,'급여','자격증 승진 보너스',bonusPay);
 extra=' · 자격증 승진 보너스 '+fmtWonX(bonusPay);
 }
@@ -5668,22 +5664,22 @@ p.needs.stress=clamp(p.needs.stress+(coPay.stressMonthly||0),0,100);
 }
 if(ri.job.id==='nightlife'){
 const tips=Math.round(ri.salary*(0.2+p.job.rankIdx*0.08));
-cashDelta(p,+(tips));p.lifetime.earned+=tips;p.tax.untraceable=(p.tax.untraceable||0)+tips;ledgerAdd(s,'급여','유흥업소 현금 팁 (비과세)',tips,false,[{k:'급여',t:'유흥업소 고객 현금 팁 (비과세 · 추적 불가)',a:tips}]);
-pushFeed(s,'유흥업소 현금 팁 '+fmtWonX(tips)+' (추적 불가 현금 — 세금 0%)','money');
+cashDelta(p,+(tips));p.lifetime.earned+=tips;p.tax.untraceable=(p.tax.untraceable||0)+tips;
+pushFeed(s,''+fmtWonX(tips)+' (추적 불가 현금 — 세금 0%)','money');
 }
 p.job.months+=1;
-try{b157SyncLegal(s);}catch(eB157s){} /* [CAREER-B157] 판사·검사·변호사·공수처 검사 재직 월 → 법조 경력 */
+try{b157SyncLegal(s);}catch(eB157s){}                                                  
 if(p.job&&p.job.probation){try{civilExamProbationTick(s);}catch(eCeProb){}}
 if(p.job)p.job.perf=clamp(p.job.perf,0,999);
 const needPerf=Math.max(60,100-Math.min(30,certPromoPoints(s)));
-/* [CORP-B159] 기업 트랙 가중 평가·핵심 보직·오너 전용·이사회 선임 게이트 훅 */
+                                                      
 let _b159=null;try{if(sim.corpB159&&sim.corpB159.promoGate)_b159=sim.corpB159.promoGate(s,ri,needPerf);}catch(eB159p){_b159=null;}
 if(_b159&&_b159.handled){
 if(_b159.examJob){if(_b159.pass){const _g155p=b155Gate(s);if(!_g155p||_g155p.allowed)pushFeed(s,ri.job.name+' 승진 시험 응시 자격 충족! (커리어 탭에서 응시)','info');}}
 else if(_b159.pass)promoteJob(s,false);
 }else if(ri.monthsNeed!==null&&p.job.months>=ri.monthsNeed&&p.job.perf>=needPerf){
 if(!ri.job.publicExam)promoteJob(s,false);
-else {const _g155p=b155Gate(s);if(!_g155p||_g155p.allowed)pushFeed(s,ri.job.name+' 승진 시험 응시 자격 충족! (커리어 탭에서 응시)','info');} /* [CAREER-B155] */
+else {const _g155p=b155Gate(s);if(!_g155p||_g155p.allowed)pushFeed(s,ri.job.name+' 승진 시험 응시 자격 충족! (커리어 탭에서 응시)','info');}                    
 }
 if(ri.job.corp){
 if(p.job.companyId){
@@ -5726,7 +5722,7 @@ if(ri.job.factory){
 if(d.m===7){const pi=Math.round(ri.salary*0.3*clamp(p.job.perf/100,0.2,1.2));cashDelta(p,+(pi));p.lifetime.earned+=pi;ledgerAdd(s,'급여','공장 성과급',pi,false,[{k:'급여',t:'공장 성과급 — '+(ri.job.name||'공장')+' (근무 공장 지급)',a:pi}]);pushFeed(s,'공장 성과급 '+fmtWonX(pi)+' 지급','money');}
 if(d.m===1){const ps=Math.round(ri.salary*0.6*clamp(p.job.perf/100,0.2,1.2));cashDelta(p,+(ps));p.lifetime.earned+=ps;ledgerAdd(s,'급여','공장 명절·성과급',ps,false,[{k:'급여',t:'공장 명절·성과급 — '+(ri.job.name||'공장')+' (근무 공장 지급)',a:ps}]);pushFeed(s,'공장 명절·성과급 '+fmtWonX(ps)+' 지급','money');}
 if(p.job.contractLevel>=1){
-const cb=Math.round(ri.baseSalary*[0,0.05,0.12,0.25][p.job.contractLevel]*(econOf(s).wageMult||1)*priceIndexOf(s)); /* [B203-E06] 공장 계약 성과급 π 연동 */
+const cb=Math.round(ri.baseSalary*[0,0.05,0.12,0.25][p.job.contractLevel]*(econOf(s).wageMult||1)*priceIndexOf(s));                                
 cashDelta(p,+(cb));p.lifetime.earned+=cb;ledgerAdd(s,'급여','납품 단가 계약 성과급',cb,false,[{k:'급여',t:'납품 단가 계약 성과급 — '+(ri.job.name||'공장')+' (거래처 납품 계약 지급)',a:cb}]);
 pushFeed(s,'납품 단가 계약 성과급 '+fmtWonX(cb),'money');
 }
@@ -5751,10 +5747,10 @@ if(_pubItem)p.job.retireNotice=true;
 }catch(ePubRet){}
 }
 if(p.military.status==='serving'){
-/* [B196] 군의관·공보의는 중위(일반의)·대위(인턴 이상) 계급 봉급을 과세 반영해 지급 */
+                                                        
 const _medBr=(p.military.branch==='mo'||p.military.branch==='ph');
 const rk=L.PUBLIC_LADDERS.military.ranks[militaryConscriptRank(s)];
-const mPay=Math.round(rk.salary*priceIndexOf(s)); /* [B203-E28] 군인 봉급(징병·군의관 기본급) π 연동 */
+const mPay=Math.round(rk.salary*priceIndexOf(s));                                        
 if(_medBr){
 let mNet=mPay;try{if(typeof payrollOf==='function'){const prM=payrollOf(s,mPay);if(prM&&prM.net>0)mNet=Math.round(prM.net);}}catch(eMedPr){}
 cashDelta(p,+(mNet));p.lifetime.earned+=mNet;
@@ -5780,7 +5776,7 @@ applyLeave('military');
 if(p.edu.stage==='univ'&&!(p.edu.leave&&p.edu.leave.active)){
 p.edu.univMonths+=1;
 const acNow=p.edu.academy?L.ACADEMY_MAP[p.edu.academy]:null;
-if(acNow){const acStip=Math.round(acNow.stipend*priceIndexOf(s)); /* [B203-E07] 생도 월급 π 연동 */cashDelta(p,+(acStip));p.lifetime.earned+=acStip;ledgerAdd(s,'급여',acNow.name+' 생도 월급',acStip,false,[{k:'급여',t:acNow.name+' 생도 월급 (국방부·경찰청 지급)',a:acStip}]);}
+if(acNow){const acStip=Math.round(acNow.stipend*priceIndexOf(s));                            cashDelta(p,+(acStip));p.lifetime.earned+=acStip;ledgerAdd(s,'급여',acNow.name+' 생도 월급',acStip,false,[{k:'급여',t:acNow.name+' 생도 월급 (국방부·경찰청 지급)',a:acStip}]);}
 const mj=!acNow&&p.edu.major?L.MAJOR_MAP[p.edu.major]:null;
 const isAdv=!acNow&&p.edu.mode==='advanced';
 const gradYears=acNow?acNow.years:(mj?mj.years:0);
@@ -5836,7 +5832,7 @@ const gk=p.edu.stage==='grad_m'?'master':'phd';const gi=L.GRAD_INFO[gk];
 p.edu.gradMonths=(p.edu.gradMonths||0)+1;
 if(p.edu.gradFunding==='tara'){
 const tierMulG=(p.edu.gradTier==='S'||p.edu.gradTier==='A'||p.edu.gradTier==='TECH')?1.10:1;
-const payG=Math.round(gi.taraPay*(econOf(s).wageMult||1)*tierMulG*priceIndexOf(s)); /* [B203-E08] TA·RA 조교 수당 π 연동 */
+const payG=Math.round(gi.taraPay*(econOf(s).wageMult||1)*tierMulG*priceIndexOf(s));                                  
 cashDelta(p,+(payG));p.lifetime.earned+=payG;p.edu.gradPayTotal=(p.edu.gradPayTotal||0)+payG;
 ledgerAdd(s,'급여',gi.name+' TA·RA 조교 수당',payG,false,[{k:'급여',t:gi.name+' TA·RA 조교 수당 (대학교 지급)',a:payG}]);
 pushFeed(s,gi.name+' 조교(TA·RA) 수당 '+fmtWonX(payG)+' 지급 ('+p.edu.gradMonths+'/'+gi.months+'개월)','money');
@@ -5867,7 +5863,7 @@ if(ageOf(s)>=INS_RATES.pensionStartAge){
 if(!insP.oldAge.started&&(insP.months.pension||0)>=120){
 const avgBaseRaw=Math.round((insP.pensionBase||0)/Math.max(1,insP.months.pension));
 const pensionCapM=Math.round(jpNum(INS_RATES.pensionBaseCap,6590000)*wageIndexOf(s));
-const avgBaseW=avgBaseRaw; /* [B203-E13] 급여 π 연동으로 기여 기준소득(pensionBase)이 이미 현재 물가 스케일 — B193-R12a의 ×wageIndexOf 이중 곱 제거 */
+const avgBaseW=avgBaseRaw;                                                                                                
 const avgBase=Math.min(avgBaseW,pensionCapM);
 let monthlyP=Math.max(Math.round(priceOf(s,100000)),Math.round(avgBase*0.4*clamp(insP.months.pension/480,0,1)));
 const civilM=Math.min(insP.months.pension,insP.civilMonths||0);
@@ -5882,7 +5878,7 @@ if(_milY){milExtra=Math.round(avgBase*0.4*clamp(_milY/33,0,1)*0.30);monthlyP+=mi
 let teacherExtra=0;
 try{const _px=sim.pensionOldAgeExtras&&sim.pensionOldAgeExtras(s,p,insP,avgBase);if(_px){const _dm=(_px.milExtra||0)-milExtra;monthlyP+=_dm+(teacherExtra=_px.teacherExtra||0);milExtra+=_dm;}}catch(e){}
 insP.oldAge={started:true,monthly:monthlyP,civilExtra:civilExtra,milExtra:milExtra,teacherExtra:teacherExtra,paid:0,startAt:s.clock,avgBase:avgBase,avgBaseRaw:avgBaseRaw,baseCap:pensionCapM};
-pushFeed(s,'국민연금·공무원연금 노후연금 개시 — 65세 도달, 월 '+fmtWonX(monthlyP)+' 지급 (가입 '+insP.months.pension+'개월'+(avgBaseW>pensionCapM?' · 기준소득월액 상한 월 ' /* [B193-R12b] */+fmtWonX(pensionCapM)+' 적용':'')+(civilExtra>0?' · 공무원연금 가산 +'+fmtWonX(civilExtra)+'':'')+(milExtra>0?' · 군인연금 가산 +'+fmtWonX(milExtra)+'':'')+(teacherExtra>0?' · 사학 가산 +'+fmtWonX(teacherExtra)+'':'')+')','good');
+pushFeed(s,'국민연금·공무원연금 노후연금 개시 — 65세 도달, 월 '+fmtWonX(monthlyP)+' 지급 (가입 '+insP.months.pension+'개월'+(avgBaseW>pensionCapM?' · 기준소득월액 상한 월 '                  +fmtWonX(pensionCapM)+' 적용':'')+(civilExtra>0?' · 공무원연금 가산 +'+fmtWonX(civilExtra)+'':'')+(milExtra>0?' · 군인연금 가산 +'+fmtWonX(milExtra)+'':'')+(teacherExtra>0?' · 사학 가산 +'+fmtWonX(teacherExtra)+'':'')+')','good');
 }
 if(insP.oldAge.started){
 if(sim.pensionPayOldAge){try{sim.pensionPayOldAge(s,p,insP);}catch(e){}}
@@ -5942,7 +5938,7 @@ const shock=rndn()*(st.vol||0.02);
 const volDrag=0.5*Math.pow(st.vol||0.02,2);
 const floorRlim=stockReverseSplitFloor(st);
 let floorLimR=base0*0.01;if(floorLimR>=floorRlim)floorLimR=floorRlim*0.5;
-floorLimR=Math.max(1,floorLimR); /* [NOLIMIT-B172] 하한 1원 */
+floorLimR=Math.max(1,floorLimR);                           
 m.price=Math.max(floorLimR,round2(m.price*(1+shock+0.0002+drift+revert+volDrag)));
 if(!m.halted&&!m.delisted){
 const th=stockSplitThreshold(st);
@@ -6058,7 +6054,7 @@ if(f.playerSpin)return;
 s.stats.days=s.stats.days||0;
 if(d.d===1){
 let income=0;
-(buckets[fid]||[]).forEach(function(r){income+=priceOf(s,r.income*0.5);}); /* [B187-INC] 세력 월수입 물가지수 반영 — π=1/10/100 실질가치 불변(플레이어 regionNetIncome 과 같은 priceIndexOf 실효 단위 · 세력 구역 매입가 priceOf 와 정합) */
+(buckets[fid]||[]).forEach(function(r){income+=priceOf(s,r.income*0.5);});                                                                                                                            
 f.cash+=income;
 f.power=round2(f.power+0.6+f.aggression*0.5);
 }
@@ -6081,7 +6077,7 @@ if(cands.indexOf(nid)<0)cands.push(nid);
 const _radarT=tc3RadarAnchorTarget(s,fid);
 let target=null;let _radar=false;
 if(_radarT){
-const _rc3=Math.round(priceOf(s,W.REGIONS[_radarT].priceEok*1e8*0.28*1.25)); /* [B178] 세력 레이더 매입가 물가지수 1회 반영 */
+const _rc3=Math.round(priceOf(s,W.REGIONS[_radarT].priceEok*1e8*0.28*1.25));                                   
 if(f.cash>=_rc3){target=_radarT;_radar=true;}
 }
 if(!target){
@@ -6095,7 +6091,7 @@ target=pick(weak);
 }else return;
 }
 const reg=W.REGIONS[target],rs=s.regions[target];
-const cost=_radar?Math.round(priceOf(s,reg.priceEok*1e8*0.28*1.25)):priceOf(s,reg.priceEok*1e8*0.28); /* [B178] 세력 구역 매입가 물가지수 1회 반영 */
+const cost=_radar?Math.round(priceOf(s,reg.priceEok*1e8*0.28*1.25)):priceOf(s,reg.priceEok*1e8*0.28);                                  
 if(f.cash<cost)return;
 f.cash-=cost;
 if(rs.owner==='neutral'){
@@ -6357,8 +6353,7 @@ const ACHIEVEMENTS=[
 {id:'seoul_owner',cat:'conquest',name:'서울의 주인',title:'서울의 주인',desc:'서울 내 모든 구현 구역 통일',passive:{support:0.02},reward:{cash:50000000,stats:{politics:3}},test:function(s){const list=W.SIDO_MAP&&W.SIDO_MAP['11']?W.SIDO_MAP['11'].regionIds:W.REGION_LIST.filter(function(r){return W.REGIONS[r.id].metro==='서울';});if(!list.length)return false;for(let i=0;i<list.length;i++)if(s.regions[list[i]].owner!=='me')return false;return true;},progress:function(s){const list=W.SIDO_MAP&&W.SIDO_MAP['11']?W.SIDO_MAP['11'].regionIds:W.REGION_LIST.filter(function(r){return W.REGIONS[r.id].metro==='서울';});let n=0;for(let i=0;i<list.length;i++)if(s.regions[list[i]].owner==='me')n++;return{cur:n/Math.max(1,list.length),max:1};}},
 {id:'unify',cat:'conquest',name:'천하통일',title:'통일군주',desc:'전체 지도 장악',passive:{salary:0.02},reward:{cash:100000000,stats:{politics:3,business:3}},test:function(s){const list=dlcOverseasLocked(s)?W.REGION_LIST.filter(function(r){return r.countryId==='kr';}):W.REGION_LIST;return(dlcOverseasLocked(s)?ownedRegions(s).filter(function(r){return r.countryId==='kr';}).length:ownedRegions(s).length)>=list.length;},progress:function(s){const list=dlcOverseasLocked(s)?W.REGION_LIST.filter(function(r){return r.countryId==='kr';}):W.REGION_LIST;const cur=dlcOverseasLocked(s)?ownedRegions(s).filter(function(r){return r.countryId==='kr';}).length:ownedRegions(s).length;return{cur:cur,max:list.length};}},
 {id:'loyal_subs',cat:'conquest',name:'의리의 심복',title:'의리의 주군',desc:'충성도 100 심복 5명 이상 보유',passive:{bizRev:0.01},reward:{cash:10000000,stats:{politics:1}},test:function(s){return(s.player.subordinates||[]).filter(function(x){return x.loyalty>=100;}).length>=5;},progress:function(s){return{cur:Math.min(5,(s.player.subordinates||[]).filter(function(x){return x.loyalty>=100;}).length),max:5};}},
-{id:'betrayal_taste',cat:'conquest',name:'배신의 맛',title:'숙청자',desc:'심복 횡령/배신 이벤트 경험 후 숙청',passive:{salary:0.01},reward:{cash:5000000},test:function(s){const p=s.player;return!!(p.flags.subBetrayed||p.flags.embezzled)&&(s.stats.purged||0)>=1;},progress:function(s){const p=s.player;return{cur:(p.flags.subBetrayed||p.flags.embezzled)?Math.min(1,0.5+(s.stats.purged||0)*0.5):0,max:1};}},
-{id:'dark_lord',cat:'conquest',name:'암흑가의 대부 (19세)',title:'암흑가의 대부',desc:'조폭 두목 도달 또는 불법 카지노·토토·마약·보이스피싱 제국 건설 (단속 미적발)',passive:{bizRev:0.02},reward:{cash:30000000,stats:{martial:2,politics:2}},test:function(s){if(!s.settings.adultMode)return false;const p=s.player;const gangBoss=!!(p.job&&p.job.id==='gang'&&p.job.rankIdx>=4);const darkTypes=['intercasino','toto','drug','phishing'];const active=darkTypes.filter(function(t){return p.businesses.some(function(b){return!b.seized&&b.typeId===t;});}).length;const busted=p.businesses.some(function(b){return b.seized&&darkTypes.indexOf(b.typeId)>=0;});return gangBoss||(active>=2&&!busted);},progress:function(s){const p=s.player;const darkTypes=['intercasino','toto','drug','phishing'];const active=darkTypes.filter(function(t){return p.businesses.some(function(b){return!b.seized&&b.typeId===t;});}).length;return{cur:Math.min(2,active)/2,max:1};}}
+{id:'betrayal_taste',cat:'conquest',name:'배신의 맛',title:'숙청자',desc:'심복 횡령/배신 이벤트 경험 후 숙청',passive:{salary:0.01},reward:{cash:5000000},test:function(s){const p=s.player;return!!(p.flags.subBetrayed||p.flags.embezzled)&&(s.stats.purged||0)>=1;},progress:function(s){const p=s.player;return{cur:(p.flags.subBetrayed||p.flags.embezzled)?Math.min(1,0.5+(s.stats.purged||0)*0.5):0,max:1};}}
 ];
 ACHIEVEMENTS.push(
 {id:'dom_group',cat:'conquest',name:'구 지배자',title:'구 지배자',desc:'시·군·구 1곳을 완전 지배(100%) — 지배 보너스 세수 +3%',passive:{regionInc:0.01},reward:{cash:30000000,stats:{politics:2}},test:function(s){return tierControlledCount(s,'group')>=1;},progress:function(s){return{cur:Math.min(1,tierControlledCount(s,'group')),max:1};}},
@@ -6408,7 +6403,7 @@ const tier=L.TIERS[p.tierId]||L.TIERS.middle;
 const _delMoto=pt.id==='moto_delivery'?deliveryMotoOf(p):null;
 const mult=((tier.passive&&tier.passive.parttimePay)||1)*(_delMoto?motoDeliveryPayMult(_delMoto):1);
 ensurePlayerExtras(p);ensureInsurance(p);
-const hourly=Math.round(Math.max(INS_RATES.minWage,pt.hourly)*priceIndexOf(s)); /* [B203-E09] 알바 시급(최저시급 포함) π 연동 */
+const hourly=Math.round(Math.max(INS_RATES.minWage,pt.hourly)*priceIndexOf(s));                                     
 const base=Math.round(hourly*act.hours*mult);
 const dWk=dt(s.clock);
 const dayIdxWk=Math.floor((s.clock-(dWk.h*60+dWk.mi))/DAY_MIN);
@@ -6491,21 +6486,20 @@ function fail(msg){return{ok:false,msg:msg};}
 function S(){return sim.state;}
 function P(){return sim.state.player;}
 function requireAdult(s){
-if(!s.settings.adultMode)return fail('성인 모드(19세 이상)에서만 이용할 수 있습니다. [가문·설정]에서 켜세요.');
-if(ageOf(s)<19)return fail('만 19세 미만은 성인 전용(카지노·사행성·유흥 등)을 이용할 수 없습니다');
-return null;
-}
+    /* public 빌드 고정 게이트: 고위험 액션은 항상 거부 */
+    return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
+  }
 function setSpeed(n){
 const s=S();n=+n;if(SPEEDS.indexOf(n)<0)return fail('배속 값 오류');
 s.time.speed=n;return ok({speed:n});
 }
-function setAdultMode(on){
-if(isSeasonState(S()))return fail('시즌 모드에서는 성인 모드를 바꿀 수 없습니다');
-const s=S();s.settings.adultMode=!!on;
+function _rw_removedSetAdult(on){
+if(isSeasonState(S()))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
+const s=S();;
 let droppedAd=0;
 if(!on){try{droppedAd=sanitizePending(s);}catch(eAd){droppedAd=0;}}
-if(!on){try{const pA=s.player;if(pA&&Array.isArray(pA.loans)){const _il=pA.loans.filter(function(l){return l&&l.productId==='illegal_loan';});if(_il.length){_il.forEach(function(l){try{illegalLoanToLegal(s,l,{interestFree:true,reason:'adult_off'});}catch(eCv3){}});pushFeed(s,'성인 모드 해제 — 미등록 단기대출 '+_il.length+'건은 삭제되지 않고 합법 무이자 분할상환 채무로 전환됩니다 (원금 상환 의무 유지)','info');}}}catch(eIlOff){}}
-pushFeed(s,on?'성인 모드(19세) 활성화 — 카지노·유흥·사설토토는 만 19세부터 해금':'일반 모드(12~15세) — 카지노·유흥·사설토토 숨김','info');
+if(!on){try{const pA=s.player;if(pA&&Array.isArray(pA.loans)){const _il=pA.loans.filter(function(l){return l&&l.productId==='illegal_loan';});if(_il.length){_il.forEach(function(l){try{illegalLoanToLegal(s,l,{interestFree:true,reason:'adult_off'});}catch(eCv3){}});pushFeed(s,''+_il.length+'건은 삭제되지 않고 합법 무이자 분할상환 채무로 전환됩니다 (원금 상환 의무 유지)','info');}}}catch(eIlOff){}}
+
 return droppedAd?ok({droppedPending:droppedAd}):ok();
 }
 function skipMealGuard(s){
@@ -6742,7 +6736,7 @@ pushFeed(s,title+' — '+((sp&&sp.name)?sp.name+' 기준 · ':'')+body,'good');
 function workParttime(ptId,hours){
 const s=S(),p=s.player;const pt=L.PARTTIME_MAP[ptId];
 if(!pt)return fail('알바 없음');
-if(ageOf(s)<pt.minAge)return fail(Math.ceil(pt.minAge)+'세 이상만 가능합니다');
+if(ageOf(s)<pt.minAge)return fail((pt.minAge===19?'성인':Math.ceil(pt.minAge)+'세')+' 이상만 가능합니다');
 if(pt.needsVehicle==='moto'){
 const dm0=deliveryMotoOf(p);
 if(!dm0)return fail('배달 가능한 오토바이(스쿠터·언더본)가 필요합니다 — 오토바이 매장에서 배달 가능 기종을 구입하세요');
@@ -6902,7 +6896,7 @@ p.edu.stage=kind==='master'?'grad_m':'grad_p';
 p.edu.gradKind=kind;p.edu.gradMonths=0;p.edu.gradAt=s.clock;
 p.edu.gradTier=(eduBestTierOf(p)||{}).tierId||p.edu.schoolTier||null;
 if(!p.edu.gradFunding)p.edu.gradFunding='scholarship';
-pushFeed(s,g.name+' 진학! ('+g.years+'년 · 학기당 등록금 '+fmtWonX(priceOf(s,g.tuition)) /* [B209-F3] */+' · '+(p.edu.gradFunding==='tara'?'TA·RA 조교 월 '+fmtWonX(g.taraPay)+'':'연구장학금 '+Math.round(g.scholarshipCut*100)+'% 감면')+')','good');
+pushFeed(s,g.name+' 진학! ('+g.years+'년 · 학기당 등록금 '+fmtWonX(priceOf(s,g.tuition))                +' · '+(p.edu.gradFunding==='tara'?'TA·RA 조교 월 '+fmtWonX(g.taraPay)+'':'연구장학금 '+Math.round(g.scholarshipCut*100)+'% 감면')+')','good');
 return ok({kind:kind});
 }
 function setGradFunding(kind){
@@ -6931,7 +6925,7 @@ const JOB_ACTS_BY_CAT={
 '복지':[_act('care','🤝 돌봄·상담',8,{stress:5}),_act('admin','📋 복지 행정',7),_act('visit','🚪 현장 방문',8,{stress:4}),_act('night','🌙 야간 당직',11,{hours:3,pay:1.4,stress:8})],
 '시설·경비':[_act('patrol','🔦 순찰·점검',8,{stress:4}),_act('fix','🔧 시설 보수',7,{know:0.3}),_act('guide','🚪 방문객 안내',6,{stat:'charm'}),_act('night','🌙 야간 경비',11,{hours:3,pay:1.5,stress:8})],
 '교통':[_act('drive','🚌 운행·역무',9,{stress:6}),_act('check','🔧 안전 점검',6,{know:0.3}),_act('guide','🗺️ 고객 응대',6,{stat:'charm'}),_act('night','🌙 야간 운행',11,{hours:3,pay:1.5,stress:9})],
-'유흥':[_act('hall','🍸 홀·접객',8,{stat:'charm'}),_act('serve','🍾 주문·서빙',8,{stress:5}),_act('vip','👑 VIP 응대',10,{stat:'charm',stress:6}),_act('night','🌙 심야 영업',12,{hours:3,pay:1.5,stress:9})],
+
 '공공기관':[_act('civil','📋 민원·심사',8),_act('fund','🏦 기금·재정 운용',9,{know:0.5}),_act('field','🔎 현장 조사',8,{stress:4}),_act('night','🌙 야간·주말 근무',11,{hours:3,pay:1.5,stress:8})],
 '비서·임원보좌':[_act('sched','📅 일정·수행',8,{stat:'charm'}),_act('protocol','🎩 의전·안내',8,{stat:'charm'}),_act('doc','📑 문서·보좌',6,{know:0.4}),_act('night','🌙 야간·주말 수행',11,{hours:3,pay:1.5,stress:8})],
 '문화·예술':[_act('create','🎨 창작·제작',8),_act('exhibit','🖼️ 전시·기획',7,{know:0.4}),_act('meet','🤝 컬렉터·미팅',8,{stat:'charm'}),_act('study','📚 작품 연구',4,{know:0.8,stress:1})],
@@ -7043,7 +7037,7 @@ edu:[_act('budget','💼 학사·예산·회계 행정',8),_act('facility','🏫
 police_fire:[_act('patrol','🚓 순찰·치안·단속',9,{stress:5,risk:0.06,incident:'현장 부상·공무집행방해'}),_act('rescue','🚒 화재진압·구조·구급',10,{stress:6,risk:0.05,incident:'연기 흡입·현장 부상'}),_act('prison','🔒 교정·수용자 관리',9,{stress:5}),_act('train','🏋️ 체력·전술 훈련',5,{know:0.3,stress:2})]
 };
 function jobActivitiesOf(jobId,seriesId){
-if(root.RW_PCE215&&root.RW_PCE215.actsFor){var _pceA=root.RW_PCE215.actsFor(jobId,seriesId);if(_pceA)return _pceA;} /* [B215] */
+if(root.RW_PCE215&&root.RW_PCE215.actsFor){var _pceA=root.RW_PCE215.actsFor(jobId,seriesId);if(_pceA)return _pceA;}             
 if(jobId==='civil'&&seriesId&&CIVIL_SERIES_ACTS[seriesId])return CIVIL_SERIES_ACTS[seriesId].slice();
 if(JOB_ACTS_SPECIFIC[jobId])return JOB_ACTS_SPECIFIC[jobId].slice();
 const job=L.JOB_MAP[jobId]||null;const cat=job?job.cat:'';
@@ -7120,13 +7114,13 @@ _jpIdxSrc=arr;_jpIdx=idx;_jpIdxLen=arr.length;return idx;
 }
 function jpFail(msg,code){return{ok:false,msg:msg||'실행할 수 없습니다',code:code||'LOCKED'};}
 function jpWon(v){
-const n=Math.round(Math.abs(jpNum(v,0))/currencyScaleNow()); /* [B169] 신권 표시단위 */
+const n=Math.round(Math.abs(jpNum(v,0))/currencyScaleNow());                     
 if(n>=100000000)return(Math.round(n/1000000)/100)+'억원';
 if(n>=10000)return Math.round(n/10000)+'만원';
 return n+'원';
 }
 function adultAllowed(s){
-if(!(s&&s.settings&&s.settings.adultMode))return false;
+if(!(s&&s.settings&&false))return false;
 if(root.RW_BUILD&&root.RW_BUILD.allowAdult===false)return false;
 if(root.RW_PUBLIC_SAFE_MODE===true)return false;
 return true;
@@ -7143,7 +7137,7 @@ function resetJobPowers(s){
 if(s==null||typeof s==='string')s=S();
 const p=s&&s.player;if(!p||!p.job||typeof p.job!=='object')return;
 p.job.powerCd={};p.job.powerUse={};p.job.powerLog=[];p.job.powerApproveWin=0;
-if(p.flags&&p.flags.jobLoanFx)delete p.flags.jobLoanFx; /* [B197-F3d] 직급 권한 대출한도 버프는 입사·이직·퇴직 시 소멸 */
+if(p.flags&&p.flags.jobLoanFx)delete p.flags.jobLoanFx;                                              
 return p.job;
 }
 function bandToIdx(s,band){
@@ -7311,7 +7305,7 @@ if(jobs.length&&jobs.indexOf(p.job.id)<0)return{ok:false,code:'LOCKED',msg:'현�
 {const _jdL=L.JOB_MAP[p.job.id];const _rcL=_jdL&&_jdL.req&&_jdL.req.cert;
 if(_rcL&&!hasCert(p,_rcL))return{ok:false,code:'LICENSE',state:'locked',
 msg:'면허('+(((L.CERT_MAP||{})[_rcL]||{}).name||_rcL)+') 확인 필요 — 면허 없이 재직 중인 구 세이브는 면허 취득 전까지 직급 권한이 잠깁니다'};}
-if(pw.adultOnly&&!adultAllowed(s))return{ok:false,code:'ADULT',msg:'성인 모드(19세) 전용 권한입니다',state:'adult'};
+if(pw.__adltOff&&!adultAllowed(s))return{ok:false,code:'ADULT',state:'adult'};
 if(!jobPowerPostOk(s,pw))return{ok:false,code:'POST',msg:'보직 조건이 맞지 않습니다'+(pw.requiresPost?' (필요: '+pw.requiresPost+')':''),state:'post'};
 if(!jobPowerTrackOk(s,pw))return{ok:false,code:'TRACK',msg:'현재 직렬·트랙 조건과 맞지 않는 권한입니다',state:'track'};
 const rankIdx=jpNum(p.job.rankIdx,0);
@@ -7387,7 +7381,7 @@ choices:[
 }catch(eEv){}
 }
 const POWER_HANDLERS={
-pce215:function(s,pw,target,hargs,run){return(root.RW_PCE215&&root.RW_PCE215.handler)?root.RW_PCE215.handler(s,pw,target,hargs,run):{label:''};}, /* [B215] */
+pce215:function(s,pw,target,hargs,run){return(root.RW_PCE215&&root.RW_PCE215.handler)?root.RW_PCE215.handler(s,pw,target,hargs,run):{label:''};},             
 opsShield:jpHandlerViaHargs,bizSectorFx:jpHandlerViaHargs,bidFx:jpHandlerViaHargs,loanFx:jpHandlerViaHargs,
 patentFx:jpHandlerViaHargs,factionStatus:jpHandlerViaHargs,factionFunds:jpHandlerViaHargs,factionTroops:jpHandlerViaHargs,
 factionAttack:jpHandlerViaHargs,factionInfo:jpHandlerViaHargs,discipline:jpHandlerViaHargs,corruptionSet:jpHandlerViaHargs,
@@ -7427,7 +7421,7 @@ return clamp(1+jpNum(fx.pct,0),0.1,2);
 function jpLoanLimitMult(s){
 const p=s&&s.player;const fx=p&&p.flags&&p.flags.jobLoanFx;
 if(!fx)return 1;
-if(fx.until&&jpNum(fx.until,0)<=jpNum(s.clock,0))return 1; /* [B197-F3d] 유효기간 지난 직급 대출한도 버프 무효 */
+if(fx.until&&jpNum(fx.until,0)<=jpNum(s.clock,0))return 1;                                       
 return clamp(1+jpNum(fx.limit,0),1,3);
 }
 function jpPickFaction(s,target){
@@ -7740,10 +7734,10 @@ break;
 }
 case'loanFx':{
 const v=jpNum(e.v,0);p.flags=p.flags||{};
-if((e.kind||'limit')!=='limit')break; /* [B197-F3d] 한도(limit) 외 harg(rate·approve)는 한도에 가산하지 않음 */
+if((e.kind||'limit')!=='limit')break;                                                             
 const _nowB197=jpNum(s.clock,0);
 let _fxB197=(p.flags.jobLoanFx&&typeof p.flags.jobLoanFx==='object')?p.flags.jobLoanFx:null;
-if(_fxB197&&_fxB197.until&&jpNum(_fxB197.until,0)<=_nowB197)_fxB197=null; /* [B197-F3d] 만료된 버프는 초기화 후 가산 */
+if(_fxB197&&_fxB197.until&&jpNum(_fxB197.until,0)<=_nowB197)_fxB197=null;                                  
 if(!_fxB197)_fxB197=p.flags.jobLoanFx={limit:0,until:0};
 const _daysB197=Math.max(1,jpNum((pw&&pw.cdDays)||e.days||30,30));
 _fxB197.limit=clamp(jpNum(_fxB197.limit,0)+v,0,5);
@@ -7968,7 +7962,7 @@ push({id:'legacy.factory.union',name:'노조 협상',desc:'임금협약 체결 �
 push({id:'legacy.factory.supply',name:'납품 단가 계약',desc:'납품 단가 수준 계약 (1~3단계)',minRank:4,cdLeft:supCd,state:jpLegacyState(s,4,{cdLeft:supCd}),legacy:true,target:'none',jobId:jid});
 }
 if(jid==='gang'&&adultOK){
-[['collect','보호비 징수',1],['clash','세력 다툼',2],['mobilize','행동대 동원',2],['rights','사채·유흥 이권 장악',3]].forEach(function(r){
+[['collect','보호비 징수',1],['clash','세력 다툼',2],['mobilize','행동대 동원',2]].forEach(function(r){
 push({id:'legacy.gang.'+r[0],name:r[1],desc:'',minRank:r[2],cdLeft:0,state:jpLegacyState(s,r[2],{}),legacy:true,target:'none',jobId:jid});
 });
 }
@@ -8016,7 +8010,7 @@ if(act==='supply')return call('factorySupplyContract',[target||2]);
 return jpFail('없는 권한입니다','LOCKED');
 }
 if(legacyId.indexOf('legacy.gang.')===0){
-if(!adultAllowed(s))return jpFail('성인 모드(19세) 전용 권한입니다','ADULT');
+if(!adultAllowed(s))return undefined;
 const act=legacyId.slice('legacy.gang.'.length);
 const fn=act==='collect'?'gangCollect':act==='clash'?'gangRivalClash':act==='mobilize'?'gangMobilize':act==='rights'?'gangSeizeRights':null;
 if(!fn)return jpFail('없는 권한입니다','LOCKED');
@@ -8054,7 +8048,7 @@ const adultOK=adultAllowed(s);
 const upcomingRaw=[];
 cands.forEach(function(pw){
 if(!pw||!pw.id)return;
-if(pw.adultOnly&&!adultOK)return;
+if(pw.__adltOff&&!adultOK)return;
 if(!jobPowerTrackOk(s,pw))return;
 const minRes=effectiveMinRankOf(s,pw);
 const dirRes=effectiveDirectRankOf(s,pw,minRes);
@@ -8095,7 +8089,7 @@ if(!leg)return null;
 return Object.assign({},leg,{minRankResolved:leg.minRank,reason:leg.state,approveChance:null});
 }
 const pw=jpMap()[powerId];if(!pw)return null;
-if(pw.adultOnly&&!adultAllowed(s))return null;
+if(pw.__adltOff&&!adultAllowed(s))return null;
 const minRes=effectiveMinRankOf(s,pw);
 const dirRes=effectiveDirectRankOf(s,pw,minRes);
 const rd=jobPowerReady(s,pw);
@@ -8118,7 +8112,7 @@ if(typeof powerId!=='string'||!powerId)return jpFail('권한 id가 없습니다'
 if(powerId.indexOf('legacy.')===0)return jpRunLegacy(s,powerId,target);
 const pw=jpMap()[powerId];
 if(!pw)return jpFail('존재하지 않는 권한입니다','LOCKED');
-if(pw.adultOnly&&!adultAllowed(s))return jpFail('성인 모드(19세) 전용 권한입니다','ADULT');
+if(pw.__adltOff&&!adultAllowed(s))return undefined;
 const rd=jobPowerReady(s,pw);
 if(!rd.ok)return jpFail(rd.msg,rd.code);
 ensureJobPowers(p);
@@ -8239,8 +8233,8 @@ cashDelta(p,+(bonus));p.lifetime.earned+=bonus;
 ledgerAdd(s,'교육','명문대 장학금 (장학 입학)',bonus,false,[{k:'교육',t:'명문대 장학금 — '+schoolNameOf(s,tid,0)+'·장학재단 입학 장학금 지급',a:bonus}]);
 pushFeed(s,'명문대 장학 입학! 내신 '+p.edu.gpa+'점 · 결석·징계 0회 — 학업 장학금 '+fmtWonX(bonus)+'','good');
 }
-pushFeed(s,schoolNameOf(s,tid,0)+'('+tid+'티어) '+mj.name+' 입학! ('+mj.years+'년 · 학기당 '+fmtWonX(priceOf(s,effectiveTuitionOf(majorId,tid))) /* [B209-F3] */+')','good');
-/* [B170] 흙수저 첫 학기 학자금 우선 안내 — 국가장학금(등록금 50% 자동)·학자금대출(ICL 자동 연결)·첫 학기 휴학 후 취업 규칙을 입학 즉시 안내 */
+pushFeed(s,schoolNameOf(s,tid,0)+'('+tid+'티어) '+mj.name+' 입학! ('+mj.years+'년 · 학기당 '+fmtWonX(priceOf(s,effectiveTuitionOf(majorId,tid)))                +')','good');
+                                                                                              
 try{if(p.tierId==='dirt'){const _t170=L.TIERS[p.tierId]||L.TIERS.middle;const _sup170=(_t170.passive&&_t170.passive.tuitionSupport)||0;if(_sup170<0.5){p.edu.aidGuideB170=1;pushFeed(s,'🎓 첫 학기 학자금 안내 — 흙수저 학부생은 국가장학금 I유형(등록금 50%)이 자동 적용되고, 부족분은 학자금대출(ICL · 재학 중 이자 유예 · 취업 후 상환)이 자동 연결됩니다. 등록금 마련을 위해 일찍 일하고 싶다면 [커리어 → 학업 → 휴학] 후 전일제 취업이 가능합니다(흙수저는 첫 학기부터 휴학 가능).','info');}}}catch(eB170Guide){}
 return ok({tier:tid,school:schoolNameOf(s,tid,0),major:majorId});
 }
@@ -8437,7 +8431,7 @@ if(p.edu.stage!=='univ')return fail('대학교 재학 중에만 휴학할 수 �
 if(p.edu.academy)return fail('사관학교·경찰대학은 휴학할 수 없습니다');
 if(p.edu.leave&&p.edu.leave.active)return fail('이미 휴학 중입니다');
 const rd=L.UNIV_LEAVE_MAP[reason];if(!rd)return fail('휴학 사유 오류 (military·general·startup·medical·childcare)');
-if((p.edu.univMonths||0)<1&&p.tierId!=='dirt')return fail('입학 첫 학기는 휴학할 수 없습니다'); /* [B170] 흙수저는 첫 학기부터 휴학 허용 — 첫 학기 등록금·취업 차단 함정 완화 */
+if((p.edu.univMonths||0)<1&&p.tierId!=='dirt')return fail('입학 첫 학기는 휴학할 수 없습니다');                                                      
 if(reason==='military'){
 if(p.military.status!=='serving')return fail('군휴학은 입대(복무 중) 시에만 신청됩니다 — 입대하면 자동 처리됩니다');
 p.edu.leave={active:true,reason:'military',startedAt:s.clock,startedUnivMonths:p.edu.univMonths||0,returnAt:p.military.endClock||null,autoResume:true,months:null};
@@ -8521,8 +8515,8 @@ return(p.gender==='f'?'🍼 출산 완료 — ':'👨‍👩‍👧 배우자 �
 function estimateLeaveMonthly(lv){
 if(!lv||!L.PARENTAL_RULES)return 0;
 if(lv.kind==='suspension')return 0;
-const R=L.PARENTAL_RULES;const g=(lv.gross||0)*(1+clamp((function(){try{return assemblyPolicyNum(S(),'parentalBoost');}catch(eB199g){return 0;}})(),0,1)); /* [B199-gend] 육아휴직 급여 확대 */
-if(lv.kind==='maternity'){ /* [B203-E12] 휴직 견적도 상한·하한 π 연동 */
+const R=L.PARENTAL_RULES;const g=(lv.gross||0)*(1+clamp((function(){try{return assemblyPolicyNum(S(),'parentalBoost');}catch(eB199g){return 0;}})(),0,1));                             
+if(lv.kind==='maternity'){                                   
 const n=(lv.paidMonths||0)+1;
 if(lv.employerType==='civil'||n<=2)return g;
 return clamp(g,priceOf(S(),R.maternity.floorMonthly),priceOf(S(),R.maternity.capMonthly));
@@ -8908,7 +8902,7 @@ const n=(lv.paidMonths||0)+1;
 if(n>3){lv.paidMonths=n;return 0;}
 if(lv.employerType==='civil'){amt=gross;detail.push({k:'급여',t:'공무원 출산휴가 — 봉급 100% ('+n+'/3개월)',a:amt});}
 else if(n<=2){amt=gross;detail.push({k:'급여',t:'출산전후휴가 최초 60일 유급 — 사업주 통상임금 100%',a:amt});}
-else if(insMonths>=MR.minInsuredMonths){amt=clamp(gross,priceOf(s,MR.floorMonthly),priceOf(s,MR.capMonthly)); /* [B203-E10] 출산전후휴가급여 하한·상한 π 연동 */detail.push({k:'급여',t:'출산전후휴가급여 — 고용보험 (30일 상한 '+fmtWonX(priceOf(s,MR.capMonthly))+')',a:amt});}
+else if(insMonths>=MR.minInsuredMonths){amt=clamp(gross,priceOf(s,MR.floorMonthly),priceOf(s,MR.capMonthly));                                     detail.push({k:'급여',t:'출산전후휴가급여 — 고용보험 (30일 상한 '+fmtWonX(priceOf(s,MR.capMonthly))+')',a:amt});}
 else{lv.paidMonths=n;pushFeed(s,'⚠️ 고용보험 피보험 180일 미달 — 출산전후휴가급여(30일분) 미지급','warn');return 0;}
 label='출산전후휴가급여 ('+n+'/3개월'+(lv.employerType==='civil'?' · 공무원':'')+')';
 }else if(lv.kind==='paternity'){
@@ -8922,7 +8916,7 @@ if(insMonths<R.minInsuredMonths){
 if(!lv.benefit0){lv.benefit0=true;pushFeed(s,'⚠️ 고용보험 피보험 180일 미달 — 육아휴직급여 미지급 (휴직 기간은 근속 인정)','warn');}
 lv.paidMonths=n;return 0;
 }
-let cap,base; /* [B203-E11] 육아휴직급여 상한·하한 π 연동 */
+let cap,base;                                   
 if(lv.both6&&n<=6){cap=priceOf(s,PR.bothCaps[n-1]);base=gross;}
 else if(n<=3){cap=priceOf(s,PR.caps[0]);base=gross;}
 else if(n<=6){cap=priceOf(s,PR.caps[3]);base=gross;}
@@ -8960,7 +8954,7 @@ if(!p||!p.edu||!majorId)return false;
 const e=p.edu;
 if(e.major===majorId&&(e.stage==='univ'||e.degree==='univ'||e.degree==='master'||e.degree==='phd'))return true;
 if((e.degrees||[]).some(function(d){return d&&d.majorId===majorId;}))return true;
-return !!(sim.univB145HasMajor&&sim.univB145HasMajor(p,majorId)); /* [UNIV-B145] 복수전공 동등 인정 */
+return !!(sim.univB145HasMajor&&sim.univB145HasMajor(p,majorId));                             
 }
 function hasAnyMajor(p,ids){return(ids||[]).some(function(id){return hasMajor(p,id);});}
 function tierDefOf(tierId){
@@ -9179,9 +9173,9 @@ function checkJobReq(jobId,opts){
 const s=S(),p=s.player;const job=L.JOB_MAP[jobId];
 if(!job)return{ok:false,reasons:['없는 직업']};
 const req=job.req||{};const reasons=[];
-if(jobId==='constitutional')reasons.push('헌법재판관·헌재소장 — 임명·인준 전용 (법조 경력 15년↑ → 국회 인사청문·대통령 임명) · 시험·직접 지원 불가 — 법조로 근무하며 경력을 쌓은 뒤 [🏛️ 임명·인준 심사]로 도전'); /* [CAREER-B157] */
+if(jobId==='constitutional')reasons.push('헌법재판관·헌재소장 — 임명·인준 전용 (법조 경력 15년↑ → 국회 인사청문·대통령 임명) · 시험·직접 지원 불가 — 법조로 근무하며 경력을 쌓은 뒤 [🏛️ 임명·인준 심사]로 도전');                    
 if(p.prisonUntil>s.clock)reasons.push('수감 중');
-if(req.minAge&&ageOf(s)<req.minAge)reasons.push(req.minAge+'세 이상');
+if(req.minAge&&ageOf(s)<req.minAge)reasons.push(req.minAge===19?'성인 이상':req.minAge+'세 이상');
 if(req.edu==='univ'&&p.edu.degree!=='univ'&&p.edu.degree!=='master'&&p.edu.degree!=='phd')reasons.push('대학교 졸업');
 if(req.edu==='high'&&p.edu.degree==='none')reasons.push('고등학교 졸업');
 if(req.degree==='phd'&&p.edu.degree!=='phd')reasons.push('박사 학위(대학원 졸업) 필수');
@@ -9195,7 +9189,7 @@ return false;
 }))reasons.push('관련 과목/전공/자격 ('+req.any.map(function(c){return c.subject?L.SUBJECT_MAP[c.subject].name:(c.cert?((L.CERT_MAP[c.cert]||{}).name||c.cert):L.MAJOR_MAP[c.major].name);}).join(' 또는 ')+')');
 if(req.stats)Object.keys(req.stats).forEach(function(k){if(p.stats[k]<req.stats[k])reasons.push(STAT_KO[k]+' '+req.stats[k]+' 이상');});
 if(job.sportReq){const bt=bestSportTier(s);const altS=!!(job.sportMajorAlt&&hasUnivDegree(p)&&hasAnyMajor(p,job.sportMajorAlt));if(bt.tier<job.sportReq.minTier&&!altS)reasons.push('종목 숙련도 '+job.sportReq.minTier+'단 이상');}
-if(job.adultOnly&&!s.settings.adultMode)reasons.push('성인 모드(19세) 전용');
+if(job.__adltOff&&!false);
 if(req.cert&&!hasCert(p,req.cert))reasons.push('자격증 '+((L.CERT_MAP[req.cert]||{}).name||req.cert));
 if(jobId==='soldier'&&p.military.status==='serving')reasons.push('복무 중');
 if(hasCriminalRecord(p)&&PUBLIC_JOB_IDS.indexOf(jobId)>=0)reasons.push('전과 기록 (공직 제한 — 대통령 특별사면·복권 시 해제)');
@@ -9207,7 +9201,7 @@ else civilSeriesHardFails(s,ser).forEach(function(r){reasons.push(r);});
 }
 return{ok:reasons.length===0,reasons:reasons};
 }
-/* [B156-JOBCAT] 114개 직업 → 10대 대분류. 구 22개 원본 cat(data-life JOBS.cat)은 게임 로직·세이브 호환용으로 그대로 보존하고, 직업 목록 분류만 이 표로 매핑한다. */
+                                                                                                                       
 const JOB_DIR_CATS=[
 {id:'corp',name:'기업·경영·영업'},
 {id:'finance',name:'금융·투자'},
@@ -9281,9 +9275,9 @@ const JOB_DIR_CAT_BY_ID_B156={
 'nhis':'agency',
 'kcomwel':'agency',
 'public_corp':'agency',
-'ex':'agency','lh':'agency','korail':'agency','iiac':'agency', /* [B214] 공공기관 SOC 직군 */
-'kdic':'agency','kamco':'agency','hug':'agency','kdb':'agency', /* [PUBCORP-B216] */
-'kepco':'agency','kwater':'agency','kogas':'agency','knoc':'agency', /* [INTEGRATION 214+215+216] B215 catOverride와 동일 매핑 */
+'ex':'agency','lh':'agency','korail':'agency','iiac':'agency',                         
+'kdic':'agency','kamco':'agency','hug':'agency','kdb':'agency',                     
+'kepco':'agency','kwater':'agency','kogas':'agency','knoc':'agency',                                                        
 'doctor':'medical',
 'dentist':'medical',
 'hanui':'medical',
@@ -9340,7 +9334,7 @@ const JOB_DIR_CAT_BY_ID_B156={
 'gang':'night'
 };
 function jobDirCatOf(job){
-if(job&&root.RW_PCE215&&root.RW_PCE215.catOverride){var _pceC=root.RW_PCE215.catOverride(job.id);if(_pceC)return _pceC;} /* [B215] */
+if(job&&root.RW_PCE215&&root.RW_PCE215.catOverride){var _pceC=root.RW_PCE215.catOverride(job.id);if(_pceC)return _pceC;}             
 if(!job)return'corp';
 return JOB_DIR_CAT_BY_ID_B156[job.id]||'corp';
 }
@@ -9351,7 +9345,7 @@ function jobDirectory(){
 const seen={};const jobs=[];
 (L.JOBS||[]).forEach(function(j){
 if(!j||!j.id||seen[j.id])return;seen[j.id]=1;
-jobs.push({id:j.id,name:j.name,cat:jobDirCatOf(j),rawCat:j.cat||'',ladder:j.ladder||null,adultOnly:!!j.adultOnly});
+jobs.push({id:j.id,name:j.name,cat:jobDirCatOf(j),rawCat:j.cat||'',ladder:j.ladder||null});
 });
 return{cats:JOB_DIR_CATS.map(function(c){return{id:c.id,name:c.name};}),jobs:jobs};
 }
@@ -9965,7 +9959,7 @@ const housingAllowed=opts.housing!==false;
 const meta=L.WELFARE_ITEM_MAP[it.id]||{};
 let monthly=it.monthly!=null?it.monthly:(meta.monthly||0);
 if(it.id==='housing'&&!housingAllowed)monthly=0;
-monthly=Math.round(monthly*priceIndexOf(s)); /* [B203-E18] 복리후생비(식대·교통·주거지원) π 연동 */
+monthly=Math.round(monthly*priceIndexOf(s));                                        
 const ent={id:it.id,name:meta.name||it.id,icon:meta.icon||'•',monthly:monthly,rate:it.rate||0};
 items.push(ent);
 if(meta.cash)monthlyCash+=monthly;
@@ -10152,7 +10146,7 @@ const parts=[
 {key:'lang',label:'어학',value:langPart,detail:langDetail},
 {key:'exp',label:'실무 경력',value:expPart,detail:'경력 '+wm+'개월 ('+Math.floor(wm/12)+'년) → '+expPart+'점'}
 ];
-try{const _u145=sim.univB145Screen?sim.univB145Screen(s,{kind:'company',company:co,track:tr,route:route}):null;if(_u145&&_u145.total>0){score=Math.round((score+_u145.total)*10)/10;parts.push({key:'b145',label:'대학 심화',value:_u145.total,detail:_u145.detail});}}catch(eU145){} /* [UNIV-B145] */
+try{const _u145=sim.univB145Screen?sim.univB145Screen(s,{kind:'company',company:co,track:tr,route:route}):null;if(_u145&&_u145.total>0){score=Math.round((score+_u145.total)*10)/10;parts.push({key:'b145',label:'대학 심화',value:_u145.total,detail:_u145.detail});}}catch(eU145){}                  
 return{
 score:score,degree:deg,degreeLabel:degreeLabel,univ:univ,blind:blind,ncs:ncs,
 certCount:certCount,relatedCert:relatedCert,prefCertN:prefCertN,workMonths:wm,expYears:Math.floor(wm/12),
@@ -10556,7 +10550,7 @@ const st=stockByIdIn(s,co.stockId);if(!st)return{eligible:false,why:'종목 없�
 const price=stockKrw(s,st);
 const perShare=Math.round(price*0.85);
 const annualSalary=ri.salary*12;
-const baseLimit=Math.min(Math.round(annualSalary*0.20),Math.round(20000000*priceIndexOf(s))); /* [B203-E27] 우리사주 한도 상한 π 연동 */
+const baseLimit=Math.min(Math.round(annualSalary*0.20),Math.round(20000000*priceIndexOf(s)));                                 
 const used=(p.job.esop&&p.job.esop.usedThisYear)||0;
 const limitAmount=Math.max(0,baseLimit-used);
 const limitShares=perShare>0?Math.floor(limitAmount/perShare):0;
@@ -10613,7 +10607,7 @@ return true;
 });
 if(!cands.length)return fail('조건에 맞는 헤드헌트 후보 기업이 없습니다');
 let n=clamp(1+((p.stats.charm||0)>60?1:0)+(wm>=60?1:0),1,3);
-/* [CORP-B159] 수시·성과형 — 외부 헤드헌트 제안 빈도↑ */
+                                         
 try{if(sim.corpB159&&sim.corpB159.headhuntN){const _hn159=sim.corpB159.headhuntN(s,n);if(_hn159!=null&&isFinite(_hn159))n=clamp(_hn159,1,4);}}catch(eB159h7){}
 const offers=[];
 const pool=cands.slice();
@@ -10651,11 +10645,11 @@ return{ok:false,msg:'헤드헌트 면접 탈락 — '+screenRes.summary,screenin
 }
 const curRankIdx=p.job.rankIdx||0;
 const claw=signOnClawback(s,p);
-/* [CORP-B159] 이직 전 기업 트랙 스냅샷 (leaveCompany 가 p.job 을 비우기 전에 캐치) */
+                                                                   
 let _b159Prev=null;try{if(sim.corpB159&&sim.corpB159.prepHeadhunt)_b159Prev=sim.corpB159.prepHeadhunt(s);}catch(eB159h3c){}
 leaveCompany(s,'이직',{});
 const js=buildCompanyJob(s,co,{route:'headhunt',track:o.track,screen:screenRes,entryRankIdx:curRankIdx,salaryBoost:o.salaryBoost});
-/* [CORP-B159] 수시·전통형 부장 → 타사 임원 헤드헌트 이직(임원 직급·핵심 보직 면제) */
+                                                           
 try{if(sim.corpB159&&sim.corpB159.onExecHeadhunt)sim.corpB159.onExecHeadhunt(s,js,_b159Prev);}catch(eB159h3a){}
 p.job=js;
 resetJobPowers(s);
@@ -10663,7 +10657,7 @@ try{if(sim.corpB159&&sim.corpB159.onHire)sim.corpB159.onHire(s,{route:'headhunt'
 if(co.isListed&&co.stockId)pinEmployerStock(s,co.stockId);
 const ri2=rankInfo(s);
 const salNow=ri2?(ri2.salary+(ri2.allowance||0)):0;
-const sign=Math.min(Math.round(20000000*priceIndexOf(s)),Math.round(salNow*(o.signOnMonths||0.5))); /* [B203-E23] 사이닝 보너스 상한 π 연동 */
+const sign=Math.min(Math.round(20000000*priceIndexOf(s)),Math.round(salNow*(o.signOnMonths||0.5)));                                 
 if(sign>0){cashDelta(p,+(sign));p.lifetime.earned+=sign;p.flags.signOn={amount:sign,at:s.clock};ledgerAdd(s,'급여','헤드헌트 사이닝 보너스',sign,false,[{k:'급여',t:'헤드헌트 사이닝 보너스 — '+co.name+' (월급 '+o.signOnMonths+'개월분 · 6개월 내 자발적 퇴사 시 50% 환수)',a:sign}]);}
 offers.splice(idx,1);p.headhuntOffers=offers;
 ensureInsurance(p).separation=null;
@@ -10726,7 +10720,7 @@ const typeId=bizTypeForSector(CO_INDUSTRY_SECTOR[co.industryId]||'IT');
 const bt=L.BIZ_MAP[typeId]||L.BIZ_MAP.it;
 bizUid=newUid(s);
 const biz={uid:bizUid,typeId:typeId,regionId:regionId,name:CO_DYN_CATALOG[vid].name,regNo:rint(100,999)+'-'+rint(10,99)+'-'+String(rint(1,99999)).padStart(5,'0'),regType:'법인',openedClock:s.clock,openedAge:Math.round(ageOf(s)*10)/10,manager:null,lastProfit:0,lastRev:Math.round(bizBaseRev(s,bt)*0.5),totalProfit:0,lastTax:0,seized:false,ops:defaultOps(bt),boostUntil:0,boostMult:1,tier:0,staff:[0,1,2].map(function(){return{mode:'none',name:null,role:null,salary:0,loyalty:0,months:0};}),sec:null,corpJuris:null,law:null,registry:null,franchiseBrand:null,franchiseName:null,sourceCompanyId:co.id};
-biz.workplaceExempt={v:124,code:'INTERNAL_VENTURE',hostCompanyId:co.id,reason:'모기업 사내벤처 — 모기업 사업장·인큐베이션 제공(신규 상가·오피스 계약 면제)',at:s.clock};/* [B136-124LOCK] */
+biz.workplaceExempt={v:124,code:'INTERNAL_VENTURE',hostCompanyId:co.id,reason:'모기업 사내벤처 — 모기업 사업장·인큐베이션 제공(신규 상가·오피스 계약 면제)',at:s.clock};                    
 p.businesses.push(biz);
 try{ensureBizExtras(biz);}catch(eBeV){}
 if(s.regions[regionId]){if(!Array.isArray(s.regions[regionId].biz))s.regions[regionId].biz=[];s.regions[regionId].biz.push(bizUid);}
@@ -10896,7 +10890,7 @@ pushFeed(s,'🚀 스톡옵션 '+(o.qty||0).toLocaleString('ko-KR')+'주가 상�
 const d0=dt(s.clock);
 const riC=rankInfo(s);
 p.job.esop={year:d0.y,usedThisYear:0,lockUntil:0};
-const maxAmount=Math.min(Math.round((riC?riC.salary:3000000)*12*0.2),Math.round(30000000*priceIndexOf(s))); /* [B203-E29] IPO 우리사주 한도 상한 π 연동 */
+const maxAmount=Math.min(Math.round((riC?riC.salary:3000000)*12*0.2),Math.round(30000000*priceIndexOf(s)));                                     
 pushPending('corp_ipo_esop',{companyId:companyId,companyName:co.name,ipoPrice:ipoPrice,maxAmount:maxAmount,discountPct:10,lockMonths:12});
 pinEmployerStock(s,ticker);
 try{noteLifeHighlight(s,'mna','IPO — '+co.name);}catch(eHlIpo){}
@@ -10966,7 +10960,7 @@ if(ph==='recession')prob*=1.5;
 if((p.job.perf||0)<40)prob*=1.25;
 if((p.job.rankIdx||0)>=(co.execStartIdx||6))prob*=1.15;
 if(tenureM<6)prob*=0.7;
-/* [CORP-B159] 공채(전통형) 구조조정·해고 방어력↑ */
+                                      
 try{if(sim.corpB159&&sim.corpB159.layoffProbMul){const _lm159=sim.corpB159.layoffProbMul(s);if(_lm159!=null&&isFinite(_lm159))prob*=_lm159;}}catch(eB159h8){}
 if(rnd()<prob){
 stE.lastRestructureAt=s.clock;
@@ -11005,7 +10999,7 @@ break;
 const STAGE_NEXT={seed:'preA',preA:'A',A:'B',B:'C',C:'unicorn'};
 function companyInsiderState(s){
 const p=s.player;const co=employerOf(s);if(!co)return null;
-return{companyId:co.id,companyName:co.name,isListed:co.isListed,stockId:co.stockId||null,hint:p.job.insiderHint||null,adultMode:!!(s.settings&&s.settings.adultMode)};
+return{companyId:co.id,companyName:co.name,isListed:co.isListed,stockId:co.stockId||null,hint:p.job.insiderHint||null};
 }
 function buildCompanyJob(s,co,o){
 o=o||{};const p=s.player;
@@ -11031,7 +11025,7 @@ const co=companyOf(s,p.job.companyId);if(!co)return fail('회사 정보 없음')
 const exIdx=co.execStartIdx!=null?co.execStartIdx:6;
 if((p.job.rankIdx||0)<exIdx)return fail('임원 이상만 내부 정보를 열람할 수 있습니다');
 if(p.job.lastHintAt&&s.clock-p.job.lastHintAt<30*DAY_MIN)return fail('내부 정보 쿨다운 중 ('+Math.ceil((30*DAY_MIN-(s.clock-p.job.lastHintAt))/DAY_MIN)+'일)');
-const adult=!!(s.settings&&s.settings.adultMode);
+const adult=!!(s.settings&&false);
 const coPerf=companyPerfCoeff(s,co);
 p.job.lastHintAt=s.clock;
 if(!adult){
@@ -11048,7 +11042,7 @@ if(dir==='up')s.stockHints.push({id:co.stockId,name:co.name,until:s.clock+30*DAY
 p.job.insiderHint={at:s.clock,stockId:co.stockId,direction:dir,boost:boost,tradedAt:0,consumed:false};
 p.job.perf=clamp((p.job.perf||0)+3,0,999);
 pushFeed(s,dir==='up'?('🤫 [내부 정보] 자사 '+co.name+'('+co.stockId+') 다음 달 상승 전망 (+'+Math.round(boost*100)+'%) — 30일 내 단기매매 시 조사 위험'):('🤫 [내부 정보] 자사 '+co.name+' 하락 위험 경고 — 신규 매수 자제'),'good');
-return ok({stockId:co.stockId,direction:dir,boost:boost,adultMode:true});
+return ok({stockId:co.stockId,direction:dir,boost:boost});
 }
 const risk=employerDistressOf(s,co);
 const sum2='IPO 준비도 '+Math.round(co.ipoReadiness||0)+'% · 구조조정 위험 '+risk+'/100 · 다음 분기 실적 '+(coPerf>=1?'개선':'악화');
@@ -11088,7 +11082,7 @@ const opicPart=lang.opic.valid?opicBonusOf(lang.opic.idx):0;
 const langPart=Math.round((toeicPart+opicPart)*10)/10;
 const langDetail='토익 '+(lang.toeic.valid?lang.toeic.score+'점 (+'+toeicPart+')':lang.toeic.expired?lang.toeic.lastScore+'점 만료 — 재응시 필요 (+0)':'미응시 (+0)')+
 ' · 오픽 '+(lang.opic.valid?lang.opic.grade+' (+'+opicPart+')':lang.opic.expired?lang.opic.lastGrade+' 만료 — 재응시 필요 (+0)':'미응시 (+0)');
-let _u145c=null;try{_u145c=sim.univB145Screen?sim.univB145Screen(s,{kind:'corp',track:tr}):null;}catch(eU145c){} /* [UNIV-B145] */
+let _u145c=null;try{_u145c=sim.univB145Screen?sim.univB145Screen(s,{kind:'corp',track:tr}):null;}catch(eU145c){}                  
 const score=Math.round((degreeScore+prestige+netB+knowPart+aptPart+majorPart+certPart+expPart+langPart+(ftC?(ftC.jobSpecBonus||0):0)+(_u145c&&_u145c.total?_u145c.total:0))*10)/10;
 return{
 score:score,degree:deg,degreeLabel:prestigeLabel,univ:univ,tierId:ep.tierId,schoolName:ep.schoolName||null,network:ep.network||0,
@@ -11195,7 +11189,7 @@ media:{name:'미디어·엔터·스포츠',cut:24,core:['charm','business','heal
 service:{name:'영업·서비스·비서',cut:22,core:['charm','business','health'],w:{edu:0.08,knowledge:0.08,core:0.36,cert:0.06,exp:0.30,lang:0.12}},
 security:{name:'시설·교통·기술',cut:24,core:['health','martial','knowledge'],w:{edu:0.08,knowledge:0.12,core:0.38,cert:0.18,exp:0.20,lang:0.04}},
 general:{name:'일반·제조·복지',cut:20,core:['knowledge','business','health'],w:{edu:0.14,knowledge:0.20,core:0.26,major:0.04,cert:0.10,exp:0.18,lang:0.08}},
-low:{name:'최저 문턱(알바·조직·유흥)',cut:10,core:['charm','health','martial'],w:{edu:0.05,knowledge:0.10,core:0.30,cert:0.05,exp:0.15,lang:0.05}},
+low:{cut:10,core:['charm','health','martial'],w:{edu:0.05,knowledge:0.10,core:0.30,cert:0.05,exp:0.15,lang:0.05}},
 corp:{name:'일반 기업',cut:44,core:['knowledge','business','charm'],w:{edu:0.24,knowledge:0.24,core:0.14,major:0.05,cert:0.12,exp:0.11,lang:0.10}}
 };
 const JOB_SPEC_MARGIN=5;
@@ -11203,7 +11197,7 @@ function jobSpecFamilyOf(job){
 if(!job)return'general';
 const id=job.id||'',cat=job.cat||'';
 if(id==='office')return'corp';
-if(job.adultOnly||cat==='유흥'||cat==='조직'||cat==='맨파워')return'low';
+if(false)return'low';
 if(cat==='의료·보건'||cat==='전문직')return'licensed';
 if(cat==='삼권분립'||cat==='공공기관'||cat==='공직'){
 if(job.ladder==='military'||job.ladder==='police'||job.ladder==='fire'||job.ladder==='navy'||id==='soldier'||id==='police'||id==='fire'||id==='navy')return'uniformed';
@@ -11269,7 +11263,7 @@ let langNorm=clamp((toeicPart+opicPart)/22*100,0,100);
 if(langNeed.hard&&langHardOk)langNorm=Math.max(langNorm,75);
 const norms={edu:clamp((degreeScore+prestige)/50*100,0,100),knowledge:clamp(know,0,100),core:clamp(coreStat,0,100),major:majorNorm,cert:certNorm,exp:expNorm,lang:langNorm};
 const w=ser.weights||{};let wsum=0,sc=0;Object.keys(w).forEach(function(k){wsum+=w[k];sc+=w[k]*norms[k];});
-const _u145cv=(function(){try{return sim.univB145Screen?sim.univB145Screen(s,{kind:'civil',seriesId:seriesId,series:ser}):null;}catch(eU145cv){return null;}})(); /* [UNIV-B145] */
+const _u145cv=(function(){try{return sim.univB145Screen?sim.univB145Screen(s,{kind:'civil',seriesId:seriesId,series:ser}):null;}catch(eU145cv){return null;}})();                  
 const score=Math.round(((wsum?sc/wsum:0)+netB+(_u145cv&&_u145cv.total?_u145cv.total:0))*10)/10;
 const cut=ser.cut||60;
 const shortfalls=[];
@@ -12206,7 +12200,7 @@ const opicPart=lang.opic.valid?opicBonusOf(lang.opic.idx):0;
 const langNorm=clamp((toeicPart+opicPart)/22*100,0,100);
 const norms={edu:clamp((degreeScore+prestige)/50*100,0,100),knowledge:clamp(know,0,100),core:clamp(coreStat,0,100),major:majorNorm,cert:certNorm,exp:expNorm,lang:langNorm};
 let wsum=0,sc=0;Object.keys(fam.w).forEach(function(k){wsum+=fam.w[k];sc+=fam.w[k]*norms[k];});
-const _u145j=(function(){try{return sim.univB145Screen?sim.univB145Screen(s,{kind:'job',jobId:jobId,family:famId}):null;}catch(eU145j){return null;}})(); /* [UNIV-B145] */
+const _u145j=(function(){try{return sim.univB145Screen?sim.univB145Screen(s,{kind:'job',jobId:jobId,family:famId}):null;}catch(eU145j){return null;}})();                  
 const score=Math.round(((wsum?sc/wsum:0)+netB+(ftJ?(ftJ.jobSpecBonus||0):0)+(_u145j&&_u145j.total?_u145j.total:0))*10)/10;
 const lowBarrier=!(job.req&&(job.req.stats||job.req.edu==='univ'||job.req.degree||job.req.major||job.req.cert||job.req.any))&&!job.sportReq;
 const entrySal=job.ladder?((L.PUBLIC_LADDERS[job.ladder]&&L.PUBLIC_LADDERS[job.ladder].ranks[0])?L.PUBLIC_LADDERS[job.ladder].ranks[0].salary:0):((job.ranks&&job.ranks[0])?job.ranks[0].salary:0);
@@ -12276,13 +12270,13 @@ function applyJob(jobId,opts){
 const s=S(),p=s.player;opts=opts||{};
 if(p.job)return fail('이미 재직 중입니다. 먼저 퇴사하세요.');
 if(jobId==='civil'||jobId==='nts')return civilExamHireAttempt(s,jobId,opts);
-if(jobId==='constitutional')return fail('헌법재판관·헌재소장은 임명·인준직입니다 — 판사·검사·변호사 등 법조 경력 15년 이상을 쌓은 뒤 [🏛️ 임명·인준 심사]로만 도전할 수 있습니다'); /* [CAREER-B157] */
+if(jobId==='constitutional')return fail('헌법재판관·헌재소장은 임명·인준직입니다 — 판사·검사·변호사 등 법조 경력 15년 이상을 쌓은 뒤 [🏛️ 임명·인준 심사]로만 도전할 수 있습니다');                    
 {const jobG0=L.JOB_MAP[jobId];if(p.edu&&p.edu.stage==='univ'&&!(p.edu.leave&&p.edu.leave.active)&&!(jobG0&&jobG0.freelance))return fail('재학 중에는 전일제 정규직 취업이 불가합니다 — 휴학(일반·창업휴학) 후 지원하거나 졸업 후 지원하세요');}
 if(p.military.status==='serving'&&jobId!=='soldier')return fail('군 복무 중에는 취업할 수 없습니다');
 const chk=checkJobReq(jobId,opts);
 if(!chk.ok)return fail('자격 미달: '+chk.reasons.join(', '));
 const job=L.JOB_MAP[jobId];
-if(job.adultOnly&&!s.settings.adultMode)return fail('성인 모드(19세)에서만 지원할 수 있습니다');
+if(job.__adltOff&&!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const onbGuar=!!(opts.onbGuarantee===true&&s.onboarding&&s.onboarding.done===false&&!s.onboarding.usedGuarantee);
 let screenRes=null;
 if(job.corp&&opts.companyId){
@@ -12305,7 +12299,7 @@ return{ok:false,msg:(screenResC.result==='doc_reject'?'AI 서류 스크리닝 �
 const jsC=buildCompanyJob(s,coC,{route:routeC,track:trC.id,screen:screenResC});
 p.job=jsC;
 resetJobPowers(s);
-/* [CORP-B159] 입사 태그(공채/수시)·동기 NPC·수시 초봉 협상 훅 */
+                                                
 try{if(sim.corpB159&&sim.corpB159.onHire)sim.corpB159.onHire(s,{route:routeC});}catch(eB159h1){}
 if(onbGuar)s.onboarding.usedGuarantee=true;
 if(coC.isListed&&coC.stockId)pinEmployerStock(s,coC.stockId);
@@ -12391,7 +12385,7 @@ p.commission={route:opts.route||'direct',branch:js.branch||'army',academyId:null
 }
 p.job=js;
 resetJobPowers(s);
-/* [CORP-B159] 직업 사다리(공채/수시 선택) 입사 태그 훅 */
+                                          
 try{if(sim.corpB159&&sim.corpB159.onHire)sim.corpB159.onHire(s,{route:null,entry:opts.corpEntry||null});}catch(eB159h2){}
 if(onbGuar)s.onboarding.usedGuarantee=true;
 if(postGroupsOf(jobId)){js.posts={};assignDefaultPosts(s);}
@@ -12473,14 +12467,14 @@ if(!p.job||!ri)return fail('직업 없음');
 if(p.job.probation)return fail('시보·수습 기간에는 승진 시험에 응시할 수 없습니다');
 if(leaveOf(p))return fail('휴직 중에는 승진 시험에 응시할 수 없습니다 — 복귀 후 응시하세요');
 if(ri.job.id==='soldier'&&ri.ladder&&ri.ladder.id==='military'&&ri.idx===7)return takeNcoCommissionExam();
-/* [CAREER-B155] 선출직·임명직 승진 시험 차단 — career 직급만 응시 가능 */
+                                                       
 const _g155e=b155Gate(s);
 if(_g155e&&!(_g155e.allowed&&_g155e.mode==='exam'))return fail(b155GateMsg(_g155e)||'승진 시험으로 진입할 수 없는 직위입니다');
 if(!ri.job.publicExam)return fail('승진 시험 대상 직업이 아닙니다');
 if(ri.monthsNeed===null||ri.idx>=ri.max)return fail('이미 최고 계급입니다');
 if(p.job.months<ri.monthsNeed)return fail('근속 기간 부족 ('+p.job.months+'/'+ri.monthsNeed+'개월)');
 if(p.job.perf<60)return fail('실적 부족 ('+Math.floor(p.job.perf)+'/60)');
-/* [CORP-B159] 기업 트랙 가중 평가 — 시험 차단 사유·응시 확률 */
+                                              
 try{if(sim.corpB159&&sim.corpB159.examBlock){const _eb159=sim.corpB159.examBlock(s,ri);if(_eb159)return fail(_eb159);}}catch(eB159e){}
 let chance=clamp(0.45+(p.stats.knowledge+selfdevBonus(s,'study'))/250+p.job.perf/250+p.stats.politics/300+certPromoPoints(s)/200,0.2,0.95);
 try{if(sim.corpB159&&sim.corpB159.examChance){const _ec159=sim.corpB159.examChance(s,ri);if(_ec159!=null&&isFinite(_ec159))chance=_ec159;}}catch(eB159c){}
@@ -12542,13 +12536,13 @@ s.nts.seizeAt=s.clock+90*DAY_MIN;
 const teamId=p.job.team||p.job.dept;
 const deptBonus=(teamId==='collect'||teamId==='support')?1.2:1;
 rs.owner='neutral';rs.troops=Math.max(5,Math.round(reg.guard*0.5));rs.support=Math.max(rs.support,30);
-const reward=Math.round(priceOf(s,reg.priceEok*1e8*0.08)*deptBonus); /* [B176] 압류 포상 물가지수 1회 반영 */
+const reward=Math.round(priceOf(s,reg.priceEok*1e8*0.08)*deptBonus);                              
 cashDelta(p,+(reward));p.lifetime.earned+=reward;
 if(p.job)p.job.perf=clamp(p.job.perf+18,0,999);
 const tmSeize=p.job.team||p.job.dept;
 if(tmSeize==='collect'||tmSeize==='support')s.stats.ntsSeizes=(s.stats.ntsSeizes||0)+1;
 let extra='';
-if(rnd()<0.3){const car=priceOf(s,rint(1,5)*1e8);cashDelta(p,+(car));p.lifetime.earned+=car;extra=' · 압류 슈퍼카 공매 수익 '+fmtWonX(car)+' 추가!'; /* [B169] */ /* [B176] 슈퍼카 공매 수익 물가지수 1회 반영 */}
+if(rnd()<0.3){const car=priceOf(s,rint(1,5)*1e8);cashDelta(p,+(car));p.lifetime.earned+=car;extra=' · 압류 슈퍼카 공매 수익 '+fmtWonX(car)+' 추가!';                                               }
 pushFeed(s,reg.fullName+' 압류·공매 완료 (포상금 '+fmtWonX(reward)+')'+extra,'good');
 notifyFlip(regionId);
 return ok({reward:reward});
@@ -12557,8 +12551,8 @@ function ntsShush(factionId){
 const s=S(),p=s.player;const r=ntsReady('shush');if(!r.ok)return r;
 const f=s.factions[factionId];if(!f)return fail('대상 세력 없음');
 if(!s.nts)s.nts={auditAt:0,seizeAt:0};
-if(s.clock<(s.nts.shushAt||0))return fail('쿨다운 중 (다음 조사 무마까지 '+Math.ceil((s.nts.shushAt-s.clock)/DAY_MIN)+'일)'); /* [B175] 비리 무마 쿨다운 — 연타 돈복사 차단 */
-s.nts.shushAt=s.clock+90*DAY_MIN; /* [B175] 90일 */
+if(s.clock<(s.nts.shushAt||0))return fail('쿨다운 중 (다음 조사 무마까지 '+Math.ceil((s.nts.shushAt-s.clock)/DAY_MIN)+'일)');                                   
+s.nts.shushAt=s.clock+90*DAY_MIN;                 
 const bribe=Math.round((5+rnd()*10)*1e8*(1+p.job.rankIdx*0.08));
 cashDelta(p,+(bribe));p.lifetime.earned+=bribe;p.lifetime.crimes++;
 p.corruptionRisk=clamp(p.corruptionRisk+20,0,100);
@@ -12741,7 +12735,7 @@ function registerBiz(kind){
 const s=S(),p=s.player;ensurePlayerExtras(p);ensureBizReg(p);
 kind=kind==='corp'?'corp':'sole';
 if(p.prisonUntil>s.clock)return fail('수감 중');
-if(ageOf(s)<19)return fail('미성년자는 사업자등록을 할 수 없습니다 (만 19세 이상)');
+if(ageOf(s)<19)return fail('미성년자는 사업자등록을 할 수 없습니다 (성인)');
 const cost=((L.BIZ_REG_COST||{sole:0,corp:1000000})[kind])||0;
 if(p.cash<cost)return fail('현금 부족 (법인 설립 비용 '+fmtWonX(cost)+')');
 const d=dt(s.clock);
@@ -12765,8 +12759,8 @@ return ok({reg:reg});
 function bizReqItems(s,bt,opts){
 const p=s.player;const req=(L.bizReqOf?L.bizReqOf(bt):bt.req)||{};
 const items=[];const age=ageOf(s);const minAge=req.minAge||19;
-items.push({key:'age',label:'성인 (만 '+minAge+'세 이상)',met:age>=minAge,cur:Math.floor(age)+'세'});
-if(req.adult)items.push({key:'adult',label:'성인 모드(19세) 설정',met:!!s.settings.adultMode,cur:s.settings.adultMode?'ON':'OFF'});
+items.push({key:'age',label:'성인',met:age>=minAge,cur:Math.floor(age)+'세'});
+if(req.adult)items.push({key:'adult',met:!!false,cur:false?'ON':'OFF'});
 const br=ensureBizReg(p);
 const hasAny=!!(br.sole||br.corps.length),hasCorp=br.corps.length>0;
 if(req.reg!==null&&req.reg!==undefined){
@@ -12853,8 +12847,8 @@ let fxV=0;Object.keys(p.fx||{}).forEach(function(cur){fxV+=(p.fx[cur]||0)*fxRate
 items.push({key:'fx',label:dlcOverseasLocked(s)?'기타 자산':'외화',v:Math.round(fxV)});
 let bizV=0;const activeBiz=(p.businesses||[]).filter(function(b){return!b.seized;});activeBiz.forEach(function(b){bizV+=bizAssetValueOf(b);});
 items.push({key:'biz',label:'사업체 자산 ('+activeBiz.length+'개)',v:bizV});
-let regV=0;const regs=ownedRegions(s);regs.forEach(function(r){regV+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r));}); /* [B178] 영토 자산가치 물가지수 1회 반영 */
-let shareV=0;/* [B187-SHAREV] 보유 지분 장부평가 = 회수 가능 가치(합의매각 ×0.65) 기준 — 낙찰 0.21× 직후 netΔ 0.195−0.21 = −0.015× ≤ 0 · 정상 소유(shares>=100·owner==='me')는 종전 100% 유지 */try{const _RLG=W.REGION_LIST;const _rsG=regionStatesOf(s);if(_rsG){for(let _ig=0;_ig<_RLG.length;_ig++){const rs=_rsG[_ig];if(rs&&rs.owner!=='me'&&(rs.shares||0)>0){const r=_RLG[_ig];shareV+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r)*(rs.shares/100)*((rs.shares||0)>=100?1:0.65)); /* [B178] 지분 평가액 물가지수 1회 반영 */}}}else{W.REGION_LIST.forEach(function(r){const rs=s.regions[r.id];if(rs&&rs.owner!=='me'&&(rs.shares||0)>0)shareV+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r)*(rs.shares/100)*((rs.shares||0)>=100?1:0.65)); /* [B178] 지분 평가액 물가지수 1회 반영 */});}}catch(eSh){shareV=0;}
+let regV=0;const regs=ownedRegions(s);regs.forEach(function(r){regV+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r));});                                
+let shareV=0;                                                                                                                                                  try{const _RLG=W.REGION_LIST;const _rsG=regionStatesOf(s);if(_rsG){for(let _ig=0;_ig<_RLG.length;_ig++){const rs=_rsG[_ig];if(rs&&rs.owner!=='me'&&(rs.shares||0)>0){const r=_RLG[_ig];shareV+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r)*(rs.shares/100)*((rs.shares||0)>=100?1:0.65));                               }}}else{W.REGION_LIST.forEach(function(r){const rs=s.regions[r.id];if(rs&&rs.owner!=='me'&&(rs.shares||0)>0)shareV+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r)*(rs.shares/100)*((rs.shares||0)>=100?1:0.65));                               });}}catch(eSh){shareV=0;}
 regV+=shareV;
 let plotV=0,plotN=0;
 try{
@@ -12883,7 +12877,7 @@ if(vid==='none')return;const v=L.VEHICLE_MAP[vid];if(!v||!(v.price>0))return;
 vehN++;vehV+=v.isCar?vehicleResaleValue(s,v).proceeds:Math.round(v.price*0.4);
 });
 if(vehV>0)items.push({key:'vehicle',label:'차량 ('+vehN+'대)',v:vehV});
-try{const _ulAB=(sim._int&&sim._int.ulAssetBreakdown)?sim._int.ulAssetBreakdown(s):null;if(_ulAB&&_ulAB.total>0)items.push({key:'ultralux',label:_ulAB.label,v:_ulAB.total});}catch(eUlAB){} /* [B225] VVIP 사치품 자산 항목 */
+try{const _ulAB=(sim._int&&sim._int.ulAssetBreakdown)?sim._int.ulAssetBreakdown(s):null;if(_ulAB&&_ulAB.total>0)items.push({key:'ultralux',label:_ulAB.label,v:_ulAB.total});}catch(eUlAB){}                            
 try{const fvAB=farmAssetValue(s);if(fvAB.total>0)items.push({key:'farm',label:'농사 자산 ('+fvAB.rows.length+'건)',v:fvAB.total});}catch(eFarmAB){}
 try{const fvAB2=finAssetValue(s);if(fvAB2>0)items.push({key:'fin',label:'금융상품·예금 ('+finHoldingCount(s)+'건)',v:fvAB2});}catch(eFvAb){}
 let cvAB={spot:0,fut:0,debt:0,total:0};
@@ -12965,12 +12959,12 @@ else note='사업체 자산은 업종 개업비의 70% 기준(장부가)입니�
 const regs=ownedRegions(s);
 regs.forEach(function(r){
 const mult=regionPriceMult(s,r);
-rows.push({name:'🏘️ '+(r.fullName||r.name),v:Math.round(priceOf(s,r.priceEok*1e8)*mult),sub:'구역 평가액 '+r.priceEok+'억원 × 시세 배수 '+(Math.round(mult*100)/100)+' × 물가 '+Math.round(priceIndexOf(s)*100)/100}); /* [B178] 구역 평가액 물가지수 1회 반영 */
+rows.push({name:'🏘️ '+(r.fullName||r.name),v:Math.round(priceOf(s,r.priceEok*1e8)*mult),sub:'구역 평가액 '+r.priceEok+'억원 × 시세 배수 '+(Math.round(mult*100)/100)+' × 물가 '+Math.round(priceIndexOf(s)*100)/100});                               
 });
 W.REGION_LIST.forEach(function(r){
 const rs=s.regions[r.id];if(!rs||rs.owner==='me'||!(rs.shares>0))return;
 const mult=regionPriceMult(s,r);
-rows.push({name:'⚖️ '+(r.fullName||r.name)+' 지분 '+rs.shares+'%',v:Math.round(priceOf(s,r.priceEok*1e8)*mult*(rs.shares/100)*((rs.shares||0)>=100?1:0.65)),sub:'지분 경매 낙찰 지분 · 회수 가능 가치 기준 평가 (합의매각 ×0.65 강제분할 할인 · 공유물분할청구소송)'}); /* [B187-SHAREV-DETAIL] 지분 상세 평가액도 장부 shareV 와 동일 ×0.65 기준 */ /* [B178] 지분 평가액 물가지수 1회 반영 */
+rows.push({name:'⚖️ '+(r.fullName||r.name)+' 지분 '+rs.shares+'%',v:Math.round(priceOf(s,r.priceEok*1e8)*mult*(rs.shares/100)*((rs.shares||0)>=100?1:0.65)),sub:'지분 경매 낙찰 지분 · 회수 가능 가치 기준 평가 (합의매각 ×0.65 강제분할 할인 · 공유물분할청구소송)'});                                                                                             
 });
 Object.keys(s.regions||{}).forEach(function(rid){
 const rs=s.regions[rid];if(!rs||!rs.plots)return;
@@ -13075,7 +13069,7 @@ if(!rows.length)note='보유 중인 해양·원유·항공 투자자산이 없�
 else note='취득가 기준 평가액 — 선박·항공기·유정은 월수익/임대료로, 선박펀드·비축유는 매각·정제로 현금 회수됩니다.';
 return{key:key,rows:rows,note:note};
 }
-try{if(key==='ultralux'&&sim._int&&sim._int.ulAssetDetail){const _ulD=sim._int.ulAssetDetail(s);if(_ulD){for(let _i=0;_i<_ulD.rows.length;_i++)rows.push(_ulD.rows[_i]);note=_ulD.note||note;}}}catch(eUlD){} /* [B225] VVIP 사치품 상세 */
+try{if(key==='ultralux'&&sim._int&&sim._int.ulAssetDetail){const _ulD=sim._int.ulAssetDetail(s);if(_ulD){for(let _i=0;_i<_ulD.rows.length;_i++)rows.push(_ulD.rows[_i]);note=_ulD.note||note;}}}catch(eUlD){}                         
 return{key:key,rows:rows,note:note};
 }
 function portfolioAnalytics(s){
@@ -13241,8 +13235,8 @@ const SEARCH_MENUS=[
 {id:'biz-x3ret',icon:'🏬',label:'유통·보험·영업',tab:'biz',sub:'x3ret',kw:'유통 편의점 보험 영업'},
 {id:'biz-x3pil',icon:'🎨',label:'인테리어·4기둥',tab:'biz',sub:'x3pil',kw:'인테리어 4기둥'},
 {id:'biz-x3auto',icon:'🚗',label:'완성차·R&D',tab:'biz',sub:'x3auto',kw:'자동차 완성차'},
-{id:'biz-call',icon:'📞',label:'콜떼기',tab:'biz',sub:'call',kw:'콜 텔레마케팅 전화',adultOnly:true},
-{id:'biz-casino',icon:'🎰',label:'카지노·도박',tab:'biz',sub:'casino',kw:'카지노 바카라 룰렛 도박',adultOnly:true},
+
+
 {id:'family-family',icon:'👥',label:'가문 (유언장·인생 목표)',tab:'family',sub:'family',kw:'가문 유언장 인생 목표 연대기 업적 가훈 후계자'},
 {id:'family-love',icon:'💕',label:'연애·자녀',tab:'family',sub:'love',kw:'연애 결혼 자녀 출산'},
 {id:'family-subord',icon:'🫡',label:'심복',tab:'family',sub:'subord',kw:'심복 부하 영입 위임'},
@@ -13277,7 +13271,7 @@ const raw=String(q==null?'':q).trim().slice(0,40);
 out.q=raw;if(!raw)return out;
 const lim=clamp(Math.floor(+(opts&&opts.limit)||6),1,12);
 const ql=raw.toLowerCase();const qs=searchNormStr(raw);
-const adult=!!(s.settings&&s.settings.adultMode);
+const adult=!!(s.settings&&false);
 try{
 const tl=stockTradeList(s);const hits=[];const seen={};
 for(let i=0;i<tl.length;i++){
@@ -13302,7 +13296,7 @@ try{
 const jd=jobDirectory();const cats={};(jd.cats||[]).forEach(function(c){cats[c.id]=c.name;});
 const hits=[];
 (jd.jobs||[]).forEach(function(j){
-if(j.adultOnly&&!adult)return;
+if(j.__adltOff&&!adult)return;
 const sc=searchScoreOf([j.name,cats[j.cat]||j.cat],ql,qs);if(sc<0)return;
 hits.push({sc:sc,j:j,n:String(j.name||'').length});
 });
@@ -13314,7 +13308,7 @@ try{
 const ids=Object.keys(L.BIZ_MAP||{});const hits=[];
 for(let i=0;i<ids.length;i++){
 const bt=L.BIZ_MAP[ids[i]];if(!bt)continue;
-if(dlcOverseasLocked(s)&&(bt.overseas===true||['casino','subsea_cable','airline_mega'].indexOf(bt.id)>=0))continue;
+if(false)continue;
 if(bt.adult&&!adult)continue;
 const sc=searchScoreOf([bt.name,bt.cat],ql,qs);if(sc<0)continue;
 hits.push({sc:sc,bt:bt,n:String(bt.name||'').length});
@@ -13366,7 +13360,7 @@ cHits.slice(0,2).forEach(function(x){out.regions.push({type:'country',id:x.c.id,
 }catch(eRgS){}
 try{
 const mh=[];
-SEARCH_MENUS.forEach(function(mn){if(mn.adultOnly&&!adult)return;if(mn.id==='biz-fx'&&!dlcFxAnyUnlocked(s))return;const sc=searchScoreOf([mn.label,mn.kw],ql,qs);if(sc>=0)mh.push({sc:sc,mn:mn,n:String(mn.label).length});});
+SEARCH_MENUS.forEach(function(mn){if(mn.__adltOff&&!adult)return;if(mn.id==='biz-fx'&&!dlcFxAnyUnlocked(s))return;const sc=searchScoreOf([mn.label,mn.kw],ql,qs);if(sc>=0)mh.push({sc:sc,mn:mn,n:String(mn.label).length});});
 mh.sort(function(a,b){return(a.sc-b.sc)||(a.n-b.n);});
 mh.slice(0,lim).forEach(function(x){out.menus.push({id:x.mn.id,icon:x.mn.icon,label:x.mn.label,tab:x.mn.tab||null,sub:x.mn.sub||null,modal:x.mn.modal||null});});
 }catch(eMnS){}
@@ -13379,13 +13373,13 @@ const s=S(),p=s.player;opts=opts||{};ensureGov(s);ensurePlayerExtras(p);
 {const dgBiz=dlcGuardRegion(s,regionId);if(dgBiz)return fail(dgBiz);}
 if(L.bizTypeAlias)typeId=L.bizTypeAlias(typeId);
 const bt=L.BIZ_MAP[typeId];if(!bt)return fail('업종 없음');
-if(dlcOverseasLocked(s)&&(bt.overseas===true||['casino','subsea_cable','airline_mega'].indexOf(bt.id)>=0))return fail(DLC_OVERSEAS_MSG);
+if(false)return fail(DLC_OVERSEAS_MSG);
 if(dlcOverseasLocked(s)&&opts.juris&&opts.juris!=='domestic')return fail(DLC_OVERSEAS_MSG);
 if(s.gov.regulated[typeId])return fail('국회 법률로 규제된 업종입니다 (법안으로 해제 가능)');
 const preMods=customLawMods(s,bt,regionId);
 if(preMods.banned)return fail('커스텀 법률「'+preMods.lawNames[0]+'」로 해당 업종 개업이 금지되었습니다');
-if(bt.adult&&!s.settings.adultMode)return fail('성인 모드(19세 이상)에서만 가능한 업종입니다');
-if(ageOf(s)<19)return fail('미성년자는 창업할 수 없습니다 (만 19세 이상 · 대리대표 구조도 성인부터)');
+if(bt.adult&&!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
+if(ageOf(s)<19)return fail('미성년자는 창업할 수 없습니다 (성인 · 대리대표 구조도 성인부터)');
 if(p.prisonUntil>s.clock)return fail('수감 중');
 const reqUnmet=bizReqItems(s,bt,opts).filter(function(it){return!it.met&&it.key!=='license'&&it.key!=='adult';});
 if(reqUnmet.length)return fail('개업 조건 미충족: '+reqUnmet.map(function(it){return it.label+' ['+it.cur+']';}).join(' · '));
@@ -13462,7 +13456,7 @@ const _tg135=(_it135.byTier?_it135.byTier.reduce(function(a0,v0,t0){return a0+(v
 _h3Adj135=Math.round(_tg135)-_sp135;cost+=_h3Adj135;
 }
 }
-if(p.cash<cost){const _f167o=fail('자금 부족 (필요 '+h3Won(cost)+' · 보유 '+h3Won(p.cash)+')');_f167o.cost=cost;_f167o.cash=p.cash;_f167o.shortfall=cost-p.cash;return _f167o;} /* [B167] 화폐개혁 표시단위(fmtWonX)와 일치 */
+if(p.cash<cost){const _f167o=fail('자금 부족 (필요 '+h3Won(cost)+' · 보유 '+h3Won(p.cash)+')');_f167o.cost=cost;_f167o.cash=p.cash;_f167o.shortfall=cost-p.cash;return _f167o;}                                    
 const licensed=licenseOk(p,bt);
 if(bt.license&&!licensed&&(bt.exclusiveLicense||!opts.manager))return{ok:false,needManager:true,msg:bt.exclusiveLicense?'「'+bt.license.name+'」 자격자 본인만 개설 가능 — 대리대표 고용 불가 (명의대여만 가능)':'자격증('+bt.license.name+')이 없어 유자격 대리대표 고용이 필요합니다.'};
 let manager=null;
@@ -13492,7 +13486,7 @@ franchiseBrand:brand?brand.id:null,franchiseName:brand?brand.name:null
 p.businesses.push(biz);
 s.regions[regionId].biz.push(uidv);
 ensureBizExtras(biz);
-try{if(sim.fleetB151)sim.fleetB151.onNewBiz(s,biz,bt);}catch(eFl151n){} /* [FLEET-B151] */
+try{if(sim.fleetB151)sim.fleetB151.onNewBiz(s,biz,bt);}catch(eFl151n){}                   
 if(manager){try{if(bizManagerAutoOn(s))mgrAutoSettleTax(s);}catch(eMt124b){}}
 if(_h3Pr){biz.premise=_h3Pr.uid;_h3Pr.bizUid=biz.uid;_h3Pr.vacant=false;pushFeed(s,'🏪 상가 계약 → 인테리어 → 영업신고 → 개업 — '+_h3Pr.name,'good');}
 if(_h3Adj135){_h3Pr.interior.spent=Math.round(_h3Pr.interior.spent+_h3Adj135);_h3Pr.planTier=tierIdx;pushFeed(s,'🔧 인테리어 등급 차액 정산 — tier'+tierIdx+' 기준 '+(_h3Adj135>0?'+'+h3Won(_h3Adj135)+' 추가 징수':h3Won(-_h3Adj135)+' 환불'),_h3Adj135>0?'warn':'info');}
@@ -13607,9 +13601,9 @@ pushFeed(s,'🧾 홈택스 사업자등록 폐업 신고 완료 — '+b.name+' (
 b.manager=null;
 b.staff=[0,1,2].map(function(){return{mode:'none',name:null,role:null,salary:0,loyalty:0,months:0};});
 b.sec=null;b.watch=null;
-try{markBizClosure(s,b,'폐업','대표 자진 폐업 신고','불가 — [새 사업]에서 새 사업체로 다시 개업'); /* [B217] */}
-catch(eMbc124){b.seizedReason='대표 자진 폐업 신고';b.closureKind='폐업';b.seizedAt=s.clock;b.seizedCure='불가';} /* [B217] */
-b.seized=true;b.seizedAt=s.clock;b.seizedCure='불가 — [새 사업]에서 새 사업체로 다시 개업'; /* [B217] */
+try{markBizClosure(s,b,'폐업','대표 자진 폐업 신고','불가 — [새 사업]에서 새 사업체로 다시 개업');             }
+catch(eMbc124){b.seizedReason='대표 자진 폐업 신고';b.closureKind='폐업';b.seizedAt=s.clock;b.seizedCure='불가';}             
+b.seized=true;b.seizedAt=s.clock;b.seizedCure='불가 — [새 사업]에서 새 사업체로 다시 개업';             
 let closedAll=false;
 try{
 closedAll=!(p.businesses||[]).some(function(x){return x&&!x.seized;});
@@ -13621,7 +13615,7 @@ if(!p.job&&!insD.separation&&!insD.unemployed.active&&(insD.months.employment||0
 pushFeed(s,'🚪 자진 폐업 신고 완료 — '+b.name+' · 회수 '+fmtWonX(recovered-paidOut)+' (유보금 '+fmtWonX(retained)+' · 설비·재고 환가 '+fmtWonX(salvage)+' · 보증금 '+fmtWonX(depositRefund)+' · 퇴직 정산 '+fmtWonX(paidOut)+')'+(closedAll?' · 마지막 사업장 폐쇄 → 폐업 실업 인정':''),'warn');
 return ok({uid:b.uid,name:b.name,retained:retained,salvage:salvage,depositRefund:depositRefund,severance:sevTotal,severancePaid:paidOut,severanceUnpaid:sevUnpaid,recovered:recovered,net:recovered-paidOut,premiseEnded:premiseEnded,closedAll:closedAll});
 }
-/* [B217] 자진 폐업(종료) 사업체를 목록에서 정리 — 기록만 제거, 이미 정산된 돈은 다시 지급하지 않는다 */
+                                                                   
 function dismissClosedBiz(bizUid){
 const s=S(),p=s&&s.player;if(!p)return fail('플레이어 없음');
 ensurePlayerExtras(p);ensurePremises(s);
@@ -13886,7 +13880,7 @@ if(_st5===3){prevA[i]=priceA[i];chgA[i]=0;if(ai<aLen&&aIdx[ai]===i)ai++;continue
 if(_st5===2){
 if(ai<aLen&&aIdx[ai]===i)ai++;
 const rD=-0.08+g04(8000+i)*0.06;
-let pxD=round2(prevA[i]*(1+rD)); /* [NOLIMIT-B172] ±30% 클램프 제거 */
+let pxD=round2(prevA[i]*(1+rD));                                 
 if(!Number.isFinite(pxD)||pxD<1)pxD=1;
 priceA[i]=pxD;chgA[i]=Math.round((pxD-prevA[i])/Math.max(0.0001,prevA[i])*10000)/100;
 continue;
@@ -13909,7 +13903,7 @@ if(evK)ret+=evK[k];
 if(rateK)ret+=rateK[k]*betaA[i];
 if(crashK)ret-=crashK*clamp(betaA[i],0.5,1.5);
 ret+=B2.volDragVol*volA[i]*volA[i]+B2.volDragBeta*betaA[i]*betaA[i];
-let px=round2(prev*(1+ret)); /* [NOLIMIT-B172] ±30% 가격제한폭 클램프 제거 */
+let px=round2(prev*(1+ret));                                       
 if(px===prev)px=round2(prev*(1+(ret>=0?0.0012:-0.0012)));
 if(!Number.isFinite(px)||px<1)px=1;
 if(px>1e9)px=1e9;
@@ -14105,7 +14099,7 @@ const slice=out.slice(page*pageSize,page*pageSize+pageSize);
 const rows=slice.map(function(row){if(!row.qm)row.qm=stockQuickMetrics(s,row.st);if(!row.minePct)row.minePct=mineOf(row.st);row.reitType=row.qm?row.qm.reitType:null;return row;});
 return{total:total,page:page,pageCount:pageCount,pageSize:pageSize,sort:sort,dir:dir<0?'desc':'asc',rows:rows,market:market,sector:sector,q:q,quicks:quicks,theme:themeId,divFreq:divFreqF||'ALL',reitType:reitTypeF||'ALL'};
 }
-/* [B170] 등록금 부족분 → 학자금대출(ICL) 자동 연결 (재학 중 이자 유예 · 취업 후 상환 · 돈 창조 0: 현금+X·부채+X). 실패 시 null → 기존 체납 처리 유지 */
+                                                                                                           
 function b170AutoStudentLoan(s,shortfall){
 try{
 const p=s&&s.player;
@@ -14114,21 +14108,21 @@ if(typeof LOAN_PRODUCT_MAP==='undefined'||!LOAN_PRODUCT_MAP.stu_tuition)return n
 const prod=LOAN_PRODUCT_MAP.stu_tuition;
 const q0=loanQuote(s,'stu_tuition',{});
 if(!q0||!q0.ok||!q0.eligible)return null;
-let amt=Math.min(Math.max(0,Math.floor(shortfall)),q0.limit||0,priceOf(s,10000000)); /* [B193-R4u] 자동 학자금 상한 물가연동 */
+let amt=Math.min(Math.max(0,Math.floor(shortfall)),q0.limit||0,priceOf(s,10000000));                                
 amt=Math.ceil(amt/10000)*10000;
 if(q0.limit>0&&amt>q0.limit)amt=Math.max(0,Math.floor(q0.limit/10000)*10000);
-const minAmt=priceOf(s,Math.max(prod.limit.min||100000,100000)); /* [B205-E01] 최소 대출액(prod.limit.min) π 연동 */
+const minAmt=priceOf(s,Math.max(prod.limit.min||100000,100000));                                             
 if(amt<minAmt)return null;
 const q=loanQuote(s,'stu_tuition',{amount:amt});
 if(!q||!q.ok||!q.eligible)return null;
-if(!(q.estChance>=1))return null; /* 자동 승인 확률 100% 상품만 자동 연결(심사 난수 소비·거절 패널티 방지) */
+if(!(q.estChance>=1))return null;                                                  
 const r=loanDisburse(s,prod,q,{amount:amt});
 if(!r||!r.ok)return null;
 return r;
 }catch(eB170Al){return null;}
 }
 function serializeForSave(s){
-/* [B170] RNG 상태 저장 — 세이브/로드를 이어서 플레이해도 같은 시드의 난수열이 이어지도록 현재 _rngState 를 s.rng 에 기록(복원: load·importSaveJson·b134Load). 구세이브에는 필드가 없어 setRng(0)=기존 Math.random 동작 유지 */
+                                                                                                                                                                      
 try{s.rng=((_rngState>>>0)||0);}catch(eB170Rng){}
 const UNI=root.RW_STOCK_UNIVERSE;const u=s&&s.universe;
 if(!UNI||!u||!u.price)return s;
@@ -14273,7 +14267,7 @@ return fail('장내 유통 물량 부족 (매수 가능 잔여 '+snap.remainingF
 if(snap.myQty+qty>snap.totalShares){
 return fail('지분 100% 상한 초과 — 총 발행주식 '+snap.totalShares.toLocaleString('ko-KR')+'주 중 내 지분 '+pctTxt+' (장내 매수 가능 잔여 '+snap.remainingFloat.toLocaleString('ko-KR')+'주)');
 }
-let _mktB172=null;try{if(sim.mktImpactB172)_mktB172=sim.mktImpactB172.quote(s,st,qty,'buy');}catch(eMiB172){} /* [MKT-IMPACT-B172] */
+let _mktB172=null;try{if(sim.mktImpactB172)_mktB172=sim.mktImpactB172.quote(s,st,qty,'buy');}catch(eMiB172){}                        
 const _execPxB172=_mktB172?_mktB172.execKrw:stockKrw(s,st);
 const _notionalB=Math.round(_execPxB172*qty);
 const _secAcctB=finSecAcctOf(s,opts&&opts.acctId);
@@ -14282,8 +14276,8 @@ const total=_notionalB;
 const _payB=_notionalB+_feeB.comm;
 const _finPayB=finPayForTrade(s,_secAcctB,_payB);
 if(!_finPayB.ok)return fail(_finPayB.code==='cash'?('현금 부족 (필요 '+_payB.toLocaleString()+'원 · 수수료 '+_feeB.comm.toLocaleString()+'원 포함)'):(_finPayB.msg||'결제할 수 없습니다'));
-if(_mktB172){try{sim.mktImpactB172.commit(s,st,qty,'buy');}catch(eMiB172c){}} /* [MKT-IMPACT-B172] */
-if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,st,'buy',qty);}catch(eOFB172){} /* [ORDERFLOW-B173-HOOK] */
+if(_mktB172){try{sim.mktImpactB172.commit(s,st,qty,'buy');}catch(eMiB172c){}}                        
+if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,st,'buy',qty);}catch(eOFB172){}                            
 p.lifetime.spent+=_payB;
 const _cashPartB=_finPayB.cashPart;
 const _secNmB=_secAcctB?finName(_secAcctB.instId):'증권사';
@@ -14298,7 +14292,7 @@ h.qty+=qty;p.stocks[id]=h;
 syncShareholders(s,id);
 checkControl(s,id);
 pushFeed(s,st.name+' '+qty+'주 매수 ('+total.toLocaleString()+'원)','money');
-return ok({total:total,qty:qty,name:st.name,price:Math.round(_execPxB172),impactPct:(_mktB172?_mktB172.impactPct:0),execPrice:Math.round(_execPxB172),midAfter:Math.round(stockKrw(s,st)),permImpactPct:(_mktB172?_mktB172.permanentImpactPct:0)}); /* [MKT-IMPACT-B172] */
+return ok({total:total,qty:qty,name:st.name,price:Math.round(_execPxB172),impactPct:(_mktB172?_mktB172.impactPct:0),execPrice:Math.round(_execPxB172),midAfter:Math.round(stockKrw(s,st)),permImpactPct:(_mktB172?_mktB172.permanentImpactPct:0)});                        
 }
 function settleMarginOnSell(s,id,qty,proceedsNet,name){
 const p=s.player;let e=null;try{e=(typeof ensureX4==='function')?ensureX4(s):null;}catch(eSm){e=null;}
@@ -14335,13 +14329,13 @@ const h=p.stocks[id];if(!h||h.qty<=0)return fail('보유 주식 없음');
 const esopLocked=(h.esopLockUntil&&h.esopLockUntil>s.clock)?(h.esopQty||0):0;
 if(h.esopQty&&h.esopLockUntil&&h.esopLockUntil<=s.clock)h.esopQty=0;
 qty=Math.floor(+qty||0);
-if(qty<1)return fail('수량을 입력하세요'); /* [B184-P2] */ if(qty>h.qty)return fail('보유 수량 초과 — 보유 '+h.qty.toLocaleString('ko-KR')+'주 · 요청 '+qty.toLocaleString('ko-KR')+'주 (매도 가능 '+(h.qty-(esopLocked||0)).toLocaleString('ko-KR')+'주)');
+if(qty<1)return fail('수량을 입력하세요');                 if(qty>h.qty)return fail('보유 수량 초과 — 보유 '+h.qty.toLocaleString('ko-KR')+'주 · 요청 '+qty.toLocaleString('ko-KR')+'주 (매도 가능 '+(h.qty-(esopLocked||0)).toLocaleString('ko-KR')+'주)');
 if(esopLocked>0&&qty>(h.qty-esopLocked))return fail('우리사주 의무보유(1년 락) '+esopLocked.toLocaleString('ko-KR')+'주는 매도할 수 없습니다 (매도 가능 '+(h.qty-esopLocked).toLocaleString('ko-KR')+'주)');
-let _mktS172=null;try{if(sim.mktImpactB172)_mktS172=sim.mktImpactB172.quote(s,st,qty,'sell');}catch(eMiS172){} /* [MKT-IMPACT-B172] */
+let _mktS172=null;try{if(sim.mktImpactB172)_mktS172=sim.mktImpactB172.quote(s,st,qty,'sell');}catch(eMiS172){}                        
 const _execPxS172=_mktS172?_mktS172.execKrw:stockKrw(s,st);
 let total=Math.round(_execPxS172*qty);
 if(_mktS172){try{sim.mktImpactB172.commit(s,st,qty,'sell');}catch(eMiS172c){}}
-if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,st,'sell',qty);}catch(eOFS172){} /* [ORDERFLOW-B173-HOOK] */
+if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,st,'sell',qty);}catch(eOFS172){}                            
 const _secAcctS=finSecAcctOf(s,opts&&opts.acctId);
 const _secNmS=_secAcctS?finName(_secAcctS.instId):'증권사';
 const _feeS=b2StockTradeFee(s,st,total,'sell',_secAcctS&&_secAcctS.fee?_secAcctS.fee.stockComm:undefined);
@@ -14349,7 +14343,7 @@ const avgKrw0=Math.round(h.avgKrw||0);
 const avgCostS=Math.round((h.avgKrw||0)*qty);
 ensurePlayerExtras(p);
 const gainS=total-avgCostS;
-if(gainS>0&&s.settings&&s.settings.adultMode&&p.job&&p.job.insiderHint&&p.job.insiderHint.direction==='up'&&p.job.insiderHint.stockId===id&&(s.clock-(p.job.insiderHint.at||0))<=30*DAY_MIN){
+if(gainS>0&&s.settings&&false&&p.job&&p.job.insiderHint&&p.job.insiderHint.direction==='up'&&p.job.insiderHint.stockId===id&&(s.clock-(p.job.insiderHint.at||0))<=30*DAY_MIN){
 if(rnd()<0.25){p.job.insiderHint=Object.assign({},p.job.insiderHint,{tradedAt:s.clock,profit:gainS});pushFeed(s,'🔍 내부자 단기매매 의심 — 과징금·면직 조사 위험','warn');pushPending('corp_insider_audit',{stockId:id,profit:gainS,companyName:(employerOf(s)||{}).name||''});}
 }
 const cgS=gainS>0?capitalGainsTax(s,'stock',gainS):{tax:0,base:0,rateTxt:''};
@@ -14366,13 +14360,13 @@ cgS.tax>0?{k:'세금',t:'주식 양도소득세 — 양도차익 '+fmtWonX(gainS
 if(h.avgKrw)p.lifetime.stockProfit=(p.lifetime.stockProfit||0)+gainS;
 h.qty-=qty;if(h.qty<=0)delete p.stocks[id];
 else if(h.esopQty&&!(h.esopLockUntil&&h.esopLockUntil>s.clock))h.esopQty=Math.max(0,h.esopQty-qty);
-try{recheckControlLine(s,id);}catch(eCtl179a){} /* [B179-C5] 매도 직후 경영권 유지선 재검사 */
+try{recheckControlLine(s,id);}catch(eCtl179a){}                                  
 settleMarginOnSell(s,id,qty,netS,st.name);
 syncShareholders(s,id);
 pushFeed(s,st.name+' '+qty+'주 매도 ('+netS.toLocaleString()+'원'+(cgS.tax>0?' · 양도소득세 '+cgS.tax.toLocaleString()+'원 차감':' · 양도차익 0원 이하 → 양도세 0원')+')','money');
-return ok({total:total,tax:cgS.tax,net:netS,gain:gainS,avgKrw:Math.round(avgKrw0||0),qty:qty,name:st.name,impactPct:(_mktS172?_mktS172.impactPct:0),execPrice:Math.round(_execPxS172),midAfter:Math.round(stockKrw(s,st)),permImpactPct:(_mktS172?_mktS172.permanentImpactPct:0)}); /* [MKT-IMPACT-B172] */
+return ok({total:total,tax:cgS.tax,net:netS,gain:gainS,avgKrw:Math.round(avgKrw0||0),qty:qty,name:st.name,impactPct:(_mktS172?_mktS172.impactPct:0),execPrice:Math.round(_execPxS172),midAfter:Math.round(stockKrw(s,st)),permImpactPct:(_mktS172?_mktS172.permanentImpactPct:0)});                        
 }
-function stockTradeQuoteB184(s,id,qty,side){ /* [B184-P1] 주식 주문 예상 금액 순수 견적(상태·세금 누적 변경 없음) — buyStock/sellStock과 동일 산식 */
+function stockTradeQuoteB184(s,id,qty,side){                                                                              
 const st=stockByIdIn(s,id);const m=s.stocks&&s.stocks[id];if(!st||!m)return null;
 qty=Math.floor(+qty||0);if(!(qty>=1))return null;
 const isBuy=side!=='sell';
@@ -15158,7 +15152,7 @@ const uArea=opts.areaPyeong!=null?+opts.areaPyeong:(t.pyeong||0);
 const big=uArea>25.7;
 if(t.cat==='residential'&&t.taxHome&&t.id!=='officetel_r'){
 const n=opts.housingCount!=null?opts.housingCount:housingCount(s);
-const kTA211=priceIndexOf(s);const _t6_211=600000000*kTA211,_t9_211=900000000*kTA211,_t12_211=1200000000*kTA211; /* [B211-F3] 취득세 6억·9억·생애최초 12억 문턱 물가연동 */
+const kTA211=priceIndexOf(s);const _t6_211=600000000*kTA211,_t9_211=900000000*kTA211,_t12_211=1200000000*kTA211;                                           
 let rate,edu,farm=big?0.002:0,note='';
 if(n===0){rate=price<=_t6_211?0.01:price<=_t9_211?0.01+(price-_t6_211)/(_t9_211-_t6_211)*0.02:0.03;edu=0.0;note='1주택 '+(price<=_t6_211?'1%':price<=_t9_211?'1~3%':'3%');}
 else if(n===1){rate=0.08;edu=0.004;note='2주택 8%';}
@@ -15174,7 +15168,7 @@ return{rate:rate,acq:acq,edu:eduAmt,farm:farmAmt,relief:0,total:acq+eduAmt+farmA
 }
 function brokerFee(s,price,kind){
 price=Math.max(0,Math.round(+price||0));if(!(price>0))return 0;
-const kBF211=priceIndexOf(s); /* [B211-F3] 중개보수 요율 구간(5천만~15억) 물가연동 — π=10/100에서도 실효 요율 불변 */
+const kBF211=priceIndexOf(s);                                                                
 let r;
 if(kind==='lease')r=price<50000000*kBF211?0.005:price<100000000*kBF211?0.004:price<300000000*kBF211?0.003:price<600000000*kBF211?0.004:0.005;
 else r=price<50000000*kBF211?0.006:price<200000000*kBF211?0.005:price<900000000*kBF211?0.004:price<1200000000*kBF211?0.005:price<1500000000*kBF211?0.006:0.007;
@@ -15192,7 +15186,7 @@ const resY=Math.max(+h.resideYears||0,resLive);
 const n=housingCount(s);
 const t=L.HOME_TYPE_MAP[h.typeId]||{};
 const oneHome=(n===1)&&h.owner==='me'&&h.cat==='residential'&&!!t.taxHome;
-const kCG211=priceIndexOf(s);const _t12cg211=1200000000*kCG211; /* [B211-F3] 1세대 1주택 비과세·고가주택 12억 문턱 물가연동 */
+const kCG211=priceIndexOf(s);const _t12cg211=1200000000*kCG211;                                             
 let ratio=1,longDed=0,sur=0,note='',exempt=0;
 if(oneHome&&holdY>=2&&resY>=2&&salePrice<=_t12cg211){
 return{tax:0,exempt:gain0,taxable:0,longDed:0,sur:0,ratio:0,gain:gain0,holdYears:holdY,key:'exempt',note:'1세대 1주택 비과세 — 보유 '+holdY.toFixed(1)+'년 · 거주 '+resY.toFixed(1)+'년 · 양도가 12억 이하'};
@@ -15236,7 +15230,7 @@ gross+=Math.round((h.lease.monthly||0)*months);
 if(h.leaseBizReg)anyReg=true;
 });
 gross=Math.round(gross);
-const kLT211=priceIndexOf(s); /* [B211-F3] 임대소득세 종합과세 2,000만·기본공제 200만 문턱 물가연동 */
+const kLT211=priceIndexOf(s);                                                    
 const row=gross>=20000000*kLT211;
 const expenseRate=anyReg?0.60:0.50;
 const taxable=Math.max(0,gross-Math.round(gross*expenseRate)-Math.round(2000000*kLT211));
@@ -15359,7 +15353,7 @@ fee?{k:'부동산',t:'중개보수 — '+fmtWonX(fee)+' (공인중개사 지급)
 loanAmount?{k:'부동산',t:'주택담보대출 '+fmtWonX(loanAmount)+' (금융기관 → 매도인)',a:0}:null
 ].filter(Boolean));
 if(useJeonse){
-home.lease={role:'landlord',kind:'jeonse',deposit:jDep,monthly:0,startAt:s.clock,endAt:s.clock+2*YEAR_MIN,renewCount:0,renewRight:false,guarantee:null,guaranteeFee:0,arrears:0,arrearsMonths:0,vacatedAt:0,depositReturnDueAt:0,tenantRisk:l0.landlordRisk,monthsRented:0,taxMonths:0,depositHeld:true}; /* [B176] 갭 승계 — 매매대금 상계로 보증금 수령 간주(추가 입금 없음) */
+home.lease={role:'landlord',kind:'jeonse',deposit:jDep,monthly:0,startAt:s.clock,endAt:s.clock+2*YEAR_MIN,renewCount:0,renewRight:false,guarantee:null,guaranteeFee:0,arrears:0,arrearsMonths:0,vacatedAt:0,depositReturnDueAt:0,tenantRisk:l0.landlordRisk,monthsRented:0,taxMonths:0,depositHeld:true};                                                 
 }
 if(opts.primary!==false&&(!p.housing.primaryHomeId||opts.primary)){p.housing.primaryHomeId=home.uid;syncPrimaryHousing(s);}
 housingLogPush(s,{at:s.clock,kind:useJeonse?'gap':'buy',uid:home.uid,name:home.name,price:price});
@@ -15439,10 +15433,10 @@ pushFeed(s,'🔑 임대차 계약 해지 — '+home.name+' · 보증금 '+fmtWon
 return ok({refund:refund});
 }
 const dep=Math.round(l.deposit||0);
-const depOwed=l.depositHeld?dep:0; /* [B176] 실제 수령(depositHeld) 보증금만 반환 — 구세이브 미수령분 차감 금지 */
+const depOwed=l.depositHeld?dep:0;                                                          
 if(!opts.noReturn&&depOwed>0&&p.cash<depOwed)return fail('보증금 반환 자금 부족 — 필요 '+fmtWonX(depOwed));
 if(depOwed>0){cashDelta(p,-(depOwed));p.lifetime.spent+=depOwed;ledgerAdd(s,'주거','전세 보증금 반환 — '+home.name,-depOwed,false,[{k:'주거',t:home.name+' 보증금 반환 (임차인 지급)',a:-depOwed}]);}
-l.depositHeld=false; /* [B176] 반환 완료 — 보유 해제 */
+l.depositHeld=false;                           
 l.vacatedAt=s.clock;l.depositReturnDueAt=s.clock;
 housingLogPush(s,{at:s.clock,kind:'lease_end',uid:home.uid,name:home.name});
 pushFeed(s,'🔑 임대차 계약 종료 — '+home.name+' · 보증금 '+fmtWonX(depOwed)+' 반환','info');
@@ -15479,8 +15473,8 @@ const jeonse=homeJeonsePrice(s,h);if(!(jeonse>0))return fail('전세 시세를 �
 const deposit=kind==='jeonse'?jeonse:kind==='semi'?Math.round(jeonse*0.65/10000)*10000:Math.round(jeonse*0.15/10000)*10000;
 const monthly=kind==='jeonse'?0:homeMonthlyRent(s,h,deposit);
 const risk=Math.round((0.08+0.30*((zHash(h.uid+':risk')%100)/100))*1000)/1000;
-h.lease={role:'landlord',kind:kind,deposit:deposit,monthly:monthly,startAt:s.clock,endAt:s.clock+2*YEAR_MIN,renewCount:0,renewRight:false,guarantee:null,guaranteeFee:0,arrears:0,vacatedAt:0,depositReturnDueAt:0,tenantRisk:risk,depositHeld:true}; /* [B176] 임대인 보증금 보유 플래그 */
-if(deposit>0){cashDelta(p,+(deposit));p.lifetime.earned+=deposit;ledgerAdd(s,'주거','보증금 수령 — '+h.name,deposit,false,[{k:'주거',t:h.name+' 보증금 수령 (임차인 지급)',a:deposit}]);} /* [B176] 계약 개시 보증금 입금 */
+h.lease={role:'landlord',kind:kind,deposit:deposit,monthly:monthly,startAt:s.clock,endAt:s.clock+2*YEAR_MIN,renewCount:0,renewRight:false,guarantee:null,guaranteeFee:0,arrears:0,vacatedAt:0,depositReturnDueAt:0,tenantRisk:risk,depositHeld:true};                            
+if(deposit>0){cashDelta(p,+(deposit));p.lifetime.earned+=deposit;ledgerAdd(s,'주거','보증금 수령 — '+h.name,deposit,false,[{k:'주거',t:h.name+' 보증금 수령 (임차인 지급)',a:deposit}]);}                          
 housingLogPush(s,{at:s.clock,kind:'rent_out',uid:h.uid,name:h.name,rentKind:kind,deposit:deposit,monthly:monthly});
 pushFeed(s,'🔑 임대 계약 — '+h.name+' · '+({jeonse:'전세',semi:'반전세',monthly:'월세'}[kind])+' · 보증 '+fmtWonX(deposit)+(monthly?' · 월 '+fmtWonX(monthly):''),'good');
 return ok({lease:h.lease,home:h});
@@ -15497,7 +15491,7 @@ if(l.renewRight||(l.renewCount||0)>=1)return fail('계약갱신청구권은 1회
 nd=Math.round(oldDep*1.05);
 l.monthly=Math.round((l.monthly||0)*1.05);
 l.renewRight=true;l.renewCount=(l.renewCount||0)+1;l.startAt=s.clock;l.endAt=s.clock+2*YEAR_MIN;l.deposit=nd;
-if(l.role==='landlord'&&l.depositHeld){const _d176=nd-oldDep;if(_d176>0){cashDelta(p,+(_d176));p.lifetime.earned+=_d176;ledgerAdd(s,'주거','보증금 증액 수령 — '+h.name,_d176,false,[{k:'주거',t:h.name+' 갱신 보증금 증액 (임차인 지급)',a:_d176}]);}else if(_d176<0){cashDelta(p,-((-_d176)));p.lifetime.spent+=(-_d176);ledgerAdd(s,'주거','보증금 감액 반환 — '+h.name,_d176,false,[{k:'주거',t:h.name+' 갱신 보증금 감액 반환 (임차인 지급)',a:_d176}]);}} /* [B176] 임대인 갱신 보증금 증감 정산(renewRight) */
+if(l.role==='landlord'&&l.depositHeld){const _d176=nd-oldDep;if(_d176>0){cashDelta(p,+(_d176));p.lifetime.earned+=_d176;ledgerAdd(s,'주거','보증금 증액 수령 — '+h.name,_d176,false,[{k:'주거',t:h.name+' 갱신 보증금 증액 (임차인 지급)',a:_d176}]);}else if(_d176<0){cashDelta(p,-((-_d176)));p.lifetime.spent+=(-_d176);ledgerAdd(s,'주거','보증금 감액 반환 — '+h.name,_d176,false,[{k:'주거',t:h.name+' 갱신 보증금 감액 반환 (임차인 지급)',a:_d176}]);}}                                          
 if(l.role==='tenant'){
 const extra=Math.max(0,nd-oldDep);
 if(extra>0){if(p.cash<extra)return fail('보증금 증액분 부족 ('+fmtWonX(extra)+')');cashDelta(p,-(extra));p.lifetime.spent+=extra;ledgerAdd(s,'주거','보증금 증액 — '+h.name,-extra,false,[{k:'주거',t:h.name+' 갱신 보증금 증액 (집주인)',a:-extra}]);}
@@ -15510,7 +15504,7 @@ const jeonse=homeJeonsePrice(s,h);
 nd=Math.min(l.kind==='jeonse'?jeonse:Math.round(jeonse*0.65/10000)*10000,Math.round(oldDep*1.30));
 l.deposit=nd;if(l.kind!=='jeonse')l.monthly=homeMonthlyRent(s,h,nd);
 l.renewCount=(l.renewCount||0)+1;l.startAt=s.clock;l.endAt=s.clock+2*YEAR_MIN;
-if(l.role==='landlord'&&l.depositHeld){const _d176m=nd-oldDep;if(_d176m>0){cashDelta(p,+(_d176m));p.lifetime.earned+=_d176m;ledgerAdd(s,'주거','보증금 증액 수령 — '+h.name,_d176m,false,[{k:'주거',t:h.name+' 시장가 갱신 보증금 증액 (임차인 지급)',a:_d176m}]);}else if(_d176m<0){cashDelta(p,-((-_d176m)));p.lifetime.spent+=(-_d176m);ledgerAdd(s,'주거','보증금 감액 반환 — '+h.name,_d176m,false,[{k:'주거',t:h.name+' 시장가 갱신 보증금 감액 반환 (임차인 지급)',a:_d176m}]);}} /* [B176] 임대인 갱신 보증금 증감 정산(market) */
+if(l.role==='landlord'&&l.depositHeld){const _d176m=nd-oldDep;if(_d176m>0){cashDelta(p,+(_d176m));p.lifetime.earned+=_d176m;ledgerAdd(s,'주거','보증금 증액 수령 — '+h.name,_d176m,false,[{k:'주거',t:h.name+' 시장가 갱신 보증금 증액 (임차인 지급)',a:_d176m}]);}else if(_d176m<0){cashDelta(p,-((-_d176m)));p.lifetime.spent+=(-_d176m);ledgerAdd(s,'주거','보증금 감액 반환 — '+h.name,_d176m,false,[{k:'주거',t:h.name+' 시장가 갱신 보증금 감액 반환 (임차인 지급)',a:_d176m}]);}}                                      
 if(l.role==='tenant'){
 const diff=nd-oldDep;
 if(diff>0){if(p.cash<diff)return fail('보증금 증액분 부족 ('+fmtWonX(diff)+')');cashDelta(p,-(diff));p.lifetime.spent+=diff;ledgerAdd(s,'주거','보증금 증액 — '+h.name,-diff,false,[{k:'주거',t:h.name+' 시장가 갱신 보증금 증액 (집주인)',a:-diff}]);}
@@ -15556,9 +15550,9 @@ const discount=opts.urgent?0.12:(heat<0.95?0.03:0);
 let salePrice=Math.round(V*(1-discount)/100000)*100000;if(!(salePrice>0))salePrice=V;
 let depositReturn=0;
 if(h.lease&&h.lease.role==='landlord'&&!h.lease.vacatedAt){
-if(h.lease.kind==='jeonse'&&!opts.takeLease&&h.lease.depositHeld)depositReturn=Math.round(h.lease.deposit||0); /* [B176] 실제 수령 보증금만 반환 차감 */
-if(h.lease.kind==='jeonse'&&opts.takeLease){salePrice=Math.round(salePrice*0.98/100000)*100000;if(h.lease.depositHeld)depositReturn=Math.round(h.lease.deposit||0);} /* [B176] 전세승계 매도 — 실수령 보증금은 매수인 인수 대가로 매도대금에서 차감 */
-if(h.lease.kind!=='jeonse'&&h.lease.depositHeld)depositReturn=Math.round(h.lease.deposit||0); /* [B176] 월세·반전세 임대 중 매도 — 실수령 보증금 세입자 반환 차감 */
+if(h.lease.kind==='jeonse'&&!opts.takeLease&&h.lease.depositHeld)depositReturn=Math.round(h.lease.deposit||0);                              
+if(h.lease.kind==='jeonse'&&opts.takeLease){salePrice=Math.round(salePrice*0.98/100000)*100000;if(h.lease.depositHeld)depositReturn=Math.round(h.lease.deposit||0);}                                                     
+if(h.lease.kind!=='jeonse'&&h.lease.depositHeld)depositReturn=Math.round(h.lease.deposit||0);                                                
 }
 const gain0=Math.max(0,Math.round(salePrice-(h.costBasis||h.purchasePrice||0)));
 const nanumClaw=(h.publicType==='nanum')?Math.round(gain0*0.70):0;
@@ -15612,10 +15606,10 @@ base=l0.price;ratio=Math.min(pol.ltvCap,(prod.ltv&&prod.ltv.cap)||(prod.limit&&p
 months=prod.term.defaultMonths||360;
 }
 let maxLoan=Math.floor(base*ratio/100000)*100000;
-maxLoan=Math.min(maxLoan,prod.limit.max?priceOf(s,prod.limit.max):maxLoan); /* [B193-R4y] 담보대출 상품 한도 물가연동 */
+maxLoan=Math.min(maxLoan,prod.limit.max?priceOf(s,prod.limit.max):maxLoan);                                 
 if(prod.id==='pol_jeonse_bumtimok'){
-try{const tierB=regionTierId(W.REGIONS[l0.regionId]||{});maxLoan=Math.min(maxLoan,priceOf(s,['gangnam3','mayongseong','seoul','metro'].indexOf(tierB)>=0?120000000:80000000));}catch(eBlQ){} /* [B193-R4x] 버팀목 지역한도 물가연동 */
-try{if(loanAnnualIncome(s)>priceOf(s,50000000))maxLoan=0;}catch(eIncQ){} /* [B193-R4x] 버팀목 소득기준 물가연동 */
+try{const tierB=regionTierId(W.REGIONS[l0.regionId]||{});maxLoan=Math.min(maxLoan,priceOf(s,['gangnam3','mayongseong','seoul','metro'].indexOf(tierB)>=0?120000000:80000000));}catch(eBlQ){}                               
+try{if(loanAnnualIncome(s)>priceOf(s,50000000))maxLoan=0;}catch(eIncQ){}                               
 }
 maxLoan=Math.max(0,maxLoan);
 let rate=0;try{rate=loanRateOf(s,prod,{regionId:l0.regionId});}catch(eRq){rate=(prod.rate&&(prod.rate.base||prod.rate.fixed))||0.05;}
@@ -15746,7 +15740,7 @@ if(opts.auto&&c.lastPayMonth===mk)return ok({skipped:true,msg:'이번 달 자동
 amount=Math.floor(+amount||0);
 if(!(amount>0))return fail('납입 금액이 올바르지 않습니다');
 if(p.cash<amount)return fail('현금 부족 — 납입 '+fmtWonX(amount));
-const rec=Math.min(priceOf(s,H2_CHEONG_CAP),amount); /* [B176] 청약 인정 한도 물가지수 반영 */
+const rec=Math.min(priceOf(s,H2_CHEONG_CAP),amount);                              
 cashDelta(p,-(amount));p.lifetime.spent+=amount;
 c.balance=Math.round((c.balance||0)+amount);
 c.payCount=Math.min(600,(c.payCount||0)+1);
@@ -15759,7 +15753,7 @@ function cheongMonthlySet(s,on,amount){
 const p=s&&s.player;if(!p)return fail('플레이어 없음');ensureHousing(s);
 const c=p.cheong;if(!(c.since>0))return fail('청약통장을 먼저 개설하세요');
 if(on===false||on===0||on==='0'){c.monthly=0;return ok({monthly:0,msg:'청약 월 자동납입 OFF'});}
-const _ccap176=priceOf(s,H2_CHEONG_CAP);c.monthly=amount!=null?clamp(Math.round(+amount||0),0,_ccap176):(c.monthly>0?c.monthly:_ccap176); /* [B176] 청약 월납입 한도 물가지수 반영 */
+const _ccap176=priceOf(s,H2_CHEONG_CAP);c.monthly=amount!=null?clamp(Math.round(+amount||0),0,_ccap176):(c.monthly>0?c.monthly:_ccap176);                               
 return ok({monthly:c.monthly,msg:'청약 월 자동납입 ON — 매월 '+fmtWonX(c.monthly)});
 }
 function cheongAutoSet(s,on,amount){return cheongMonthlySet(s,on,amount);}
@@ -15818,7 +15812,7 @@ const typeId=sp.typeId||'apartment';
 const t=L.HOME_TYPE_MAP[typeId]||L.HOME_TYPE_MAP.apartment;
 const area=sp.area||Math.max(1,Math.round((t.pyeong||30)*(0.85+H(kind+idx+':area')*0.3)));
 const base={typeId:typeId,cat:t.cat||'residential',regionId:reg.id,areaPyeong:area,builtYear:Math.round(houseNowYear(s)),loc:1,floorBand:'mid'};
-const market=homeMarketPrice(s,base)||priceOf(s,(reg.priceEok||10)*1e8); /* [B178] 청약 분양가 fallback 물가지수 1회 반영 */
+const market=homeMarketPrice(s,base)||priceOf(s,(reg.priceEok||10)*1e8);                                        
 const discount=sp.discount;
 const salePrice=Math.max(10000000,Math.round(market*discount/100000)*100000);
 const units=sp.units;
@@ -15957,7 +15951,7 @@ opts=opts||{};const p=s&&s.player;if(!p)return fail('플레이어 없음');ensur
 const offer=_h2OfferFind(s,offerId);if(!offer)return fail('분양 오퍼를 찾을 수 없습니다');
 if(['private','public_general','public_nanum','public_choice','pre_sub'].indexOf(offer.kind)<0)return fail('이 오퍼는 일반 청약 대상이 아닙니다');
 const win=_h2OfferWindow(offer,s);if(!win.ok)return fail(win.msg);
-if(ageOf(s)<19)return fail('만 19세 이상만 청약할 수 있습니다');
+if(ageOf(s)<19)return fail('성인만 청약할 수 있습니다');
 const c=p.cheong;if(!(c.since>0))return fail('주택청약종합저축(청약통장)이 필요합니다');
 c.rank=cheongRank(s);if(c.rank!==1)return fail('청약 1순위가 아닙니다 — 가입 1년·12회 이상 납입 필요 (현재 '+c.rank+'순위)');
 if(hasOwnedHome(s))return fail('무주택자만 청약할 수 있습니다 (주택 보유 중)');
@@ -16505,7 +16499,7 @@ const risk=Math.round((0.08+0.30*((zHash(h.uid+':h2risk')%100)/100))*1000)/1000;
 h.lease={role:'landlord',kind:v.kind,deposit:Math.round(v.deposit||0),monthly:Math.round(v.monthly||0),startAt:s.clock,endAt:s.clock+2*YEAR_MIN,
 renewCount:0,renewRight:false,guarantee:null,guaranteeFee:0,arrears:0,arrearsMonths:0,vacatedAt:0,depositReturnDueAt:0,tenantRisk:risk,
 monthsRented:0,taxMonths:0,tenantMatchedAt:s.clock,askMode:v.askMode||'normal'};
-const lease=h.lease;h.vacancy=null;lease.depositHeld=true;if(lease.deposit>0){cashDelta(p,+(lease.deposit));p.lifetime.earned+=lease.deposit;ledgerAdd(s,'주거','보증금 수령 — '+h.name,lease.deposit,false,[{k:'주거',t:h.name+' 보증금 수령 (임차인 지급)',a:lease.deposit}]);} /* [B176] 세입자 매칭 시 임대인 보증금 입금 */
+const lease=h.lease;h.vacancy=null;lease.depositHeld=true;if(lease.deposit>0){cashDelta(p,+(lease.deposit));p.lifetime.earned+=lease.deposit;ledgerAdd(s,'주거','보증금 수령 — '+h.name,lease.deposit,false,[{k:'주거',t:h.name+' 보증금 수령 (임차인 지급)',a:lease.deposit}]);}                                 
 housingLogPush(s,{at:s.clock,kind:'rent_out',uid:h.uid,name:h.name,rentKind:lease.kind,deposit:lease.deposit,monthly:lease.monthly,viaMatch:true});
 pushFeed(s,'🔑 세입자 매칭 성공 — '+h.name+' · '+({jeonse:'전세',semi:'반전세',monthly:'월세'}[lease.kind])+' · 보증 '+fmtWonX(lease.deposit)+(lease.monthly?' · 월 '+fmtWonX(lease.monthly):'')+' · 사고위험 '+Math.round(risk*100)+'%','good');
 return ok({matched:true,lease:lease,chance:pFind,tenantRisk:risk,msg:'세입자 매칭 성공 — '+h.name+' · 보증 '+fmtWonX(lease.deposit)+(lease.monthly?' · 월 '+fmtWonX(lease.monthly):'')});
@@ -16517,7 +16511,7 @@ const l=h.lease;if(!l||l.role!=='landlord'||l.vacatedAt)return fail('명도할 �
 const fee=opts.free?0:priceOf(s,5000000);
 if(fee>0&&p.cash<fee)return fail('명도·법적 절차 비용 부족 — 필요 '+fmtWonX(fee));
 if(fee>0){cashDelta(p,-(fee));p.lifetime.spent+=fee;ledgerAdd(s,'주거','명도·법적 절차 비용 — '+h.name,-fee,false,[{k:'주거',t:h.name+' 명도 소송·집행 비용 (법원·집행관)',a:-fee}]);}
-const kind=l.kind;l.vacatedAt=s.clock;l.arrearsMonths=0;if(l.depositHeld){const _dep176=Math.round(l.deposit||0);const _arr176=Math.max(0,Math.round(l.arrears||0));const _back176=Math.max(0,_dep176-_arr176);if(_back176>0){cashDelta(p,-(_back176));p.lifetime.spent+=_back176;ledgerAdd(s,'주거','보증금 반환(명도·연체 상계) — '+h.name,-_back176,false,[{k:'주거',t:h.name+' 보증금 반환 — 명도·연체 상계 후 (임차인 지급)',a:-_back176}]);}l.depositHeld=false;} /* [B176] 명도 시 보유 보증금 반환 — 미반환 이득 차단 */h.lease=null;
+const kind=l.kind;l.vacatedAt=s.clock;l.arrearsMonths=0;if(l.depositHeld){const _dep176=Math.round(l.deposit||0);const _arr176=Math.max(0,Math.round(l.arrears||0));const _back176=Math.max(0,_dep176-_arr176);if(_back176>0){cashDelta(p,-(_back176));p.lifetime.spent+=_back176;ledgerAdd(s,'주거','보증금 반환(명도·연체 상계) — '+h.name,-_back176,false,[{k:'주거',t:h.name+' 보증금 반환 — 명도·연체 상계 후 (임차인 지급)',a:-_back176}]);}l.depositHeld=false;}                                        h.lease=null;
 const days=90+(zHash(h.uid+':evict:'+Math.floor(s.clock/DAY_MIN))%91);
 const rv=homeVacancyStart(s,homeUid,kind,{mode:'normal'});
 if(rv&&rv.ok){h.vacancy.vacantUntil=s.clock+days*DAY_MIN;h.vacancy.eviction=true;h.vacancy.lastTryYm='';}
@@ -16627,7 +16621,7 @@ const e=ensureExt(s);if(!Array.isArray(e.courtAuctions))e.courtAuctions=[];
 const auc={uid:'ca'+(e.nextAuction=(e.nextAuction||0)+1),name:home.name+' 전세사고 경매',regionId:home.regionId,appraised:V,round:0,
 minPrice:Math.round(V*0.7/100000)*100000,deposit:Math.round(V*0.08/100000)*100000,traps:['tenant'],tenantDeposit:dep,end:s.clock+30*DAY_MIN,status:'open',highBid:null,bidder:null,startedAt:s.clock,fromTenantHomeUid:home.uid};
 e.courtAuctions.push(auc);
-const floor=Math.min(dep,Math.round(55000000*priceIndexOf(s))); /* [B211-F3] 전세보증금 최우선변제 5,500만 문턱 물가연동 */
+const floor=Math.min(dep,Math.round(55000000*priceIndexOf(s)));                                           
 const ratio=(V>=dep*1.5)?1:0.55;
 const recovered=clamp(Math.round(dep*ratio),floor,dep);
 const loss=Math.max(0,dep-recovered);
@@ -16717,7 +16711,7 @@ return ok({home:h,registered:true,taxSavedEst:h._leaseBizSaved,msg:'임대사업
 function housingLeaseTaxActual(s,rows,anyReg){
 const gross=rows.reduce(function(a,r){return a+Math.round((r.monthly||0)*r.months);},0);
 const expenseRate=anyReg?0.60:0.50;
-const taxable=Math.max(0,gross-Math.round(gross*expenseRate)-Math.round(2000000*priceIndexOf(s))); /* [B211-F3] 기본공제 200만 물가연동 */
+const taxable=Math.max(0,gross-Math.round(gross*expenseRate)-Math.round(2000000*priceIndexOf(s)));                               
 let separated=Math.round(taxable*0.14);
 if(anyReg)separated=Math.round(separated*0.70);
 return{gross:gross,taxable:taxable,separated:separated,expenseRate:expenseRate};
@@ -16838,7 +16832,7 @@ if(l.monthsRented==null)l.monthsRented=0;l.monthsRented=Math.min(12,l.monthsRent
 }
 const H3_PREMISE_LAYER_MULT={'1F':1.0,'2F':0.55,'B1':0.7,'CW':1.0,'OF':1.0};
 const H3_PREMISE_GRADE_MULT={A:1.15,B:1.0,C:0.88};
-const H3_PREMISE_BONUS_POL={cafe:['상업','관광','대학'],restaurant:['상업','주거','관광'],mart:['주거','서민','대학'],karaoke:['상업','대학','관광'],club:['관광','상업','대학'],academy:['학원','주거','대학'],dojang:['주거','학원','서민'],gym:['주거','상업','대학'],clinic:['부촌','주거','상업'],lawfirm:['법조','금융'],realestate:['주거','상업','부촌'],shoppingmall:['상업','부촌','대학'],logistics:['산업'],it:['산업','상업','대학'],franchise:['상업','부촌'],casino:['관광'],sportsclub:['주거','서민']};
+const H3_PREMISE_BONUS_POL={cafe:['상업','관광','대학'],restaurant:['상업','주거','관광'],mart:['주거','서민','대학'],karaoke:['상업','대학','관광'],club:['관광','상업','대학'],academy:['학원','주거','대학'],dojang:['주거','학원','서민'],gym:['주거','상업','대학'],clinic:['부촌','주거','상업'],lawfirm:['법조','금융'],realestate:['주거','상업','부촌'],shoppingmall:['상업','부촌','대학'],logistics:['산업'],it:['산업','상업','대학'],franchise:['상업','부촌'],_rw_q_0:['관광'],sportsclub:['주거','서민']};
 function ensurePremises(s){
 const p=s&&s.player;if(!p)return[];
 if(!Array.isArray(p.premises))p.premises=[];
@@ -16854,9 +16848,9 @@ return'store';
 }
 function premiseKindLabel(pk){return pk==='none'?'무점포':pk==='large'?'대형 시설':pk==='under'?'지하상가':'점포';}
 const BIZ_OFFICE_CATS_124=['금융','보험','법률','전문직','IT','미디어·엔터','맨파워','분양·통신','건설·설계'];
-/* [B136-124LOCK] 124 사업장 검사 명시적 특례 2종(그 외 사업장 없는 사업체 생성 금지 · openBusiness 는 무조건 검사):
-     · INTERNAL_VENTURE 사내벤처 — co.internalVenture · 재직 36개월+ · 자기자본 1,000만 · 1회 → 모기업 사업장 제공
-     · GO_PRIVATE 자진 상장폐지 전환 — controlledBy me · 지분 90%+ · 미상장 → 기존 상장사 재무 승계(신규 창업 아님) */
+                                                                                     
+                                                                                            
+                                                                                          
 function bizPremiseBucket(bt){
 if(!bt)return'store';
 const pk=premiseKindOf(bt);
@@ -17102,8 +17096,8 @@ if(lv<=curLv)return fail('이미 '+curLv+'단 인테리어 완료 — 다음 단
 const bt=L.BIZ_MAP[typeId]||L.BIZ_MAP[pr.planType]||L.BIZ_MAP.cafe;
 const mult=[0,0.15,0.35,0.7][lv];
 const _ti132=tier==null?(pr.planTier==null?1:pr.planTier):clamp(Math.round(+tier),0,2);
-/* [B167] 인테리어 공사비 — bizCost()가 이미 priceIndexOf를 반영하므로 priceOf()를 다시 곱하지 않는다(물가 2중 곱 제거).
-   + 시중은행(bank_biz)은 설립 자본금(기준가 1조)의 15%가 시설 공사비로 폭주하지 않게 2026년 기준 시설 상한(1단 100억·2단 250억·3단 500억 · 물가연동)을 적용. */
+                                                                                         
+                                                                                                                
 const _b167Mult=bizTierDef(bt,_ti132).costMult*mult;
 let cost=Math.round(bizCost(s,bt)*_b167Mult);
 if(bt.id==='bank_biz'){const _b167Cap=priceOf(s,[0,10000000000,25000000000,50000000000][lv]);if(cost>_b167Cap)cost=_b167Cap;}
@@ -17130,7 +17124,7 @@ if(s.clock>=pr.permit.dueAt){pr.permit.status='ok';pushFeed(s,'📜 영업'+pr.p
 return fail('영업'+pr.permit.kind+' 심사 중입니다 (D-'+Math.max(0,Math.ceil((pr.permit.dueAt-s.clock)/DAY_MIN))+')');
 }
 const bt=L.BIZ_MAP[typeId]||L.BIZ_MAP[pr.planType]||L.BIZ_MAP.cafe;
-const kind=(bt.cat==='의료'||bt.cat==='유흥')?'허가':'신고';
+const kind=(bt.cat==='의료')?'허가':'신고';
 const days=kind==='허가'?14:3;
 pr.planType=bt.id;
 pr.permit={status:'applied',kind:kind,dueAt:s.clock+days*DAY_MIN,appliedAt:s.clock};
@@ -17597,7 +17591,7 @@ if(st.typeId)return fail('이미 건물이 있습니다');
 if(st.build&&st.build.status==='progress')return fail('시공 중입니다 (D-'+Math.max(0,Math.ceil((st.build.doneAt-s.clock)/DAY_MIN))+')');
 if(st.demolishState&&st.demolishState.status==='demolish')return fail('철거 공사 중입니다');
 const def=L.ZONE_BUILDING_MAP[typeId];if(!def)return fail('없는 건물');
-if(def.adultOnly&&!(s.settings&&s.settings.adultMode))return fail('성인 모드 전용 건물입니다');
+if(def.__adltOff&&!(s.settings&&false))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(def.zone!==pl.zone)return fail(def.name+'은(는) '+pl.zoneName+'에는 건설할 수 없습니다 — 【용도변경 신청】을 먼저 하세요 (60일·지자체 인허가)');
 if(def.minArea&&pl.areaPyeong<def.minArea)return fail(def.name+'은 최소 '+def.minArea+'평 이상 필지에서만 건설 가능 (인접 필지와 【합필】 필요 · 현재 '+pl.areaPyeong+'평)');
 const cost=priceOf(s,def.cost);const designFee=Math.round(cost*0.05);
@@ -17942,7 +17936,7 @@ if(st.typeId)return fail('이미 건물이 있습니다');
 if(st.build&&st.build.status==='progress')return fail('시공 중입니다 (D-'+Math.max(0,Math.ceil((st.build.doneAt-s.clock)/DAY_MIN))+')');
 if(st.demolishState&&st.demolishState.status==='demolish')return fail('철거 공사 중입니다');
 const def=L.ZONE_BUILDING_MAP[typeId];if(!def)return fail('없는 건물');
-if(def.adultOnly&&!(s.settings&&s.settings.adultMode))return fail('성인 모드 전용 건물입니다');
+if(def.__adltOff&&!(s.settings&&false))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(def.zone!==pl.zone)return fail(def.name+'은(는) '+pl.zoneName+'에는 건설할 수 없습니다 — 【용도변경 신청】을 먼저 하세요 (60일·지자체 인허가)');
 if(def.minArea&&pl.areaPyeong<def.minArea)return fail(def.name+'은 최소 '+def.minArea+'평 이상 필지에서만 건설 가능 (인접 필지와 【합필】 필요 · 현재 '+pl.areaPyeong+'평)');
 const cost=priceOf(s,def.cost);
@@ -19362,7 +19356,7 @@ const s=S(),p=s&&s.player;if(!p)return[];
 const def=L.ZONE_BUILDING_MAP[typeId];if(!def)return[];
 const rid=regionId||p.regionId;
 const plan=zoningPlanFor(s,rid,true);if(!plan)return[];
-const list=plan.plots.filter(function(pl){return pl.owner==='none'&&pl.zone===def.zone&&(!def.adultOnly||(s.settings&&s.settings.adultMode));});
+const list=plan.plots.filter(function(pl){return pl.owner==='none'&&pl.zone===def.zone&&(!def.__adltOff||(s.settings&&false));});
 const needArea=def.minArea||40;
 const scored=list.map(function(pl){
 const ppN=pl.pricePerPyeong>0?(1/pl.pricePerPyeong):0;
@@ -20156,22 +20150,22 @@ if(actId==='repay')return repayLoan(arg==null?0:arg);
 if(actId==='stock'){pushFeed(s,'🏦 증권 — 주식 거래 화면에서 매수·매도하세요','info');return ok();}
 }
 if(placeId==='night'){
-if(!(s.settings&&s.settings.adultMode))return fail('유흥가는 성인 모드에서만 이용할 수 있습니다');
+if(!(s.settings&&false))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(actId==='drink'){
 const cost=priceOf(s,50000);if(p.cash<cost)return fail('현금 부족 (5만원)');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;
-if(p.currentAct)finishCurrentAct();p.currentAct={type:'idle',until:s.clock+60,label:'유흥가 한 잔'};advanceMinutes(60);
+if(p.currentAct)finishCurrentAct();p.currentAct={type:'idle',until:s.clock+60};advanceMinutes(60);
 p.needs.stress=clamp(p.needs.stress-10,0,100);p.needs.social=clamp(p.needs.social+5,0,100);addStat(p,'health',-0.1);
-pushFeed(s,'🍸 유흥가에서 한 잔 — 스트레스 -10 · 사교 +5 (5만원)','good');return ok();
+return ok();
 }
 if(actId==='vip'){
 const cost=priceOf(s,300000);if(p.cash<cost)return fail('현금 부족 (30만원)');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;
 if(p.currentAct)finishCurrentAct();p.currentAct={type:'idle',until:s.clock+120,label:'VIP 라운지'};advanceMinutes(120);
 p.needs.stress=clamp(p.needs.stress-18,0,100);p.needs.social=clamp(p.needs.social+10,0,100);addStat(p,'charm',0.2);
-pushFeed(s,'🍸 유흥가 VIP 라운지 — 스트레스 -18 · 사교 +10 (30만원)','good');return ok();
+return ok();
 }
-if(actId==='casino'){pushFeed(s,'🎰 카지노 — 사업/금융 화면에서 입장하세요','info');return ok();}
+if(false){return ok();}
 }
 if(placeId==='industrial'){
 if(actId==='labor')return workParttime('logistics',4);
@@ -20293,7 +20287,7 @@ pp.moving=false;pp.joystick=false;pp.path=[];pp.pathIdx=0;pp.targetLat=pp.lat;pp
 pp.insidePlace=placeId;pp.insideRegion=rid0;
 if(s.town){s.town.moving=false;s.town.place=null;}
 if(placeId==='home')ensureHouseInterior(p);
-let nm=({home:'우리 집',edu:(p.job?'회사·빌딩':'학교·직장'),bank:'은행·증권',hospital:'병원',shop:'편의점 「24올데이」',gov:'관공서',industrial:'공단·물류',night:'유흥가',cafe:'카페',realestate:'부동산',gym:'헬스장',clothes_shop:'동네 옷가게 「코디네」',outlet:'아울렛 「세일즈온」',dept_store:'백화점 「루미에르백화점」',furniture_shop:'가구점 「목수네 가구」',living_hall:'리빙관 「모던하우스온」',lifestyle_store:'생활용품점 「모두의가게」',mart:'대형마트 「한바구니마트」',car_domestic:'국산 신차 전시장 「바퀴온」',car_import:'수입·프리미엄 모터스 「모터스퀘어」',car_used:'중고차 매매단지 「든든중고차」',car_moto:'바이크·자전거 샵 「라이더온」'})[placeId]||'건물';
+let nm=({home:'우리 집',edu:(p.job?'회사·빌딩':'학교·직장'),bank:'은행·증권',hospital:'병원',shop:'편의점 「24올데이」',gov:'관공서',industrial:'공단·물류',cafe:'카페',realestate:'부동산',gym:'헬스장',clothes_shop:'동네 옷가게 「코디네」',outlet:'아울렛 「세일즈온」',dept_store:'백화점 「루미에르백화점」',furniture_shop:'가구점 「목수네 가구」',living_hall:'리빙관 「모던하우스온」',lifestyle_store:'생활용품점 「모두의가게」',mart:'대형마트 「한바구니마트」',car_domestic:'국산 신차 전시장 「바퀴온」',car_import:'수입·프리미엄 모터스 「모터스퀘어」',car_used:'중고차 매매단지 「든든중고차」',car_moto:'바이크·자전거 샵 「라이더온」'})[placeId]||'건물';
 if(placeId==='home')nm=homeSignB109(p);
 if(placeId==='gov'){const coE=civicOfficeFor(rid0);if(coE)nm=coE.full||coE.short||nm;}
 pushFeed(s,'🚪 '+nm+' 안으로 들어갔습니다','info');
@@ -20358,7 +20352,7 @@ if(st0&&m&&m.prev>0){const pct=(m.price-m.prev)/m.prev*100;line='오늘 '+st0.na
 else line='주식은 분산투자가 답이라더군요.';
 }else if(kind==='estate'){
 let pp0=0;
-try{const plan=zoningPlanFor(s,rid,true);if(plan&&plan.blocks&&plan.blocks.length)pp0=Math.round(plan.blocks[0].pricePerPyeong/currencyScaleNow()/1e4);}catch(e0){pp0=0;} /* [B169] */
+try{const plan=zoningPlanFor(s,rid,true);if(plan&&plan.blocks&&plan.blocks.length)pp0=Math.round(plan.blocks[0].pricePerPyeong/currencyScaleNow()/1e4);}catch(e0){pp0=0;}             
 line=pp0?('이 동네 땅 평당 '+pp0.toLocaleString('ko-KR')+'만원대래요. 집 고를 때 참고하세요.'):'집은 역세권·대로변이 최고라더군요.';
 }else if(kind==='store'){
 line='매장 진열대에서 바로 구매할 수 있어요 — 우리 가게로 오세요.';
@@ -20515,7 +20509,7 @@ return Math.max(0,Math.round(pop*10000*0.78));
 }
 function recruitTroops(n){
 const s=S(),p=s.player;n=Math.floor(+n||0);
-if(ageOf(s)<19)return fail('미성년자는 사설 병력(용병·조직원)을 모집·운용할 수 없습니다 (만 19세 이상)');
+if(ageOf(s)<19)return fail('미성년자는 사설 병력(용병·조직원)을 모집·운용할 수 없습니다 (성인)');
 if(n<1||n>1000)return fail('1~1000명 사이');
 const owned=ownedRegions(s);
 const popSum=owned.length?owned.reduce(function(a,r){const rs=s.regions[r.id];return a+(rs&&rs.pop!=null?rs.pop:r.pop);},0):(W.REGIONS[p.regionId].pop||1);
@@ -20960,7 +20954,7 @@ const dest=W.REGIONS[destRegionId];
 if(!from)return{ok:false,msg:'현재 위치 정보를 찾을 수 없습니다',options:[]};
 if(!dest||dest.aliasOnly)return{ok:false,msg:'목적지 구역을 찾을 수 없습니다',options:[]};
 if(dest.id===from.id)return{ok:false,msg:'이미 현재 구역입니다',options:[]};
-/* [B210-F3-INTEG] 지명수배·여권 무효 국제선 차단 — travelOptionsFor 단계에서 막아 B82 이동 래퍼(travelWithModeB82) 경유 포함 실앱 전체에 적용 */
+                                                                                                               
 if(dest.countryId&&from.countryId&&dest.countryId!==from.countryId){let _wn210o=null;try{_wn210o=ensureExt(s).wanted;}catch(eWn210o){_wn210o=null;}if(_wn210o||(p.flags&&p.flags.passportRevoked))return{ok:false,msg:'🚨 지명수배·여권 무효 상태 — 공항·출입국 사용 불가 (인터폴 조회 적중). 국제선 출국이 차단됩니다 — 해외 도피는 [수배·법전 > 밀항]만 가능합니다',options:[]};}
 if(from.lat==null||from.lng==null||dest.lat==null||dest.lng==null)return{ok:false,msg:'좌표 정보가 없습니다',options:[]};
 const dgMsg=dlcGuardRegion(s,dest.id);
@@ -20988,7 +20982,7 @@ const carV=travelPickVehicle(p,'car');
 const motoV=travelPickVehicle(p,'moto');
 let carSpec=carV?travelVehSpec(carV,false):null;
 let motoSpec=motoV?travelVehSpec(motoV,true):null;
-if(L.CAROPT_B150){try{if(carSpec)carSpec=L.CAROPT_B150.applyTravelSpec(s,carV,carSpec,false);if(motoSpec)motoSpec=L.CAROPT_B150.applyTravelSpec(s,motoV,motoSpec,true);}catch(eTs150){}} /* [CAR-OPT-B150] */
+if(L.CAROPT_B150){try{if(carSpec)carSpec=L.CAROPT_B150.applyTravelSpec(s,carV,carSpec,false);if(motoSpec)motoSpec=L.CAROPT_B150.applyTravelSpec(s,motoV,motoSpec,true);}catch(eTs150){}}                     
 const carLic=carV?travelLicenseOk(p,carV.licenseReq):false;
 const motoLic=motoV?travelLicenseOk(p,motoV.licenseReq):false;
 const roadKm=distKm*1.2,railKm=distKm*1.18,airKm=distKm*1.08,seaKm=distKm*1.15;
@@ -21254,8 +21248,8 @@ add(fin({id:'ship_intl',name:'국제여객선·크루즈',icon:'🛳️',group:'
 add(fin({id:'walk',name:'도보',icon:'🚶',group:'short',minutes:0,cost:0,fatigue:0,stress:0,comfort:1,reason:'해외는 항공/선박만 가능'}));
 add(fin({id:'my_car',name:'내 자동차 (자가운전)',icon:'🚗',group:'short',minutes:0,cost:0,fatigue:0,stress:0,comfort:2,reason:'해외는 항공/선박만 가능 — 현지 렌터카 이용'}));
 }
-if(L.CAROPT_B150){try{const _ce150=L.CAROPT_B150.effectsFor(s,carV||{});for(let _i150=0;_i150<opts.length;_i150++){const _o150=opts[_i150];if(_o150.id==='my_car'&&_o150.available){_o150.stress=Math.round(_o150.stress*_ce150.stressMul*10)/10;if(_ce150.comfortAdd>0)_o150.comfort=Math.min(5,Math.round((_o150.comfort+_ce150.comfortAdd)*10)/10);}}}catch(eT150s){}} /* [CAR-OPT-B150] */
-try{if(sim._int&&sim._int.ulTravelOption)sim._int.ulTravelOption(s,opts,kind,{distKm:distKm,airKm:airKm,from:from,dest:dest,add:add,fin:fin});}catch(eUlTO){} /* [B225] 내 전용기 이동 옵션 */
+if(L.CAROPT_B150){try{const _ce150=L.CAROPT_B150.effectsFor(s,carV||{});for(let _i150=0;_i150<opts.length;_i150++){const _o150=opts[_i150];if(_o150.id==='my_car'&&_o150.available){_o150.stress=Math.round(_o150.stress*_ce150.stressMul*10)/10;if(_ce150.comfortAdd>0)_o150.comfort=Math.min(5,Math.round((_o150.comfort+_ce150.comfortAdd)*10)/10);}}}catch(eT150s){}}                     
+try{if(sim._int&&sim._int.ulTravelOption)sim._int.ulTravelOption(s,opts,kind,{distKm:distKm,airKm:airKm,from:from,dest:dest,add:add,fin:fin});}catch(eUlTO){}                         
 const ORDER={
 land:['walk','bike','transit','taxi','my_moto','my_car','express_bus','train','ktx','flight_dom'],
 sea:['flight_dom','ferry','ferry_car','train','walk','my_car'],
@@ -21368,7 +21362,7 @@ const from=W.REGIONS[p.regionId],dest=W.REGIONS[destRegionId];
 if(dest.countryId&&from.countryId&&dest.countryId!==from.countryId){
 let blk=null;try{blk=travelBorderBlock(s,dest.countryId);}catch(eTb){blk=null;}
 if(blk)return fail(blk);
-/* [B210] F3 — 지명수배·적색수배·여권 무효 상태에서는 공항·여권 사용 불가: 국제선 출국 차단(해외 도피는 밀항만) */
+                                                                          
 let _wn210=null;try{_wn210=ensureExt(s).wanted;}catch(eWn210){_wn210=null;}
 if(_wn210||(p.flags&&p.flags.passportRevoked))return fail('🚨 지명수배·여권 무효 상태 — 공항·출입국 사용 불가 (인터폴 조회 적중). 국제선 출국이 차단됩니다 — 해외 도피는 [수배·법전 > 밀항]만 가능합니다');
 }
@@ -21464,7 +21458,7 @@ return healed;
 function attack(regionId,troops){
 const s=S(),p=s.player;const reg=W.REGIONS[regionId];
 if(!reg)return fail('구역 없음');
-/* [NAT-B154] 국경 3문 — 본국 병력·시·도 방위군 반출 차단 */
+                                            
 try{if(sim.natB154&&sim.natB154.attackGuard){const _nb154a=sim.natB154.attackGuard(s,regionId,troops);if(_nb154a)return fail(_nb154a);}}catch(eNb154a){}
 const dgAtk=dlcGuardRegion(s,regionId);if(dgAtk)return fail(dgAtk);
 const rs=s.regions[regionId];
@@ -21532,7 +21526,7 @@ if(rs.owner==='me')return fail('이미 내 구역입니다');
 {const _napB=tc2NapBlocked(s,regionId);if(_napB)return fail('단위 불가침 협약 중 — '+tc2FactionName(_napB.fid)+' ('+Math.max(1,Math.ceil((_napB.until-s.clock)/DAY_MIN))+'일 남음)');}
 const dgBuy=dlcGuardRegion(s,regionId);if(dgBuy)return fail(dgBuy);
 const mult=rs.owner==='neutral'?1.0:1.35;
-const price=Math.round(priceOf(s,reg.priceEok*1e8)*mult*regionPriceMult(s,reg)*(sim.natB154&&sim.natB154.buyCostMult?sim.natB154.buyCostMult(s,reg):1));/* [NAT-B154] 국경 통관·관계 배수 */ /* [B176] 구역 매입가 물가지수 1회 반영 */
+const price=Math.round(priceOf(s,reg.priceEok*1e8)*mult*regionPriceMult(s,reg)*(sim.natB154&&sim.natB154.buyCostMult?sim.natB154.buyCostMult(s,reg):1));                                                           
 if(p.cash<price)return fail('현금 부족 (필요 '+fmtWonX(price)+')');
 cashDelta(p,-(price));p.lifetime.spent+=price;
 ledgerAdd(s,'부동산','구역 매입 — '+reg.fullName,-price,false,[{k:'부동산',t:reg.fullName+' 자본 매입 대금 (구역 매도·정산)',a:-price}]);
@@ -21649,7 +21643,7 @@ const other=p.subordinates.find(function(x){return x.regionId===regionId&&x.uid!
 if(other)return fail('이미 다른 심복이 위임받은 구역입니다');
 ensureSubFiscal(sub);
 sub.regionId=regionId;sub.groupId=null;sub.groupName=null;sub.scopeType=null;sub.scopeId=null;sub.scopeName=null;sub.deputies=[];
-pushFeed(s,'심복 '+sub.name+' → '+reg.fullName+' ('+deputyTitleOf('dong',s,regionId)+') 위임','info'); /* [B218] */
+pushFeed(s,'심복 '+sub.name+' → '+reg.fullName+' ('+deputyTitleOf('dong',s,regionId)+') 위임','info');             
 return ok();
 }
 function unassignSubordinate(uid){
@@ -21670,9 +21664,9 @@ sub.groupId=null;sub.groupName=null;sub.scopeType=null;sub.scopeId=null;sub.regi
 if(scope==='group'){sub.groupId=id;sub.groupName=W.GROUPS[id].name;}
 sub.scopeType=scope;sub.scopeId=id;sub.scopeName=scopeShortName(scope,id);
 if(scope!=='group')sub.groupName=sub.scopeName;
-sub.expandNextDay=Math.floor(s.clock/DAY_MIN)+3;sub.scopeComplete=false;sub.completeScopeKey=null;sub.completeAt=0;/* [SUBSCOPE-B153] 위임 변경 시 완료 상태 초기화 */
+sub.expandNextDay=Math.floor(s.clock/DAY_MIN)+3;sub.scopeComplete=false;sub.completeScopeKey=null;sub.completeAt=0;                                       
 try{sub.fiscal.reserve=subReserveBreakdown(s,sub).total;}catch(eSr){}
-pushFeed(s,'심복 '+sub.name+' → '+scopeFullName(scope,id)+' ('+deputyTitleOf(scope,s,id)+') 위임 (세금 자동 수금·자동 방어·인접 확장)','good'); /* [B218] */
+pushFeed(s,'심복 '+sub.name+' → '+scopeFullName(scope,id)+' ('+deputyTitleOf(scope,s,id)+') 위임 (세금 자동 수금·자동 방어·인접 확장)','good');             
 return ok({scope:scope,scopeId:id,id:id,groupId:scope==='group'?id:null,owned:owned.length});
 }
 function unassignSubordinateScope(uid){
@@ -21682,7 +21676,7 @@ if(!subScopeOf(sub))return fail('위임된 지역이 없습니다');
 sub.groupId=null;sub.groupName=null;sub.scopeType=null;sub.scopeId=null;sub.scopeName=null;
 sub.deputies=[];
 if(sub.fiscal){sub.fiscal.departedDeputyRegions=[];sub.fiscal.reserve=0;}
-sub.scopeComplete=false;sub.completeScopeKey=null;sub.completeAt=0;/* [SUBSCOPE-B153] */
+sub.scopeComplete=false;sub.completeScopeKey=null;sub.completeAt=0;                     
 return ok();
 }
 function assignSubordinateGroup(uid,groupId){return assignSubordinateScope(uid,'group',groupId);}
@@ -21719,7 +21713,7 @@ const targets=scopeTargets(s,scope,id);if(!targets)return 0;
 let total=0;
 targets.forEach(function(t){
 const mult=t.rs.owner==='neutral'?1.0:1.35;
-total+=Math.round(priceOf(s,t.reg.priceEok*1e8)*mult*regionPriceMult(s,t.reg)); /* [B178] 일괄 매입 견적 물가지수 1회 반영 */
+total+=Math.round(priceOf(s,t.reg.priceEok*1e8)*mult*regionPriceMult(s,t.reg));                                 
 });
 return total;
 }
@@ -21735,13 +21729,13 @@ totalPop+=reg.pop||0;
 if(rs.owner==='me'){
 owned++;ownedPop+=reg.pop||0;
 try{monthlyTax+=regionNetIncome(s,reg);}catch(e0){}
-sellValue+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*0.6); /* [B178] 일괄 매각가치 물가지수 1회 반영 */
-devCost+=Math.round(priceOf(s,reg.priceEok*1e8)*0.03); /* [B178] 일괄 개발원가 물가지수 1회 반영 */
+sellValue+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*0.6);                                
+devCost+=Math.round(priceOf(s,reg.priceEok*1e8)*0.03);                                
 }else{
 targets++;
 if(rs.owner==='neutral')neutral++;else enemy++;
 const mult=rs.owner==='neutral'?1.0:1.35;
-buyCost+=Math.round(priceOf(s,reg.priceEok*1e8)*mult*regionPriceMult(s,reg)); /* [B178] 일괄 매입 원가 물가지수 1회 반영 */
+buyCost+=Math.round(priceOf(s,reg.priceEok*1e8)*mult*regionPriceMult(s,reg));                                 
 if(rs.support>=70)eligiblePol++;
 troopsNeed+=regionCommitNeed(s,rs,atkBase);
 }
@@ -21780,7 +21774,7 @@ ledgerAdd(s,'세금','취득세 ('+label+' 일괄 매입 · 위택스·지자체
 targets.forEach(function(t){
 const prev=t.rs.owner;
 t.rs.owner='me';t.rs.support=Math.max(t.rs.support,50);t.rs.troops=Math.max(t.rs.troops,20);
-t.rs.basis=Math.round(priceOf(s,t.reg.priceEok*1e8)*regionPriceMult(s,t.reg));t.rs.awaitDispose=false;t.rs.prevOwner=null; /* [B178] 일괄 매입 기준가 물가지수 1회 반영 */
+t.rs.basis=Math.round(priceOf(s,t.reg.priceEok*1e8)*regionPriceMult(s,t.reg));t.rs.awaitDispose=false;t.rs.prevOwner=null;                                  
 s.stats.flips=(s.stats.flips||0)+1;done.push(t.reg.fullName);notifyFlip(t.id);noteRegionAcquired(s,t.id);
 void prev;
 });
@@ -22337,7 +22331,7 @@ else if(rs.owner==='neutral')neutral++;
 else{
 hostile++;
 const f=fmap[rs.owner]||(fmap[rs.owner]={fid:rs.owner,name:(W.FACTION_MAP[rs.owner]||{}).name||rs.owner,n:0,price:0,income:0});
-f.n++;try{f.price+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg));}catch(ePr1){f.price+=priceOf(s,reg.priceEok*1e8);} /* [B178] 세력별 구역가치 물가지수 1회 반영 */f.income+=inc;
+f.n++;try{f.price+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg));}catch(ePr1){f.price+=priceOf(s,reg.priceEok*1e8);}                                 f.income+=inc;
 }
 }
 const factions=Object.keys(fmap).map(function(k){return fmap[k];}).sort(function(a,b){return b.n-a.n||b.price-a.price;});
@@ -22488,9 +22482,9 @@ if(!rs||!reg)continue;
 if(rs.owner==='me')owned++;
 else if(rs.owner==='neutral'){
 neutral++;
-const base=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)); /* [B178] 중립지 매수 기준가 물가지수 1회 반영 */
+const base=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg));                                   
 full+=base;
-cost+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*d); /* [B178] 중립지 매수 원가 물가지수 1회 반영 */
+cost+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*d);                                  
 }else hostile++;
 }
 const acqTax=Math.round(cost*acqR);
@@ -22541,7 +22535,7 @@ for(let i=0;i<ids.length;i++){
 const rid=ids[i];const rs=s.regions[rid];const reg=W.REGIONS[rid];
 if(!rs||!reg||rs.owner!=='neutral')continue;
 rs.owner='me';rs.support=Math.max(rs.support||0,50);rs.troops=Math.max(rs.troops||0,20);
-rs.basis=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg));rs.awaitDispose=false;rs.prevOwner=null; /* [B178] 중립지 매수 기준가 물가지수 1회 반영 */
+rs.basis=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg));rs.awaitDispose=false;rs.prevOwner=null;                                   
 s.stats.flips=(s.stats.flips||0)+1;
 done.push(reg.fullName);
 notifyFlip(rid);
@@ -22574,7 +22568,7 @@ const ids=scopeRegionIds(scope,id);if(!ids)return fail((scopeUnitLabel(scope)||'
 const a=tierAnchorId(scope,id);if(!a)return fail('핵심 거점을 찾을 수 없습니다');
 const reg=W.REGIONS[a];const rs=s.regions[a]||{};
 const mult=rs.owner==='neutral'?1.0:1.35;
-let price=0;try{price=Math.round(priceOf(s,(reg?reg.priceEok:0)*1e8)*mult*regionPriceMult(s,reg));}catch(ePr2){price=Math.round(priceOf(s,(reg?reg.priceEok:0)*1e8)*mult);} /* [B178] 핵심 거점 표시가 물가지수 1회 반영 */
+let price=0;try{price=Math.round(priceOf(s,(reg?reg.priceEok:0)*1e8)*mult*regionPriceMult(s,reg));}catch(ePr2){price=Math.round(priceOf(s,(reg?reg.priceEok:0)*1e8)*mult);}                                  
 const own=rs.owner||'neutral';
 const ownTxt=own==='me'?'내 소유':own==='neutral'?'무주지':(((W.FACTION_MAP[own]||{}).name)||own)+' 점유';
 return ok({anchorId:a,anchorName:reg?reg.name:'',fullName:reg?reg.fullName:'',owner:own,price:price,troops:rs.troops||0,scope:scope,id:id,msg:'🏛️ '+tcUnitName(scope,id)+' 핵심 거점 '+(reg?reg.name:'')+' — '+ownTxt});
@@ -22639,7 +22633,7 @@ const ids=scopeRegionIds(scope,id);if(!ids)return null;
 const rids=tc2HoldoutRegions(s,scope,id,fid);if(!rids.length)return null;
 const m=TC2_MERGE_MULT[scope]||0.75;
 let fee=0;
-for(let i=0;i<rids.length;i++){const reg=W.REGIONS[rids[i]];if(!reg)continue;fee+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*m); /* [B178] 무혈 합병비 물가지수 1회 반영 */}
+for(let i=0;i<rids.length;i++){const reg=W.REGIONS[rids[i]];if(!reg)continue;fee+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*m);                               }
 const cash=(s.player&&s.player.cash)||0;
 return{fid:fid,name:tc2FactionName(fid),count:rids.length,mult:m,fee:fee,cash:cash,affordable:cash>=fee,ok:rids.length>0&&cash>=fee};
 }
@@ -22726,7 +22720,7 @@ ledgerAdd(s,'부동산','무혈 합병 — '+uname+' '+fname+' '+q.count+'곳',-
 for(let i=0;i<rids.length;i++){
 const rid=rids[i];const rs=s.regions[rid];const reg=W.REGIONS[rid];if(!rs||!reg)continue;
 rs.prevOwner=fid;rs.owner='me';rs.support=50;rs.troops=Math.max(rs.troops||0,20);
-rs.basis=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*q.mult);rs.awaitDispose=false; /* [B178] 무혈 합병 기준가 물가지수 1회 반영 */
+rs.basis=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*q.mult);rs.awaitDispose=false;                                  
 s.stats.flips=(s.stats.flips||0)+1;
 notifyFlip(rid);noteRegionAcquired(s,rid);
 grantConquestGrace(s,rid,'tierMerge');
@@ -22771,7 +22765,7 @@ if(battle.win){
 const remain=Math.max(5,Math.round(commit*(0.65+rnd()*0.15)));
 p.troops+=remain;s.stats.attackWins=(s.stats.attackWins||0)+1;
 rs.prevOwner=fid;rs.owner='me';rs.troops=remain;rs.support=35;rs.awaitDispose=false;
-rs.basis=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)); /* [B178] 무력 합병 기준가 물가지수 1회 반영 */
+rs.basis=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg));                                  
 s.stats.flips=(s.stats.flips||0)+1;won++;
 notifyFlip(rid);noteRegionAcquired(s,rid);
 grantConquestGrace(s,rid,'tierBattle');
@@ -22930,7 +22924,7 @@ const fCash=(f&&f.cash)||0;
 const aid=tierAnchorId(scope,id);
 const anchorHeld=!!(aid&&s.regions[aid]&&s.regions[aid].owner==='me');
 let price=0;
-for(let i=0;i<rids.length;i++){const reg=W.REGIONS[rids[i]];if(!reg)continue;price+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*TC2_OFFER_MULT); /* [B178] TC2 매수 제안가 물가지수 1회 반영 */}
+for(let i=0;i<rids.length;i++){const reg=W.REGIONS[rids[i]];if(!reg)continue;price+=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*TC2_OFFER_MULT);                                   }
 const offerProb=clamp(0.25+(rel-50)/100+(fCash<price*0.4?0.25:0)+(myPower/fPower-1)*0.10,0.05,0.95);
 const rate=TC2_VASSAL_RATE[scope]||25;
 const condOk=(rel>=40)||(myPower>=fPower*2.5);
@@ -22968,7 +22962,7 @@ ledgerAdd(s,'부동산','협상 매수 — '+uname+' '+fname+' '+q.count+'곳 (1
 for(let i=0;i<rids.length;i++){
 const rid=rids[i];const rs=s.regions[rid];const reg=W.REGIONS[rid];if(!rs||!reg)continue;
 rs.prevOwner=fid;rs.owner='me';rs.support=50;rs.troops=Math.max(rs.troops||0,20);
-rs.basis=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*TC2_OFFER_MULT);rs.awaitDispose=false; /* [B178] TC2 협상 매수 기준가 물가지수 1회 반영 */
+rs.basis=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*TC2_OFFER_MULT);rs.awaitDispose=false;                                      
 s.stats.flips=(s.stats.flips||0)+1;notifyFlip(rid);noteRegionAcquired(s,rid);
 grantConquestGrace(s,rid,'tierOffer');
 }
@@ -23441,8 +23435,8 @@ const amt=Math.floor((cushion-res.total)*0.5);
 if(amt>0){
 sub.treasury-=amt;sub.zoneCollectDay=dayNum;
 cashDelta(p,+(amt));p.lifetime.earned=(p.lifetime.earned||0)+amt;out.collected+=amt;
-ledgerAdd(s,'영토',deputyTitleOf('zone',s,zid)+' '+sub.name+' 자동 징수 — '+scopeShortName('zone',zid),amt,false,[{k:'영토',t:deputyTitleOf('zone',s,zid)+' 자동 상납 (금고 여유분 50% · 운영비 '+subMoney(res.total)+' 유보)',a:amt}]); /* [B218] */
-pushFeed(s,'💰 '+deputyTitleOf('zone',s,zid)+' '+sub.name+' 자동 징수 +'+subMoney(amt)+' — '+scopeShortName('zone',zid),'money'); /* [B218] */
+ledgerAdd(s,'영토',deputyTitleOf('zone',s,zid)+' '+sub.name+' 자동 징수 — '+scopeShortName('zone',zid),amt,false,[{k:'영토',t:deputyTitleOf('zone',s,zid)+' 자동 상납 (금고 여유분 50% · 운영비 '+subMoney(res.total)+' 유보)',a:amt}]);             
+pushFeed(s,'💰 '+deputyTitleOf('zone',s,zid)+' '+sub.name+' 자동 징수 +'+subMoney(amt)+' — '+scopeShortName('zone',zid),'money');             
 }
 }
 if(cushion>0&&dayNum%3===0){
@@ -23453,7 +23447,7 @@ if((rs.support||0)>=35)continue;
 const cost=Math.min(2000000,cushion-spent);if(cost<=0)break;
 sub.treasury-=cost;spent+=cost;rs.support=clamp((rs.support||0)+1,0,100);fixed++;out.order++;
 }
-if(fixed>0)pushFeed(s,'🛡️ '+deputyTitleOf('zone',s,zid)+' '+sub.name+' 치안 자동 관리 — '+scopeShortName('zone',zid)+' '+fixed+'개 구역 진정 (지지율 +1 · '+subMoney(spent)+')','info'); /* [B218] */
+if(fixed>0)pushFeed(s,'🛡️ '+deputyTitleOf('zone',s,zid)+' '+sub.name+' 치안 자동 관리 — '+scopeShortName('zone',zid)+' '+fixed+'개 구역 진정 (지지율 +1 · '+subMoney(spent)+')','info');             
 }
 if(sub.zoneWarnAt&&s.clock<sub.zoneWarnAt)continue;
 const warn=[];
@@ -23463,7 +23457,7 @@ const stz=s.realm&&s.realm.scopes&&s.realm.scopes['zone:'+zid];
 if(stz&&(stz.heat||0)>=2)warn.push('권역 열기 '+stz.heat+' — AI 반격 위험');
 if(warn.length){
 sub.zoneWarnAt=s.clock+30*DAY_MIN;out.warnings++;
-pushFeed(s,'⚠️ '+deputyTitleOf('zone',s,zid)+' '+sub.name+' ('+scopeShortName('zone',zid)+') 경고 — '+warn.join(' · '),'warn'); /* [B218] */
+pushFeed(s,'⚠️ '+deputyTitleOf('zone',s,zid)+' '+sub.name+' ('+scopeShortName('zone',zid)+') 경고 — '+warn.join(' · '),'warn');             
 }
 }
 return out.zones?out:null;
@@ -23512,7 +23506,7 @@ return ok({kind:'security',level:lv,count:changed,scope:scope,scopeId:id});
 }
 if(kind==='dev'){
 let cost=0;
-owned.forEach(function(rid){cost+=Math.round(priceOf(s,W.REGIONS[rid].priceEok*1e8)*0.03);}); /* [B178] 일괄 개발 투자비 물가지수 1회 반영 */
+owned.forEach(function(rid){cost+=Math.round(priceOf(s,W.REGIONS[rid].priceEok*1e8)*0.03);});                                  
 if(p.cash<cost)return fail('일괄 개발 투자 자금 부족 (필요 '+fmtWonX(cost)+')');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;
 owned.forEach(function(rid){
@@ -23527,7 +23521,7 @@ return ok({kind:'dev',count:owned.length,cost:cost,scope:scope,scopeId:id});
 }
 return fail('알 수 없는 정책');
 }
-function bulkReleaseQuoteB184(s,scope,id){ /* [B184-P1] 일괄 매각 확인창용 예상 매각대금·양도세·세후 입금 순수 견적(상태/세금 누적 변경 없음 · bulkRelease와 동일 산식) */
+function bulkReleaseQuoteB184(s,scope,id){                                                                                        
 const p=s&&s.player;if(!p)return null;
 const ids=scopeRegionIds(scope,id);if(!ids||!ids.length)return null;
 const owned=ids.filter(function(rid){return s.regions[rid]&&s.regions[rid].owner==='me';});
@@ -23575,7 +23569,7 @@ ensurePlayerExtras(p);
 owned.forEach(function(rid){
 const reg=W.REGIONS[rid];const rs=s.regions[rid];
 if(mode==='sell'){
-const proceeds=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*0.6);total+=proceeds; /* [B178] 구역 매각 대금(시세 60%) 물가지수 1회 반영 */
+const proceeds=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*0.6);total+=proceeds;                                         
 const basis=Math.max(0,Math.round(rs.basis||0));const gain=Math.max(0,proceeds-basis);
 const cg=gain>0?capitalGainsTax(s,'realestate',gain):{tax:0,base:0,rateTxt:''};
 totalTax+=cg.tax;
@@ -23689,10 +23683,8 @@ const s=S(),p=s.player;
 c.status='done';c.result=result;c.payout=gross;c.text=text;
 if(gross>0){cashDelta(p,+(gross));p.lifetime.earned+=Math.max(0,gross-c.bet);}
 const net=gross-c.bet;
-ledgerAdd(s,'카지노','블랙잭 — '+text+' ('+(net>0?'적중 +':net<0?'손실 ':'무승부 ')+net.toLocaleString('ko-KR')+'원)',gross,false,[
-{k:'카지노',t:'블랙잭 배당금 ('+(result==='win'?'승리':result==='push'?'무승부 반환':'패배')+')',a:gross}
-]);
-pushFeed(s,'🃏 블랙잭 — '+text+' ('+(net>=0?'+':'')+net.toLocaleString('ko-KR')+'원)',net>0?'money':(net<0?'warn':'info'));
+
+pushFeed(s,''+text+' ('+(net>=0?'+':'')+net.toLocaleString('ko-KR')+'원)',net>0?'money':(net<0?'warn':'info'));
 }
 function bjStart(bet){
 const s=S(),p=s.player;const err=requireAdult(s);if(err)return err;
@@ -23700,45 +23692,45 @@ bet=Math.floor(+bet||0);if(bet<1000)return fail('최소 베팅 1,000원');
 if(p.cash<bet)return fail('현금 부족');
 if(p.prisonUntil>s.clock)return fail('수감 중');
 cashDelta(p,-(bet));p.lifetime.spent+=bet;
-ledgerAdd(s,'카지노','블랙잭 베팅',-bet,false,[{k:'카지노',t:'블랙잭 베팅금 — 카지노 하우스 지급',a:-bet}]);
+
 const deck=newDeck();
 const player=[deck.pop(),deck.pop()],dealer=[deck.pop(),deck.pop()];
 const c={game:'bj',bet:bet,deck:deck,player:player,dealer:dealer,status:'playing',result:null,payout:0,text:''};
-s.casino=c;
+s._rw_q_0=c;
 const pv=handValue(player).total,dv=handValue(dealer).total;
 if(pv===21||dv===21){
-if(pv===21&&dv===21)bjSettle(c,'push',bet,'무승부 (둘 다 블랙잭) — 베팅금 반환');
-else if(pv===21)bjSettle(c,'win',Math.floor(bet*2.5),'블랙잭! 3:2 배당');
-else bjSettle(c,'lose',0,'딜러 블랙잭 — 패배');
+if(pv===21&&dv===21);
+else if(pv===21);
+else ;
 }
-return ok({casino:c});
+return ok({_rw_q_0:c});
 }
 function bjHit(){
-const s=S();const c=s.casino;
-if(!c||c.game!=='bj'||c.status!=='playing')return fail('진행 중인 블랙잭이 없습니다');
+const s=S();const c=s._rw_q_0;
+if(!c||c.game!=='bj'||c.status!=='playing')return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 c.player.push(c.deck.pop());
 const v=handValue(c.player).total;
 if(v>21)bjSettle(c,'lose',0,'버스트! 21 초과 — 패배');
-return ok({casino:c});
+return ok({_rw_q_0:c});
 }
 function bjStand(){
-const s=S();const c=s.casino;
-if(!c||c.game!=='bj'||c.status!=='playing')return fail('진행 중인 블랙잭이 없습니다');
+const s=S();const c=s._rw_q_0;
+if(!c||c.game!=='bj'||c.status!=='playing')return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 while(handValue(c.dealer).total<17)c.dealer.push(c.deck.pop());
 const pv=handValue(c.player).total,dv=handValue(c.dealer).total;
 if(dv>21)bjSettle(c,'win',c.bet*2,'딜러 버스트! 승리');
 else if(pv>dv)bjSettle(c,'win',c.bet*2,'승리! ('+pv+' 대 '+dv+')');
 else if(pv===dv)bjSettle(c,'push',c.bet,'무승부 — 베팅금 반환');
 else bjSettle(c,'lose',0,'패배 ('+pv+' 대 '+dv+')');
-return ok({casino:c});
+return ok({_rw_q_0:c});
 }
-function baccarat(bet,pick){
+function _rw_q_10(bet,pick){
 const s=S(),p=s.player;const err=requireAdult(s);if(err)return err;
 bet=Math.floor(+bet||0);if(bet<1000)return fail('최소 베팅 1,000원');
 if(p.cash<bet)return fail('현금 부족');
 if(p.prisonUntil>s.clock)return fail('수감 중');
 if(['P','B','T'].indexOf(pick)<0)return fail('베팅 대상 오류');
-if(ensureBaccara(s).shoe.length>=s.baccara.shoeLimit)baccaraNewShoe();
+if(_rw_q_1(s).shoe.length>=s._rw_q_4.shoeLimit)_rw_q_6();
 cashDelta(p,-(bet));p.lifetime.spent+=bet;
 const deck=newDeck();
 const Pc=[deck.pop(),deck.pop()],Bc=[deck.pop(),deck.pop()];
@@ -23769,25 +23761,22 @@ note=result==='T'?'타이 적중! 8:1':'승리';
 else note='패배';
 const net=gross-bet;
 if(gross>0){cashDelta(p,+(gross));p.lifetime.earned+=Math.max(0,net);}
-baccaraAddRound(s,{r:result,pp:pPair?1:0,bp:bPair?1:0,nat:natural?1:0,at:s.clock});
+_rw_q_5(s,{r:result,pp:pPair?1:0,bp:bPair?1:0,nat:natural?1:0,at:s.clock});
 const pickName=pick==='P'?'플레이어':pick==='B'?'뱅커':'타이';
 const resultName=result==='P'?'플레이어 승':result==='B'?'뱅커 승':'타이';
 const wl=net>0?'적중':(net===0?'무효(베팅금 반환)':'손실');
-ledgerAdd(s,'카지노','바카라 '+pickName+' 베팅 — '+resultName+' ('+wl+')',net,net===0,[
-{k:'카지노',t:'바카라 베팅금 ('+pickName+' · 플레이어 '+pT+' : 뱅커 '+bT+')',a:-bet},
-{k:'카지노',t:'바카라 배당금'+(pPair||bPair?' (페어 '+(pPair?'P':'')+(bPair?'B':'')+')':''),a:gross}
-]);
-pushFeed(s,'🎰 바카라 — 플레이어 '+pT+' · 뱅커 '+bT+' → '+resultName+' · '+pickName+' 베팅 '+wl+' ('+(net>=0?'+':'')+net.toLocaleString('ko-KR')+'원)',net>0?'money':(net<0?'warn':'info'));
-return ok({playerTotal:pT,bankerTotal:bT,playerCards:Pc,bankerCards:Bc,result:result,pick:pick,win:pick===result,payout:gross,bet:bet,note:note,pPair:pPair,bPair:bPair,natural:natural,net:net,shoeRounds:ensureBaccara(s).shoe.length});
+
+pushFeed(s,''+pT+' · 뱅커 '+bT+' → '+resultName+' · '+pickName+' 베팅 '+wl+' ('+(net>=0?'+':'')+net.toLocaleString('ko-KR')+'원)',net>0?'money':(net<0?'warn':'info'));
+return ok({playerTotal:pT,bankerTotal:bT,playerCards:Pc,bankerCards:Bc,result:result,pick:pick,win:pick===result,payout:gross,bet:bet,note:note,pPair:pPair,bPair:bPair,natural:natural,net:net,shoeRounds:_rw_q_1(s).shoe.length});
 }
-const ROULETTE_RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
-function roulette(bet,pick){
+const _rw_q_11=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+function _rw_q_12(bet,pick){
 const s=S(),p=s.player;const err=requireAdult(s);if(err)return err;
 bet=Math.floor(+bet||0);if(bet<1000)return fail('최소 베팅 1,000원');
 if(p.cash<bet)return fail('현금 부족');
 if(p.prisonUntil>s.clock)return fail('수감 중');
 cashDelta(p,-(bet));p.lifetime.spent+=bet;
-const n=rint(0,36);let mult=0;const isRed=ROULETTE_RED.indexOf(n)>=0;
+const n=rint(0,36);let mult=0;const isRed=_rw_q_11.indexOf(n)>=0;
 const sp=String(pick);
 if(/^\d+$/.test(sp)){if(+sp===n)mult=36;}
 else if(pick==='red')mult=(n!==0&&isRed)?2:0;
@@ -23803,10 +23792,7 @@ else return fail('베팅 대상 오류');
 const gross=bet*mult;const net=gross-bet;
 if(gross>0){cashDelta(p,+(gross));p.lifetime.earned+=Math.max(0,net);}
 const colName=n===0?'초록(0)':isRed?'빨강':'검정';
-ledgerAdd(s,'카지노','룰렛 '+pick+' 베팅 — '+n+' '+colName+' ('+(mult>0?'적중 ×'+mult:'손실')+')',net,net===0,[
-{k:'카지노',t:'룰렛 베팅금 ('+pick+')',a:-bet},
-{k:'카지노',t:'룰렛 배당금 ('+n+' '+colName+' ×'+mult+')',a:gross}
-]);
+
 return ok({number:n,color:n===0?'green':isRed?'red':'black',pick:pick,win:mult>0,multiplier:mult,bet:bet,payout:gross});
 }
 const MARBLE_WEIGHTS=[1,5,10,10,5,1];
@@ -23823,31 +23809,25 @@ for(let i=0;i<6;i++){acc+=MARBLE_WEIGHTS[i];if(r<=acc){landed=i;break;}}
 const win=landed===slot;
 const gross=win?Math.round(bet*MARBLE_MULT[slot]):0;const net=gross-bet;
 if(gross>0){cashDelta(p,+(gross));p.lifetime.earned+=Math.max(0,net);}
-ledgerAdd(s,'카지노','구슬 던지기 '+slot+'번 칸 — '+landed+'번 착지 ('+(win?'적중 ×'+MARBLE_MULT[slot]:'손실')+')',net,false,[
-{k:'카지노',t:'구슬 베팅금 ('+slot+'번 칸)',a:-bet},
-{k:'카지노',t:'구슬 배당금 (×'+MARBLE_MULT[slot]+')',a:gross}
-]);
+
 return ok({landed:landed,slot:slot,win:win,multiplier:MARBLE_MULT[slot],bet:bet,payout:gross});
 }
-const TOTO_ODDS={'1':1.9,'X':3.2,'2':2.1};
-function toto(bet,pick){
+const _rw_q_13={'1':1.9,'X':3.2,'2':2.1};
+function _rw_q_3(bet,pick){
 const s=S(),p=s.player;const err=requireAdult(s);if(err)return err;
 bet=Math.floor(+bet||0);if(bet<1000)return fail('최소 베팅 1,000원');
 if(p.cash<bet)return fail('현금 부족');
 if(p.prisonUntil>s.clock)return fail('수감 중');
-if(pick===null||pick===undefined||!Object.prototype.hasOwnProperty.call(TOTO_ODDS,String(pick)))return fail('선택 오류 (1/X/2)');
+if(pick===null||pick===undefined||!Object.prototype.hasOwnProperty.call(_rw_q_13,String(pick)))return fail('선택 오류 (1/X/2)');
 pick=String(pick);
 cashDelta(p,-(bet));p.lifetime.spent+=bet;p.lifetime.crimes++;
 const r=rnd();const outcome=r<0.5?'1':r<0.75?'X':'2';
 const win=outcome===pick;
-const gross=win?Math.round(bet*TOTO_ODDS[pick]):0;const net=gross-bet;
+const gross=win?Math.round(bet*_rw_q_13[pick]):0;const net=gross-bet;
 if(gross>0){cashDelta(p,+(gross));p.lifetime.earned+=Math.max(0,net);}
 p.tax.risk=clamp(p.tax.risk+0.002,0,1);
-ledgerAdd(s,'카지노','불법 토토 '+pick+' 베팅 — 결과 '+outcome+' ('+(win?'적중 ×'+TOTO_ODDS[pick]:'손실')+')',net,false,[
-{k:'카지노',t:'토토 베팅금',a:-bet},
-{k:'카지노',t:'토토 배당금 (×'+TOTO_ODDS[pick]+')',a:gross}
-]);
-return ok({outcome:outcome,pick:pick,win:win,odds:TOTO_ODDS[pick],bet:bet,payout:gross});
+
+return ok({outcome:outcome,pick:pick,win:win,odds:_rw_q_13[pick],bet:bet,payout:gross});
 }
 function pSetCert(s,id){const p=s.player;if(!p.certs)p.certs={};p.certs[id]={at:s.clock};}
 function jobTenureMonths(s,p){
@@ -23900,7 +23880,7 @@ return{ok:true,level:lvl};
 function certReqCheck(s,c){
 const p=s.player;const reasons=[];const req=c.req||{};
 if(hasCert(p,c.id))reasons.push('이미 보유');
-if(req.minAge&&ageOf(s)<req.minAge)reasons.push(req.minAge+'세 이상');
+if(req.minAge&&ageOf(s)<req.minAge)reasons.push(req.minAge===19?'성인 이상':req.minAge+'세 이상');
 if(req.degree==='univ'&&!hasUnivDegree(p))reasons.push('대학교 졸업');
 const majorHit=req.major&&((hasUnivDegree(p)&&hasMajor(p,req.major))||(req.altMajors&&req.altMajors.length&&hasUnivDegree(p)&&hasAnyMajor(p,req.altMajors)));
 if(req.major&&!majorHit)reasons.push((L.MAJOR_MAP[req.major]||{}).name+(req.altMajors&&req.altMajors.length?' 또는 '+req.altMajors.map(function(m){return(L.MAJOR_MAP[m]||{}).name||m;}).join('/'):'')+' 전공');
@@ -23920,7 +23900,7 @@ if(c.req&&c.req.major&&hasMajor(p,c.req.major))ch+=0.05;
 if(c.req&&c.req.altMajors&&c.req.altMajors.length&&hasAnyMajor(p,c.req.altMajors))ch+=0.05;
 if(c.req&&c.req.majors&&c.req.majors.length&&hasAnyMajor(p,c.req.majors))ch+=0.05;
 if(c.majors&&p.edu&&hasAnyMajor(p,c.majors))ch+=0.05;
-if(sim.univB145CertBonus)ch+=sim.univB145CertBonus(p,c); /* [UNIV-B145] 부전공·교환 어학 가산 */
+if(sim.univB145CertBonus)ch+=sim.univB145CertBonus(p,c);                               
 const ftC=dFastTrackOf(p);if(ftC)ch+=(ftC.certPassBonus||0);
 if(p.job){const job=L.JOB_MAP[p.job.id];if(job&&job.cat==='기업'&&c.field==='office')ch+=0.05;}
 if(s.x3&&s.x3.train&&s.x3.train.examCampUntil>s.clock)ch+=0.25;
@@ -24094,16 +24074,15 @@ return ok({amount:amount});
 }
 function gangSeizeRights(kind){
 const s=S(),p=s.player;const r=gangReady(s,3);if(!r.ok)return r;
-const cost=kind==='loan'?50000000:kind==='fun'?80000000:0;
+const cost=kind==='loan'?50000000:0;
 if(!cost)return fail('이권 종류 오류');
 if(kind==='loan'&&p.gang.loan)return fail('이미 사채 이권을 장악했습니다');
-if(kind==='fun'&&p.gang.fun)return fail('이미 유흥 이권을 장악했습니다');
 if(p.cash<cost)return fail('현금 부족 (필요 '+fmtWonX(cost)+')');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;
-if(kind==='loan')p.gang.loan=true;else p.gang.fun=true;
+if(kind==='loan')p.gang.loan=true;
 p.gang.heat=clamp(p.gang.heat+12,0,100);
 p.lifetime.crimes++;
-pushFeed(s,(kind==='loan'?'사채 이권':'유흥 이권')+' 장악 — 매월 조직 수입 +'+(kind==='loan'?'300만':'500만')+'원 (열기 +12%)','good');
+pushFeed(s,'사채 이권'+' 장악 — 매월 조직 수입 +'+'300만'+'원 (열기 +12%)','good');
 return ok();
 }
 function gangRivalClash(){
@@ -24146,17 +24125,17 @@ if(kinds&&kinds.indexOf(ops.kind)<0)return{err:fail('이 운영은 다른 지하
 return{b:b,bt:bt,ops:ops};
 }
 function darkSetPayout(bizUid,v){
-const s=S(),p=s.player;const d=darkBiz(bizUid,['dark_gamble']);if(d.err)return d.err;
+const s=S(),p=s.player;const d=darkBiz(bizUid,[]);if(d.err)return d.err;
 v=+v;if([0.85,0.90,0.95].indexOf(v)<0)return fail('배당률은 85/90/95% 중 선택');
 d.ops.payout=v;pushFeed(s,d.b.name+' 배당률 '+Math.round(v*100)+'% 설정','info');return ok();
 }
 function darkSetSettle(bizUid,v){
-const s=S(),p=s.player;const d=darkBiz(bizUid,['dark_gamble']);if(d.err)return d.err;
+const s=S(),p=s.player;const d=darkBiz(bizUid,[]);if(d.err)return d.err;
 v=+v;if([0.80,0.90,1.0].indexOf(v)<0)return fail('정산율은 80/90/100% 중 선택');
 d.ops.settle=v;pushFeed(s,d.b.name+' 정산율 '+Math.round(v*100)+'% 설정','info');return ok();
 }
 function darkRecruitDistributor(bizUid){
-const s=S(),p=s.player;const d=darkBiz(bizUid,['dark_gamble']);if(d.err)return d.err;
+const s=S(),p=s.player;const d=darkBiz(bizUid,[]);if(d.err)return d.err;
 if((d.ops.distributors||0)>=5)return fail('총판은 최대 5명');
 const cost=15000000;
 if(p.cash<cost)return fail('현금 부족 (필요 1,500만원)');
@@ -24166,7 +24145,7 @@ pushFeed(s,'총판 모집 ('+d.ops.distributors+'/5) — 매출 +12% · 단속 �
 return ok();
 }
 function darkMoveServer(bizUid){
-const s=S(),p=s.player;const d=darkBiz(bizUid,['dark_gamble']);if(d.err)return d.err;
+const s=S(),p=s.player;const d=darkBiz(bizUid,[]);if(d.err)return d.err;
 if(d.ops.serverAt&&s.clock<d.ops.serverAt)return fail('서버 이전 쿨다운 중 ('+Math.ceil((d.ops.serverAt-s.clock)/DAY_MIN)+'일)');
 const cost=25000000;
 if(p.cash<cost)return fail('현금 부족 (필요 2,500만원)');
@@ -24191,13 +24170,13 @@ pushFeed(s,label+' 완료 — 매출·발각 위험 상승 (거점 '+(d.ops.base
 return ok();
 }
 function darkCutTails(bizUid){
-const s=S(),p=s.player;const d=darkBiz(bizUid,['dark_phish','dark_drug','dark_gamble']);if(d.err)return d.err;
+const s=S(),p=s.player;const d=darkBiz(bizUid,['dark_phish','dark_drug']);if(d.err)return d.err;
 const cost=10000000;
 if(p.cash<cost)return fail('현금 부족 (필요 1,000만원)');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;
 if(d.ops.kind==='dark_phish'){d.ops.mules=Math.max(0,(d.ops.mules||0)-2);d.ops.accounts=Math.max(0,(d.ops.accounts||0)-1);}
 if(d.ops.kind==='dark_drug')d.ops.couriers=Math.max(0,(d.ops.couriers||0)-2);
-if(d.ops.kind==='dark_gamble')d.ops.distributors=Math.max(0,(d.ops.distributors||0)-1);
+if(false)d.ops.distributors=Math.max(0,(d.ops.distributors||0)-1);
 d.ops.quietUntil=s.clock+14*DAY_MIN;
 markBizClosure(s,d.b,'영업정지','점조직 꼬리 자르기 — 조직 축소','14일 후 점조직 재정비 시 자동 영업 재개',d.ops.quietUntil);
 p.tax.risk=Math.max(0,p.tax.risk-0.10);
@@ -24358,7 +24337,7 @@ const failed=ch.chance!==undefined&&rnd()>=ch.chance&&ch.fail;
 if(failed)use=ch.fail;
 if(use.perf&&p.job)if(p.job)p.job.perf=clamp(p.job.perf+use.perf,0,999);
 if(use.stress)p.needs.stress=clamp(p.needs.stress+use.stress,0,100);
-if(use.pay){const _ppP=Math.round(use.pay*priceIndexOf(s));cashDelta(p,+(_ppP));p.lifetime.earned+=_ppP;} /* [B203-E30] 공직 보직 이벤트 수당 π 연동 */
+if(use.pay){const _ppP=Math.round(use.pay*priceIndexOf(s));cashDelta(p,+(_ppP));p.lifetime.earned+=_ppP;}                                   
 if(use.stat)Object.keys(use.stat).forEach(function(k){addStat(p,k,use.stat[k]);});
 if(use.support)ownedRegions(s).forEach(function(r){s.regions[r.id].support=clamp(s.regions[r.id].support+use.support,0,100);});
 if(use.cond){try{const nvP=ensureNaval(s);const shP=nvP.ships.find(function(x){return x.status==='active'||x.status==='repair';});if(shP)shP.condition=clamp((shP.condition==null?100:shP.condition)+use.cond,0,100);}catch(ePfc){}}
@@ -24578,7 +24557,7 @@ const p=s.player;if(!p.research||!p.research.projects)return;
 p.research.projects.forEach(function(proj){
 if(proj.status!=='running')return;
 const power=researchPower(s,proj);
-const speed=(0.75+power/250)*(1+clamp(assemblyPolicyNum(s,'rndBoost'),0,1)); /* [B199-sci] R&D 연구지원 — 연구 진행 속도 */
+const speed=(0.75+power/250)*(1+clamp(assemblyPolicyNum(s,'rndBoost'),0,1));                                     
 proj.progress=Math.min(120,proj.progress+(100/proj.days)*speed);
 if(!proj.midDone&&proj.progress>=45){
 proj.midDone=true;
@@ -24718,7 +24697,7 @@ if(p&&Array.isArray(p.children)){
 p.children.forEach(function(c,i){ensureChild(c,i,s);});
 if(f.heirIdx!=null&&!p.children[f.heirIdx])f.heirIdx=null;
 }
-try{if(typeof ensureClanB200==='function')ensureClanB200(f);}catch(eClanInit){} /* [CLAN-B200-H1] 구세이브 안전 초기화 */
+try{if(typeof ensureClanB200==='function')ensureClanB200(f);}catch(eClanInit){}                                 
 return f;
 }
 function familyMotto(s){
@@ -25078,15 +25057,15 @@ familyAlertPush(s,{kind:'scandal',icon:def.icon,title:def.name,text:def.text,sca
 ensureFamilyAlerts(s);
 s.familyAlerts.forEach(function(a){if(a&&a.status==='open'&&s.clock>a.expiresAt)a.status='expired';});
 try{familyG2Monthly(s,d);}catch(eG2M){}
-try{if(typeof clanMonthlyB200==='function')clanMonthlyB200(s,d);}catch(eClanM){} /* [CLAN-B200-H2] 방계 월간 라이프사이클 */
+try{if(typeof clanMonthlyB200==='function')clanMonthlyB200(s,d);}catch(eClanM){}                                  
 }
-/* =====================================================================
- * [CLAN-B200] 방계(분가) 가계도 · 조카 심복 · 가족 결속 (dry-run)
- *  - 승계 시 비후계 형제·자매를 s.family.clan.members 에 분가 구성원으로 영구 기록
- *  - 방계 자동 라이프사이클(월간): 직업 성장·결혼·출산(조카/사촌 확장)·사망·소외/이탈
- *  - 성인 친족 심복 영입(충성 보너스·낮은 배신 리스크) / 분가 지원(물가연동) / 교류
- *  - 세이브 비대화 방지 하드 캡: 생존 72명 + 최근 사망 24명 상세 + archiveCount 압축
- * ===================================================================== */
+                                                                        
+                                                   
+                                                            
+                                                      
+                                                      
+                                                              
+                                                                           
 const CLAN_B200={MAX_LIVING:72,MAX_DEAD:24,MAX_MEMBERS:160,SUPPORT_BASE:2000000,CONTACT_CD_DAYS:30,NEGLECT_DAYS:548,TENSION_LIMIT:50};
 const CLAN_JOBS_B200=[
 {id:'office',name:'회사원',type:'econ'},
@@ -25343,7 +25322,7 @@ const c=clanStateB200(s);if(!c)return fail('가문 정보를 불러올 수 없�
 const m=clanMemberB200(s,id);if(!m)return fail('가족 구성원을 찾을 수 없습니다');
 if(!m.alive)return fail('고인이 된 친족은 심복으로 영입할 수 없습니다');
 const age=ageYearsAt(m.birthClock,s.clock);
-if(!(age>=19))return fail('성인(19세 이상) 친족만 심복으로 영입할 수 있습니다');
+if(!(age>=19))return fail('성인 친족만 심복으로 영입할 수 있습니다');
 if(!Array.isArray(p.subordinates))p.subordinates=[];
 if(m.inStaff||p.subordinates.some(function(x){return x&&x.clanId===m.id;}))return fail('이미 심복으로 영입된 친족입니다');
 const cap=(typeof subordinateCap==='function')?subordinateCap(s):8;
@@ -25732,12 +25711,12 @@ if(st.stage==='high')return{gpa:g,gpaCount:clamp(Math.round((Math.min(age,18)-6)
 return{gpa:g,gpaCount:48};
 }
 function applyHeirMilitary(s,age){
-/* [B196] 후계자 병역 — 18~19 미필 통지 / 20~27 학력·진로 기반 결정론적 판정 / 28+ 건강·면허 반영 / 기확정 상태 보존 */
+                                                                                     
 const p=s.player;const sys=eduSysOf(s);
-if(!p||!sys||!sys.military||!sys.military.required)return; /* [B209-F2] */
+if(!p||!sys||!sys.military||!sys.military.required)return;                
 const mpHeirB209=(typeof ensureMilPolicy==='function')?ensureMilPolicy(s):null;
-if(mpHeirB209&&mpHeirB209.mode==='volunteer')return; /* [B209-F2] 모병제 — 후계자 의무병역 없음 */
-if(p.gender!=='m'&&!(mpHeirB209&&mpHeirB209.femaleConscript))return; /* [B209-F2] 여성 징병제 미시행 — 여성 후계자 병역 대상 아님 */
+if(mpHeirB209&&mpHeirB209.mode==='volunteer')return;                                  
+if(p.gender!=='m'&&!(mpHeirB209&&mpHeirB209.femaleConscript))return;                                             
 if(!p.military||typeof p.military!=='object')p.military={status:'none',branch:null,startClock:null,endClock:null,qual:0};
 if(!p.flags)p.flags={};
 const a=Math.floor(+age||0);
@@ -25746,7 +25725,7 @@ if(['done','exempt','serving','served'].indexOf(p.military.status)>=0){
 if(p.military.status==='done'||p.military.status==='served')p.flags.veteranSupport=true;
 return;
 }
-/* [B213] F2 후계자 만 36세 이상(병역의무 연령 초과) — 입영 통지 대신 연령 초과 면제 처리 */
+                                                               
 if(a>=MIL_DRAFT_MAX_AGE+1){
 p.military={status:'exempt',branch:'exempt',startClock:null,endClock:null,exemptReason:MIL_AGE_OVER_REASON};
 p.flags.militaryEvent=true;p.flags.militaryEvent24=true;p.flags.milNoticeB198=true;p.flags.militaryDeferred=false;p.flags.deferredUntilAge=0;p.flags.militaryDeferUntilClock=0;
@@ -25755,7 +25734,7 @@ pushFeed(s,'승계 후계자 '+p.name+' ('+a+'세) — 병역의무 연령 초�
 return;
 }
 if(a<=19){
-p.flags.militaryEvent=true;p.flags.milNoticeB198=true; /* [B209-F2] */
+p.flags.militaryEvent=true;p.flags.milNoticeB198=true;                
 pushPending('military_enlist',{v:2,heirReturn:true,age:a});
 return;
 }
@@ -25765,7 +25744,7 @@ const hp=(p.stats&&typeof p.stats.health==='number')?p.stats.health:60;
 const h=milHeirHash(s,p,'mil'+a);
 const inSchool=(ed.stage==='univ'||ed.stage==='grad_m'||ed.stage==='grad_p');
 if(inSchool){
-p.flags.militaryEvent=true;p.flags.milNoticeB198=true; /* [B209-F2] */
+p.flags.militaryEvent=true;p.flags.milNoticeB198=true;                
 pushPending('military_enlist',{v:2,heirReturn:true,age:a});
 return;
 }
@@ -25805,14 +25784,14 @@ if(deg==='phd')return{level:'phd',doneAge:28};
 return{level:'highschool',doneAge:20};
 })();
 if(a<degInfo.doneAge){
-p.flags.militaryEvent=true;p.flags.milNoticeB198=true; /* [B209-F2] */
+p.flags.militaryEvent=true;p.flags.milNoticeB198=true;                
 pushPending('military_enlist',{v:2,heirReturn:true,age:a});
 return;
 }
 let br;
 if(hp<60)br='public';
 else{const r=h%100;br=r<58?'army':(r<69?'navy':(r<84?'air':'marine'));}
-p.military={status:'done',branch:br,startClock:null,endClock:null,qual:0,servedMonths:(typeof milServiceMonths==='function'?milServiceMonths(s,milServiceMonthsOf(s,br)):milServiceMonthsOf(s,br)) /* [B209-F2] */};
+p.military={status:'done',branch:br,startClock:null,endClock:null,qual:0,servedMonths:(typeof milServiceMonths==='function'?milServiceMonths(s,milServiceMonthsOf(s,br)):milServiceMonthsOf(s,br))                };
 p.flags.veteranSupport=true;
 const brKo=({army:'육군',navy:'해군',air:'공군',marine:'해병대',public:'공익(사회복무요원)'})[br]||br;
 pushFeed(s,'승계 후계자 '+p.name+' ('+a+'세) — 학력·나이 기준 병역을 마친 것으로 처리됩니다 ('+brKo+' · '+p.military.servedMonths+'개월).','info');
@@ -25829,7 +25808,7 @@ p.loans=[];
 p.cash=0;p.stocks={};p.fx={};p.fxCost={};p.coins={};p.goldBars=0;p.darkCash=0;
 if(p.bankAcct)p.bankAcct.balance=0;
 try{p.fin=finZeroAssets(p.fin);}catch(eFinZ){}
-p.properties=[];p.foundations=[];if(p.art)p.art.collection=[];try{if(sim._int&&sim._int.ulOnRenounce)sim._int.ulOnRenounce(s);}catch(eUlRen){} /* [B225] 한정승인·포기 시 VVIP 자산 소멸 */
+p.properties=[];p.foundations=[];if(p.art)p.art.collection=[];try{if(sim._int&&sim._int.ulOnRenounce)sim._int.ulOnRenounce(s);}catch(eUlRen){}                                  
 if(p.ip){p.ip.portfolio=[];p.ip.ipLoans=[];}
 p.businesses=[];p.vehicles={owned:['none'],current:'none'};
 if(p.research)p.research.patents=[];
@@ -25888,8 +25867,8 @@ l.origPrincipal=Math.max(0,Math.round(loanNum(l.principal,l.origPrincipal||0)));
 if(l.productId==='illegal_loan'){l.weeksLeft=Math.max(1,Math.round(loanNum(l.weeksLeft,1)));l.lastWeekAt=s.clock;}
 });
 }
-/* [B170] 성인 후계자 학력·경력 프로필 — 나이에 맞는 학력(18~19 고졸 · 20~21 전문대졸 전문학사 · 22세+ 4년제 대졸 학사)과
-   경력 개월을 산정한다. 후계자가 이미 가진 학력·직업·경력이 더 높으면 절대 강등하지 않고 보존한다. */
+                                                                                    
+                                                              
 function heirAdultProfileB170(age,child,old,s){
 const B170_R={none:0,highschool:1,univ:2,master:3,phd:4};
 const exEdu=(child&&child.edu&&typeof child.edu==='object')?child.edu:null;
@@ -25903,7 +25882,7 @@ let want={degree:'highschool',award:null,years:0,gradAge:18};
 if(age>=22)want={degree:'univ',award:'bachelor',years:4,gradAge:22};
 else if(age>=20)want={degree:'univ',award:'associate',years:2,gradAge:20};
 const exRank=B170_R[exDeg]||0,wantRank=B170_R[want.degree]||0;
-const chosen=exRank>wantRank?exDeg:want.degree; /* 기존 학력이 더 높으면 보존(강등 금지) */
+const chosen=exRank>wantRank?exDeg:want.degree;                             
 let newAward=null;
 if(chosen==='univ'){
 const hasB=exDegrees.some(function(d){return d&&(d.degree==='bachelor'||d.degree==='master'||d.degree==='phd');});
@@ -25916,15 +25895,15 @@ let wm=Math.max(0,Math.floor(Math.max(0,age-gradAge)*12));
 if(child&&typeof child.workMonths==='number'&&isFinite(child.workMonths)&&child.workMonths>wm)wm=Math.floor(child.workMonths);
 return{stage:'grad',degree:chosen,degrees:exDegrees,newAward:newAward,workMonths:wm,chosenFrom:(exRank>wantRank?'existing':'age')};
 }
-/* [B224-CASH] 초고액 현금 구간 float ULP 소실 완화 — 소액 잔돈 버퍼(_cashDust) 기반 정밀도 안전 가감
- *  - p.cash 는 기존과 같은 Number(세이브·기존 코드 100% 호환). p._cashDust(대기 잔돈) · p._cashDustBase(cash 기준값) 를 함께 둔다.
- *  - |cash| < 2^52: 기존처럼 즉시 반영(대기 잔돈 합산 후 0).
- *    |cash| ≥ 2^52: ULP(예: 9.896e19 → 16,384원) 미만의 가감은 _cashDust 에 누적하고 |누적| ≥ ULP/2 이면 p.cash 에 접어 넣은 뒤
- *    실제 반영액(after−before)만큼 _cashDust 에서 덜어 두 항의 합(base + dust)이 정확히 보존되게 한다.
- *    (8,000원 × 100회 = 800,000원 — p.cash 는 ULP 배수로만 움직이고 나머지는 _cashDust 가 보존)
- *  - NaN/Infinity 입력은 무시(0), 기존 cash/dust 가 NaN/Infinity 면 0으로 간주. 외부에서 p.cash 를 직접 바꾼 경우(_cashDustBase 불일치) 대기 잔돈 폐기.
- *  - cashEff(p)=실효 현금(cash + 대기 잔돈) · cashDelta(p,d)=가감 · cashFloorSub(p,amt)=Math.max(0, cash−amt) 대체.
- */
+                                                                           
+                                                                                                        
+                                              
+                                                                                                         
+                                                                              
+                                                                             
+                                                                                                                       
+                                                                                                        
+   
 var CASH_EXACT_LIMIT=4503599627370496;
 function _cashParts(p){
  var base=+p.cash;if(!isFinite(base))base=0;
@@ -25987,7 +25966,7 @@ if(old.rival){const owned=ownedRegions(s).length;if(old.rival.power>owned*8)riva
 const inheritDiscount=!!ensureGov(s).inheritTaxDiscount;
 const baseInhEst=successionTaxEstimate(s,{discount:inheritDiscount,rivalPenalty:rivalPenalty});
 const heirTierId=heirTierIdFor(old,baseInhEst.ab.net);
-/* [B197-F1a] 유언대용신탁 분배는 세액·유언 분배 확정 뒤로 이동 — 신탁 잔액이 과세표준에서 빠지지 않게 */
+                                                                    
 const willW=ensureWill(s);const willActive=!!willW.set;
 const willOptsAgreed=willTaxOptsFor(s,baseInhEst.netEstate);
 const willOpts=willActive?willExecutableOpts(s,baseInhEst.netEstate,baseInhEst.taxAmt):willOptsAgreed;
@@ -26020,7 +25999,7 @@ willOpts.donationAmt=donationPay;willOpts.creditPct=clamp(ratioFinal*1.5,0,0.5);
 inhEst=donationPay>0?successionTaxEstimate(s,{discount:inheritDiscount,rivalPenalty:rivalPenalty,donateDeduct:donationPay,donateCreditPct:willOpts.creditPct}):baseInhEst;
 taxSavedByWill=Math.max(0,baseInhEst.taxAmt-inhEst.taxAmt);
 }
-try{finTrustDistribute(s,old,idx);}catch(eT3){} /* [B197-F1a] 세액·유언 분배 확정 후 신탁 분배 — 미리보기와 같은 과세표준(신탁 포함)으로 계산 */
+try{finTrustDistribute(s,old,idx);}catch(eT3){}                                                                 
 const poolAfterDonate=cashPool-donationPay;
 const inhTaxPaid=Math.min(poolAfterDonate,inhEst.taxAmt);
 const inhUnpaid=Math.max(0,inhEst.taxAmt-inhTaxPaid);
@@ -26048,13 +26027,13 @@ try{
 if(willW.scholarshipPct>0){const exW=ensureExt(s);exW.scholars=(exW.scholars||0)+Math.max(1,Math.round(donationPaid/1e8));}
 }catch(eWlX){}
 }
-/* [B197-TDZa] 사회환원 세대 누적 리셋은 prevGenNo 선언 뒤로 이동 — TDZ ReferenceError 제거 */
+                                                                           
 const willRecord=willActive?(function(){
 const socW=Math.round(donationPaid*(willW.societyPct/Math.max(1,willW.societyPct+willW.scholarshipPct)));
 return{gen:s.generation||1,name:old.name,at:s.clock,donated:donationPaid,society:socW,scholarship:donationPaid-socW,spouse:spouseShare,children:siblingsShare,siblingShares:siblingShares,heir:cashKeep,taxSaved:taxSavedByWill,taxPaid:inhTaxPaid};
 })():null;
 if(willRecord){if(!Array.isArray(s.willHistory))s.willHistory=[];s.willHistory.unshift(willRecord);if(s.willHistory.length>20)s.willHistory.length=20;}
-const hpB170=heirAdultProfileB170(age,child,old,s); /* [B170] 50대 후계자 고졸·무직 초기화 방지 — 나이 맞는 학력 + 기존 학력·경력 보존 */
+const hpB170=heirAdultProfileB170(age,child,old,s);                                                           
 const estage=hpB170.stage,degree=hpB170.degree;
 const cs=child.stats||{};
 const trDef=familyChildTrackDef(child.track);
@@ -26069,23 +26048,23 @@ charm:clamp(Math.round(30+age*0.8+old.stats.charm*0.1+(cs.charm||0)*0.3+(tb.char
 };
 const gs=heirGpaSeed(age,child,stats,sys);
 const prevGenNo=s.generation||1;
-try{const gbR=ensureGiveback(s);if(gbR.genGen===prevGenNo){gbR.genDonated=0;gbR.lastAt=gbR.lastAt||s.clock;}}catch(eGbR){} /* [B197-TDZb] 승계 시 사회환원 세대 누적 리셋 (prevGenNo 선언 뒤 실행) */
+try{const gbR=ensureGiveback(s);if(gbR.genGen===prevGenNo){gbR.genDonated=0;gbR.lastAt=gbR.lastAt||s.clock;}}catch(eGbR){}                                                         
 s.generation=prevGenNo+1;
 s.birthClock=(child.birthClock!=null&&isFinite(child.birthClock))?child.birthClock:(s.clock-Math.round(age*365.2425*1440));
-const _heirExB197=(typeof finHeirExchangeSweep==='function')?finHeirExchangeSweep(old):{refund:0}; /* [B197-F2c] 승계 전 거래소 원화 예수금 환급액 산정·스테이킹 코인 원복 */
+const _heirExB197=(typeof finHeirExchangeSweep==='function')?finHeirExchangeSweep(old):{refund:0};                                                   
 s.player={
 name:child.name,gender:child.gender,tierId:heirTierId,countryId:old.countryId,groupId:old.groupId,regionId:old.regionId,
 stats:stats,traits:['가문 승계 '+s.generation+'세'],alive:true,death:null,
 needs:{hunger:70,fatigue:75,stress:15,social:60},
 body:{heightCm:child.gender==='f'?162:175,weightKg:child.gender==='f'?55:68,intakeToday:0,burnToday:0,type:'표준'},
 edu:{stage:estage,degree:degree,degrees:hpB170.degrees,electives:[],mastery:{},exams:[],afterSchool:'none',schoolDays:0,gpa:gs.gpa,gpaCount:gs.gpaCount,univMonths:0,major:null,tuitionPaid:0},
-job:(child&&child.job&&typeof child.job==='object')?child.job:null,parttime:null, /* [B170] 기존 직업이 있으면 보존(강등 금지) */
+job:(child&&child.job&&typeof child.job==='object')?child.job:null,parttime:null,                                  
 military:{status:'none',branch:null,startClock:null,endClock:null,qual:0},
 sports:{activeId:old.sports.activeId,prog:{},medals:{gold:0,silver:0,bronze:0},national:false,pension:0,pro:false},
 love:{partner:null,married:false,dateCount:0,childTries:0},
 spouse:null,children:[],candidates:[],
 cash:cashKeep,stocks:old.stocks,fx:old.fx,fxCost:old.fxCost||{},
-coins:old.coins||{},goldBars:old.goldBars||0,bankAcct:{balance:((old.bankAcct&&old.bankAcct.balance)||0)+((_heirExB197&&_heirExB197.refund)||0)}, /* [B197-F2d] 거래소 원화 예수금 → 은행 예금 환급 */
+coins:old.coins||{},goldBars:old.goldBars||0,bankAcct:{balance:((old.bankAcct&&old.bankAcct.balance)||0)+((_heirExB197&&_heirExB197.refund)||0)},                                       
 fin:(typeof finCloneForHeir==='function')?finCloneForHeir(old.fin):undefined,
 properties:(old.properties||[]).map(function(pp){return Object.assign({},pp);}),
 homes:(old.homes||[]).map(function(h){return Object.assign({},h,{lease:h.lease?Object.assign({},h.lease):null,mortgageUids:(h.mortgageUids||[]).slice(),presale:h.presale?Object.assign({},h.presale):null,redev:h.redev?Object.assign({},h.redev):null});}),
@@ -26114,7 +26093,7 @@ rival:null,currentAct:null,
 lifetime:{earned:cashKeep,spent:0,crimes:0,parttimeEarned:0,stockProfit:0,fxProfit:0,futProfit:0,taxSaved:0},log:[]
 };
 const newP=s.player;newP.classmates=newP.classmates||[];
-/* [B170] 성인 후계자 학력·경력 반영 — 학위 기록 합성(대졸/전문대졸), 경력 개월, 가문 임원(상속 법인 임원 지위) 승계 */
+                                                                              
 try{
 if(hpB170.newAward){
 const _b170Tier=hpB170.newAward==='associate'?'D':'C';
@@ -26215,7 +26194,7 @@ fam.history.push({gen:s.generation-1,name:old.name,at:s.clock,tier:prevPrestige.
 try{familyOnSuccession(s,old,child,prevPrestige);}catch(eGuildS){}
 if(fam.history.length>20)fam.history.shift();
 fam.heirIdx=null;fam.tierReached=prevPrestige.tierId;
-try{if(typeof clanRecordSuccessionB200==='function')clanRecordSuccessionB200(s,old,idx,{siblings:siblingShares,siblingsShare:siblingsShare,heirCash:cashKeep});}catch(eClanS){} /* [CLAN-B200-H3] 승계 시 비후계 형제·자매 방계 등록 */
+try{if(typeof clanRecordSuccessionB200==='function')clanRecordSuccessionB200(s,old,idx,{siblings:siblingShares,siblingsShare:siblingsShare,heirCash:cashKeep});}catch(eClanS){}                                          
 const taxPaidTxt=inhEst.taxAmt<=0
 ?'상속세 없음(공익기부 공제·과세표준 0)'
 :(inhUnpaid<=0
@@ -26244,7 +26223,7 @@ lfNW.familyFame=(lfNW.familyFame||0)+Math.min(20,Math.round(willOpts.donationPct
 }catch(eWlY){}
 }
 try{checkDynastyAchievements(s);}catch(errD12){}
-try{if(typeof window!=='undefined'&&window.RW_PROXY_POL&&typeof window.RW_PROXY_POL.onSuccession==='function')window.RW_PROXY_POL.onSuccession(s);}catch(_ePx224){} /* [B224-SUCC] 219/220 내 라인 승계 정합 */
+try{if(typeof window!=='undefined'&&window.RW_PROXY_POL&&typeof window.RW_PROXY_POL.onSuccession==='function')window.RW_PROXY_POL.onSuccession(s);}catch(_ePx224){}                                     
 save();
 return true;
 }
@@ -26270,14 +26249,14 @@ function hasLegislativeAuthority(s){
 const p=s.player;
 return!!(p.job&&p.job.id==='assembly'&&p.job.rankIdx>=4);
 }
-function enactLawDirectB204(lawId,targetId){ /* [B204] 구 즉시 시행 구현 — 내부 보존·미노출(우회 차단) */
+function enactLawDirectB204(lawId,targetId){                                           
 const s=S(),p=s.player;ensureGov(s);
 const act=L.BRANCH_ACTIONS.find(function(a){return a.id==='enactLaw';});
 const st=branchActionStatus(s,act);if(!st.ready)return fail(st.reason);
 const law=L.LAWS.find(function(x){return x.id===lawId;});if(!law)return fail('법안 없음');
 let target=null;
 if(law.target==='bizType'){if(!L.BIZ_MAP[targetId])return fail('대상 업종을 선택하세요');target=targetId;}
-if(law.target==='illegalBiz'){const bt=L.BIZ_MAP[targetId];if(!bt||!bt.illegal)return fail('지하 업종만 합법화할 수 있습니다 (인터넷 카지노·사설 토토 등)');target=targetId;}
+if(law.target==='illegalBiz'){const bt=L.BIZ_MAP[targetId];if(!bt||!bt.illegal)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };target=targetId;}
 if(law.target==='region'){if(!W.REGIONS[targetId])return fail('대상 구역을 선택하세요');target=targetId;}
 const jp=jobPostOf(s,'committee');
 const match=!!(jp&&(Array.isArray(law.committee)?law.committee.indexOf(jp.post.id)>=0:jp.post.id===law.committee));
@@ -26287,12 +26266,12 @@ const prev={corpTaxDelta:g.corpTaxDelta,leisureTaxDelta:g.leisureTaxDelta,regula
 let detail='';
 if(lawId==='corp_tax_down'){g.corpTaxDelta=Math.round(clamp(g.corpTaxDelta-0.02*power,-0.06,0.06)*1000)/1000;detail='법인세 누적 '+(g.corpTaxDelta>=0?'+':'')+Math.round(g.corpTaxDelta*100)+'%p';}
 else if(lawId==='corp_tax_up'){g.corpTaxDelta=Math.round(clamp(g.corpTaxDelta+0.02*power,-0.06,0.06)*1000)/1000;detail='법인세 누적 '+(g.corpTaxDelta>=0?'+':'')+Math.round(g.corpTaxDelta*100)+'%p';}
-else if(lawId==='leisure_tax_down'){g.leisureTaxDelta=Math.round(clamp(g.leisureTaxDelta-0.05*power,-0.15,0.15)*1000)/1000;detail='유흥세 누적 '+(g.leisureTaxDelta>=0?'+':'')+Math.round(g.leisureTaxDelta*100)+'%p';}
-else if(lawId==='leisure_tax_up'){g.leisureTaxDelta=Math.round(clamp(g.leisureTaxDelta+0.05*power,-0.15,0.15)*1000)/1000;detail='유흥세 누적 '+(g.leisureTaxDelta>=0?'+':'')+Math.round(g.leisureTaxDelta*100)+'%p';}
+else if(lawId==='leisure_tax_down'){g.leisureTaxDelta=Math.round(clamp(g.leisureTaxDelta-0.05*power,-0.15,0.15)*1000)/1000;detail=''+(g.leisureTaxDelta>=0?'+':'')+Math.round(g.leisureTaxDelta*100)+'%p';}
+else if(lawId==='leisure_tax_up'){g.leisureTaxDelta=Math.round(clamp(g.leisureTaxDelta+0.05*power,-0.15,0.15)*1000)/1000;detail=''+(g.leisureTaxDelta>=0?'+':'')+Math.round(g.leisureTaxDelta*100)+'%p';}
 else if(lawId==='regulate_biz'){g.regulated[target]=true;delete g.legalized[target];detail=L.BIZ_MAP[target].name+' 규제 (매출 ×0.75 · 신규 개업 금지)';}
 else if(lawId==='legalize_biz'){g.legalized[target]=true;delete g.regulated[target];detail=L.BIZ_MAP[target].name+' 합법화 (단속·탈세 리스크 제거 · 세율 15%)';}
 else if(lawId==='greenbelt'){g.greenbelt[target]=true;detail=W.REGIONS[target].fullName+' 그린벨트 해제 (지가 ×1.25 · 세수 ×1.3)';}
-/* [B198] 국방위 병역법 개정안 6종 — s.policy.military 적용 (이미 시행 중이면 중복 발의 차단 안내) */
+                                                                          
 else if(MIL_POLICY_LAW_IDS.indexOf(lawId)>=0){const _mpR=milPolicyEnact(s,lawId);if(!_mpR||_mpR.fail)return fail((_mpR&&_mpR.fail)||'병역법 정책을 적용할 수 없습니다');detail=_mpR.detail;}
 g.history.unshift({lawId:lawId,name:law.name,target:target,detail:detail,at:s.clock,by:p.name,match:match,prev:prev,repealedAt:0});
 if(g.history.length>30)g.history.length=30;
@@ -26305,7 +26284,7 @@ if(target&&W.REGIONS[target]&&s.regions[target]&&lawId!=='greenbelt'){const trs=
 pushNews(s,{tag:'[속보]',cat:'politics',headline:"국회, '"+law.name+"' 본회의 가결 — "+(target&&W.REGIONS[target]?W.REGIONS[target].fullName+' 지가·세수 변동 (+3%)':(detail||'정책 변화')),body:'찬반 표결 끝에 통과. 다음 시장 틱부터 지가·세수·지지율에 반영.',effects:target&&W.REGIONS[target]?{region:{id:target,support:2}}:null,kind:'good'});
 return ok({law:law,detail:detail});
 }
-/* [B199] ===== 국회 17개 상임위 · 법안 파이프라인(발의 → 법사위 체계·자구 심사 → 본회의 표결 → 시행·개정·폐지) ===== */
+                                                                                     
 function assemblyCommitteeOf(s){
 const p=s&&s.player;if(!p||!p.job||p.job.id!=='assembly')return{main:null,conc:null,ids:[]};
 const M=(L.ASSEMBLY_COMMITTEE_MAP||{});
@@ -26317,7 +26296,7 @@ return{main:main,conc:conc,ids:ids};
 }
 function assemblyPolicyOf(s){const g=ensureGov(s);if(!g.policy||typeof g.policy!=='object')g.policy={};return g.policy;}
 function assemblyPolicyNum(s,key){try{const pl=assemblyPolicyOf(s);const v=pl[key];return(typeof v==='number'&&isFinite(v))?v:0;}catch(eB199p){return 0;}}
-function assemblyBillDef(id){return (L.ASSEMBLY_BILL_MAP&&L.ASSEMBLY_BILL_MAP[id])||(typeof b204LegacyDef==='function'?b204LegacyDef(id):null);} /* [B204] 기존 LAWS 13종 통합 조회 */
+function assemblyBillDef(id){return (L.ASSEMBLY_BILL_MAP&&L.ASSEMBLY_BILL_MAP[id])||(typeof b204LegacyDef==='function'?b204LegacyDef(id):null);}                               
 function assemblyBillsOf(s){const g=ensureGov(s);if(!Array.isArray(g.bills))g.bills=[];if(typeof g.billSeq!=='number')g.billSeq=0;return g.bills;}
 function assemblyActiveBillOf(s,lawId){const arr=assemblyBillsOf(s);for(let i=arr.length-1;i>=0;i--){const b=arr[i];if(b&&b.lawId===lawId&&b.status==='enacted'&&(b.mode==='enact'||b.mode==='amend'))return b;}return null;}
 function assemblyPendingBillOf(s,lawId){return assemblyBillsOf(s).find(function(b){return b&&b.lawId===lawId&&b.status==='proposed';})||null;}
@@ -26325,7 +26304,7 @@ function assemblyBillValueClamp(def,v){
 const st=def.step||0.01;const n=(typeof v==='number'&&isFinite(v))?v:def.base;const c=clamp(n,def.min,def.max);
 const k=Math.round((c-def.min)/st);return Math.round((def.min+k*st)*1e6)/1e6;
 }
-function assemblyBillValText(def,v){if(!def)return'';if(def.kind==='corpTax'||def.kind==='leisureTax')return'−'+(Math.round(v*1000)/10)+'%p'; /* [B209-F5] */return def.pct?((Math.round(v*1000)/10)+'%'):((Math.round(v*10)/10)+'%p');}
+function assemblyBillValText(def,v){if(!def)return'';if(def.kind==='corpTax'||def.kind==='leisureTax')return'−'+(Math.round(v*1000)/10)+'%p';                return def.pct?((Math.round(v*1000)/10)+'%'):((Math.round(v*10)/10)+'%p');}
 function assemblyBillSupportShift(s,delta){
 const rows=[];if(!delta)return rows;
 ownedRegions(s).forEach(function(r){const rs=s.regions[r.id];const b0=(typeof rs.support==='number')?rs.support:0;const a0=Math.round(clamp(b0+delta,0,100)*100)/100;rs.support=a0;rows.push({id:r.id,delta:Math.round((a0-b0)*100)/100});});
@@ -26333,7 +26312,7 @@ return rows;
 }
 function assemblyBillApply(s,bill,def){
 const g=ensureGov(s);const v=bill.value;const applied={kind:def.kind,rows:null,supportRows:null};
-/* [B208] F3 — 시행 직전 값 prev 스냅샷(위헌 심판 시 정확 원복용) */
+                                                  
 const prevSnap={};
 if(def.kind==='policy'){prevSnap.policyField=def.field;prevSnap.policyVal=assemblyPolicyNum(s,def.field);}
 if(def.kind==='corpTax')prevSnap.corpTaxDelta=(typeof g.corpTaxDelta==='number')?g.corpTaxDelta:0;
@@ -26348,7 +26327,7 @@ else if(def.kind==='support'){applied.rows=assemblyBillSupportShift(s,v);}
 else if(def.kind==='regionIncome'||def.kind==='regionPrice'){const key=def.kind==='regionIncome'?'incomeMult':'priceMult';const rows=[];ownedRegions(s).forEach(function(r){const rs=s.regions[r.id];const b0=(typeof rs[key]==='number'&&rs[key]>0)?rs[key]:1;const a0=Math.round(clamp(b0*(1+v),0.2,5)*1e4)/1e4;rs[key]=a0;rows.push({id:r.id,factor:Math.round((a0/b0)*1e4)/1e4});});applied.rows=rows;}
 if(def.support)applied.supportRows=assemblyBillSupportShift(s,def.support);
 applied.at=s.clock;bill.applied=applied;
-/* [B208] F3 — 199 상임위 17법안도 g.history에 기록(위헌 심판 대상). b199:true로 legacy 13종 항목과 구분 */
+                                                                                     
 try{if(!Array.isArray(g.history))g.history=[];g.history.unshift({lawId:def.id,name:bill.name||def.name,target:'',detail:def.desc||def.name,at:s.clock,by:(s.player&&s.player.name)||'',match:!!bill.match,prev:prevSnap,repealedAt:0,billId:bill.id,b199:true});if(g.history.length>30)g.history.length=30;}catch(eB208h){}
 return applied;
 }
@@ -26363,11 +26342,11 @@ const key=a.kind==='regionIncome'?'incomeMult':(a.kind==='regionPrice'?'priceMul
 a.rows.forEach(function(row){const rs=s.regions[row.id];if(!rs)return;if(key){const cur=(typeof rs[key]==='number'&&rs[key]>0)?rs[key]:1;rs[key]=Math.round(clamp(cur/(row.factor||1),0.2,5)*1e4)/1e4;}else{rs.support=Math.round(clamp((rs.support||0)-(row.delta||0),0,100)*100)/100;}});
 }
 if(Array.isArray(a.supportRows)){a.supportRows.forEach(function(row){const rs=s.regions[row.id];if(!rs)return;rs.support=Math.round(clamp((rs.support||0)-(row.delta||0),0,100)*100)/100;});}
-/* [B208] F3 — 국회 개정·폐지로 실효된 199 법안의 g.history 항목도 repealedAt 동기화(위헌 심판 대상에서 제외) */
+                                                                                   
 try{for(let hi=0;hi<(g.history||[]).length;hi++){const h=g.history[hi];if(h&&h.b199&&h.billId===bill.id&&!h.repealedAt){h.repealedAt=s.clock;h.repealedBy='국회 개정·폐지';break;}}}catch(eB208r){}
 return true;
 }
-function assemblyBillRestorePrev(s,bill){ /* [B208] F3 — 199 법안 위헌 원복: applied.prev 스냅샷으로 정확 복원 */
+function assemblyBillRestorePrev(s,bill){                                                         
 const g=ensureGov(s);const a=bill&&bill.applied;const pv=a&&a.prev;if(!pv||typeof pv!=='object')return false;
 if(pv.policyField!=null){const pl=assemblyPolicyOf(s);pl[pv.policyField]=(typeof pv.policyVal==='number')?pv.policyVal:0;}
 if(typeof pv.corpTaxDelta==='number')g.corpTaxDelta=pv.corpTaxDelta;
@@ -26376,7 +26355,7 @@ if(pv.support&&typeof pv.support==='object'){Object.keys(pv.support).forEach(fun
 if(pv.mult&&pv.multKey&&typeof pv.mult==='object'){Object.keys(pv.mult).forEach(function(id){const rs=s.regions&&s.regions[id];if(rs)rs[pv.multKey]=pv.mult[id];});}
 return true;
 }
-function proposeBill(lawId,opts){ /* [B204] 통합 발의 — 199 상임위 법안 17 + 기존 LAWS 13 */
+function proposeBill(lawId,opts){                                                
 const s=S(),p=s.player;const g=ensureGov(s);
 if(!hasLegislativeAuthority(s))return fail('법안 발의는 국회의원 이상만 가능합니다');
 const def=assemblyBillDef(lawId);if(!def)return fail('법안 없음');
@@ -26389,11 +26368,11 @@ const tchk=b204LegacyTargetCheck(def,target);if(tchk)return fail(tchk);
 if(isLeg){
 if(b204PendingFor(s,lawId,target))return fail('이미 국회에 계류 중인 법안입니다 — 법사위 심사·본회의 표결을 먼저 마치세요');
 const blk=b204LegacyGate(s,lawId,target,p);if(blk)return fail(blk);
-const cdL=b204BillCooldown(s,lawId,target,def);if(cdL)return fail(cdL); /* [B207] 같은 법안 7일 재발의 쿨다운 */
+const cdL=b204BillCooldown(s,lawId,target,def);if(cdL)return fail(cdL);                              
 }else{
 if(assemblyPendingBillOf(s,lawId))return fail('이미 국회에 계류 중인 법안입니다 — 법사위 심사·본회의 표결을 먼저 마치세요');
 if(assemblyActiveBillOf(s,lawId))return fail('이미 시행 중인 법안입니다 — 개정안·폐지안을 발의하세요');
-const cdR=b204BillCooldown(s,lawId,'',def);if(cdR)return fail(cdR); /* [B207] 같은 법안 7일 재발의 쿨다운 */
+const cdR=b204BillCooldown(s,lawId,'',def);if(cdR)return fail(cdR);                              
 }
 const cm=assemblyCommitteeOf(s);const cmArr=Array.isArray(def.committee)?def.committee:[def.committee];
 const match=cmArr.some(function(c){return cm.ids.indexOf(c)>=0;});
@@ -26408,10 +26387,10 @@ function amendBill(lawId,opts){
 const s=S(),p=s.player;const g=ensureGov(s);
 if(!hasLegislativeAuthority(s))return fail('법안 개정은 국회의원 이상만 가능합니다');
 const def=assemblyBillDef(lawId);if(!def)return fail('법안 없음');
-if(def.kind==='legacy')return fail('기존 법률은 수치 개정 대상이 아닙니다 — 폐지안 발의 후 재발의로 변경하세요'); /* [B204] */
+if(def.kind==='legacy')return fail('기존 법률은 수치 개정 대상이 아닙니다 — 폐지안 발의 후 재발의로 변경하세요');             
 const cur=assemblyActiveBillOf(s,lawId);if(!cur)return fail('시행 중인 법안만 개정할 수 있습니다');
 if(assemblyPendingBillOf(s,lawId))return fail('이미 계류 중인 개정·폐지안이 있습니다');
-const cdA=b204BillCooldown(s,lawId,'',def);if(cdA)return fail(cdA); /* [B207] 같은 법안 7일 재발의 쿨다운 */
+const cdA=b204BillCooldown(s,lawId,'',def);if(cdA)return fail(cdA);                              
 const value=assemblyBillValueClamp(def,opts&&opts.value!=null?opts.value:def.base);
 if(Math.abs(value-cur.value)<1e-9)return fail('현행 수치와 같은 개정안입니다 — 다른 수치를 입력하세요');
 const cm=assemblyCommitteeOf(s);const match=cm.ids.indexOf(def.committee)>=0;
@@ -26420,7 +26399,7 @@ assemblyBillsOf(s).push(bill);
 pushFeed(s,'법안 개정안 발의: 「'+def.name+'」 '+assemblyBillValText(def,cur.value)+' → '+assemblyBillValText(def,value)+' — 법사위 심사 대기','info');
 return ok({bill:bill});
 }
-function repealBill(idOrLawId,opts){ /* [B204] 폐지안 — 기존 LAWS 13종(대상 포함) 지원 */
+function repealBill(idOrLawId,opts){                                         
 const s=S(),p=s.player;const g=ensureGov(s);
 if(!hasLegislativeAuthority(s))return fail('법안 폐지는 국회의원 이상만 가능합니다');
 const bills=assemblyBillsOf(s);
@@ -26436,10 +26415,10 @@ const def=assemblyBillDef(cur.lawId);if(!def)return fail('법안 없음');
 const isLeg=(def.kind==='legacy');
 if(isLeg){
 if(b204PendingFor(s,cur.lawId,cur.target||''))return fail('이미 계류 중인 개정·폐지안이 있습니다');
-const cdRl=b204BillCooldown(s,cur.lawId,cur.target||'',def);if(cdRl)return fail(cdRl); /* [B207] 같은 법안 7일 재발의 쿨다운 */
+const cdRl=b204BillCooldown(s,cur.lawId,cur.target||'',def);if(cdRl)return fail(cdRl);                              
 }else{
 if(assemblyPendingBillOf(s,cur.lawId))return fail('이미 계류 중인 개정·폐지안이 있습니다');
-const cdRp=b204BillCooldown(s,cur.lawId,'',def);if(cdRp)return fail(cdRp); /* [B207] 같은 법안 7일 재발의 쿨다운 */
+const cdRp=b204BillCooldown(s,cur.lawId,'',def);if(cdRp)return fail(cdRp);                              
 }
 const cm=assemblyCommitteeOf(s);const cmArr=Array.isArray(def.committee)?def.committee:[def.committee];
 const match=cmArr.some(function(c){return cm.ids.indexOf(c)>=0;});
@@ -26473,11 +26452,11 @@ if(bill.status!=='proposed')return fail('이미 표결이 끝난 법안입니다
 if(bill.stage==='held')return fail('법사위 체계·자구 심사에서 보류된 법안입니다 — 법사위 재심사(통과) 후 상정하세요');
 if(bill.stage!=='reviewed')return fail('법사위 체계·자구 심사(통과)를 거치지 않은 법안은 본회의에 상정할 수 없습니다');
 const def=assemblyBillDef(bill.lawId);if(!def)return fail('법안 없음');
-let _b221B={mp:0,pres:0,mpCount:0,presCount:0};try{if(root.RW_PROXY_POL_B221&&root.RW_PROXY_POL_B221.voteBonus)_b221B=root.RW_PROXY_POL_B221.voteBonus(s);}catch(eB221){} /* [B221] 내 라인 국회의원·대통령 199 표결 시너지 */
-let chance=0.5+(bill.match?0.20:0)+clamp(bill.legiBonus||0,0,0.30)+(p.job.rankIdx>=5?0.05:0)+(p.job.rankIdx>=6?0.10:0)+(_b221B.mp||0)+(_b221B.pres||0);bill.proxyBonus=_b221B; /* [B221] */
+let _b221B={mp:0,pres:0,mpCount:0,presCount:0};try{if(root.RW_PROXY_POL_B221&&root.RW_PROXY_POL_B221.voteBonus)_b221B=root.RW_PROXY_POL_B221.voteBonus(s);}catch(eB221){}                                      
+let chance=0.5+(bill.match?0.20:0)+clamp(bill.legiBonus||0,0,0.30)+(p.job.rankIdx>=5?0.05:0)+(p.job.rankIdx>=6?0.10:0)+(_b221B.mp||0)+(_b221B.pres||0);bill.proxyBonus=_b221B;             
 chance=clamp(Math.round(chance*100)/100,0.05,0.95);
 bill.voteChance=chance;bill.decidedAt=s.clock;bill.decidedBy=p.name;
-if(rnd()>=chance){bill.status='rejected';bill.stage='rejected';pushFeed(s,'본회의 표결 부결: 「'+bill.name+'」 (가결 확률 '+Math.round(chance*100)+'%) — 재발의 가능 (같은 법안 7일 쿨다운)','warn'); /* [B207] */return ok({passed:false,chance:chance,bill:bill});}
+if(rnd()>=chance){bill.status='rejected';bill.stage='rejected';pushFeed(s,'본회의 표결 부결: 「'+bill.name+'」 (가결 확률 '+Math.round(chance*100)+'%) — 재발의 가능 (같은 법안 7일 쿨다운)','warn');             return ok({passed:false,chance:chance,bill:bill});}
 let detail='';
 if(def.kind==='legacy'){
 if(bill.mode==='enact'){
@@ -26495,7 +26474,7 @@ else if(bill.mode==='repeal'){const old=bills.find(function(x){return x&&x.id===
 bill.status='enacted';bill.stage='enacted';
 if(p.job)p.job.perf=clamp(p.job.perf+18,0,999);
 pushFeed(s,'본회의 가결: 「'+bill.name+'」 — '+detail+' ('+b204ValText(def,bill)+' · 가결 확률 '+Math.round(chance*100)+'%)','good');
-if(def.kind==='legacy'&&bill.mode==='enact')b204LegacyNews(s,bill,def,detail); /* [B207] 기존 법률 13종 가결 [속보] 피드 복원(effects 없음 · 지지율 이중 가산 0) */
+if(def.kind==='legacy'&&bill.mode==='enact')b204LegacyNews(s,bill,def,detail);                                                               
 return ok({passed:true,chance:chance,bill:bill,detail:detail});
 }
 function oversightHearing(factionId){
@@ -26507,7 +26486,7 @@ const regs=ownedRegionsBy(s,factionId);if(!regs.length)return fail('세력이 �
 const jp=jobPostOf(s,'committee');const strong=jp&&jp.post.id==='legi';
 govStart(s,act);
 f.power=round2(f.power*(strong?0.82:0.86));
-const seize=Math.round(f.cash*(strong?0.10:0.06)*(1+clamp(assemblyPolicyNum(s,'intelBoost'),0,1))); /* [B199-intel] 국정조사 지원 — 자금 추징 강화 */f.cash=Math.max(0,f.cash-seize);
+const seize=Math.round(f.cash*(strong?0.10:0.06)*(1+clamp(assemblyPolicyNum(s,'intelBoost'),0,1)));                                      f.cash=Math.max(0,f.cash-seize);
 regs.forEach(function(r){s.regions[r.id].support=clamp(s.regions[r.id].support-22,0,100);});
 ownedRegions(s).forEach(function(r){s.regions[r.id].support=clamp(s.regions[r.id].support+2,0,100);});
 if(p.job)p.job.perf=clamp(p.job.perf+22,0,999);addStat(p,'politics',1.5);
@@ -26710,7 +26689,7 @@ function ccUnconstitutional(){
 const s=S(),p=s.player;const g=ensureGov(s);
 const act=L.BRANCH_ACTIONS.find(function(a){return a.id==='ccUnconstitutional';});
 const st=branchActionStatus(s,act);if(!st.ready)return fail(st.reason);
-/* [B208] F3 — 199 상임위 17법안도 위헌 심판 대상(g.history b199 항목). 이미 실효된 항목은 건너뛰고 최신 유효 법률 1건을 고른다. */
+                                                                                              
 let entry=null;let bill199=null;
 const hist208=(g.history||[]);
 for(let hi=0;hi<hist208.length;hi++){
@@ -26721,7 +26700,7 @@ entry=h;break;
 if(!entry)return fail('무효화할 국회 법률이 없습니다');
 govStart(s,act);
 if(entry.b199){
-/* 199 법안: applied.prev 스냅샷으로 정확 원복 + 파이프라인 빌 status='repealed' · ccVoided=true 동기화 */
+                                                                                      
 let restored=false;
 try{restored=assemblyBillRestorePrev(s,bill199);}catch(e208r1){restored=false;}
 if(!restored){try{assemblyBillRevert(s,bill199);}catch(e208r2){}}
@@ -26738,8 +26717,8 @@ if(entry.lawId==='regulate_biz')g.regulated[entry.target]=!!pv.regulated;
 if(entry.lawId==='legalize_biz')g.legalized[entry.target]=!!pv.legalized;
 if(entry.lawId==='greenbelt')g.greenbelt[entry.target]=!!pv.greenbelt;
 entry.repealedAt=s.clock;entry.repealedBy=p.name;
-try{if(MIL_POLICY_LAW_IDS.indexOf(entry.lawId)>=0)milPolicyRevert(s,entry);}catch(eB198R){} /* [B198] 헌재 위헌 결정 — 병역법 정책 원복 */
-try{if(typeof b204SyncAfterCC==='function')b204SyncAfterCC(s,entry);}catch(eB204cc){} /* [B204] 위헌 결정 → 파이프라인 법안 상태 동기화 */
+try{if(MIL_POLICY_LAW_IDS.indexOf(entry.lawId)>=0)milPolicyRevert(s,entry);}catch(eB198R){}                                  
+try{if(typeof b204SyncAfterCC==='function')b204SyncAfterCC(s,entry);}catch(eB204cc){}                                     
 if(p.job)p.job.perf=clamp(p.job.perf+25,0,999);addStat(p,'politics',1);
 pushFeed(s,'헌법재판소 위헌 결정: 「'+entry.name+'」 법률 무효화!','good');
 return ok({repealed:entry});
@@ -26870,7 +26849,7 @@ pushFeed(s,b.name+' 홀세일·프랍 트레이딩 '+(gain>=0?'수익 +':'손실
 return ok({gain:gain});
 }
 function stockManipulate(uid,stockId){
-const s=S(),p=s.player;if(!s.settings.adultMode)return fail('성인 모드(19세)에서만 가능합니다');
+const s=S(),p=s.player;if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const b=finBizOf(s,'finance_sec',uid)||finBizOf(s,'finance_am',uid);if(!b)return fail('증권사 또는 자산운용사 사업체가 필요합니다');
 const ops=ensureBizOps(b);const cd=bizCdLeft(ops,'lastManipAt',90);if(cd>0)return fail('쿨다운 '+cd+'일');
 const st=stockByIdIn(s,stockId);if(!st)return fail('종목을 선택하세요');
@@ -26957,7 +26936,7 @@ pushFeed(s,b.name+' 합법 대부업 대출 취급 (법정 최고금리 연 20% 
 return ok();
 }
 if(actionId==='loanSharkCollect'){
-if(!s.settings.adultMode)return fail('성인 모드(19세)에서만 가능합니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(kind!=='finance_loan_dark')return fail('불법 사채 사업체에서만 가능합니다');
 const cd=bizCdLeft(ops,'lastCollectAt',20);if(cd>0)return fail('쿨다운 '+cd+'일');
 ops.lastCollectAt=s.clock;ops.loans=(ops.loans||100)+30;
@@ -26967,7 +26946,7 @@ pushFeed(s,b.name+' 불법 사채 선이자 떼기·일수 폭리 수취 +'+fmtW
 return ok({gain:gain});
 }
 if(actionId==='loanSharkThug'){
-if(!s.settings.adultMode)return fail('성인 모드(19세)에서만 가능합니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cd=bizCdLeft(ops,'lastThugAt',45);if(cd>0)return fail('쿨다운 '+cd+'일');
 if(!(p.job&&p.job.id==='gang'&&p.job.rankIdx>=2)&&!(p.gang&&(p.gang.troops||0)>0))return fail('조직 폭력 행동대(조폭 직업 행동대장 이상 또는 조직 행동대)가 필요합니다');
 ops.lastThugAt=s.clock;ops.thugUses=(ops.thugUses||0)+1;
@@ -27008,7 +26987,7 @@ return ok({pay:pay});
 if(actionId==='mpSetFee'){
 if(kind!=='mp_day')return fail('일용직 인력사무소에서만 가능합니다');
 const on=arg==='illegal';
-if(on&&!s.settings.adultMode)return fail('성인 모드(19세)에서만 가능합니다');
+if(on&&!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 ops.illegalFee=on;
 pushFeed(s,b.name+' 소개 수수료 체계: '+(on?'불법 과다 알선료 (매출 ↑ · 단속 위험 ↑)':'법정 소개 수수료 (일당 10%)'),on?'warn':'info');
 return ok();
@@ -27093,12 +27072,12 @@ pushFeed(s,b.name+' 고용허가제(E-9) 외국인력 20명 매칭 — 농어촌
 }
 if(actionId==='mpDarkBroker'){
 if(kind!=='mp_dark')return fail('불법 인력 브로커 사업체에서만 가능합니다');
-if(!s.settings.adultMode)return fail('성인 모드에서만 가능합니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cd=bizCdLeft(ops,'lastBrokerAt',20);if(cd>0)return fail('쿨다운 '+cd+'일');
 ops.lastBrokerAt=s.clock;ops.workers=(ops.workers||0)+5;
 const gain=Math.round(priceOf(s,(1.2+rnd()*1.5)*1e8));cashDelta(p,+(gain));p.lifetime.earned+=gain;p.lifetime.crimes++;
 p.corruptionRisk=clamp(p.corruptionRisk+10,0,100);
-pushFeed(s,b.name+' 미등록 외국인·유흥업소 불법 알선 초고수수료 +'+fmtWonX(gain)+' — 출입국·경찰 단속 위험','warn');return ok({gain:gain});
+pushFeed(s,b.name+''+fmtWonX(gain)+' — 출입국·경찰 단속 위험','warn');return ok({gain:gain});
 }
 if(actionId==='mpDarkHide'){
 if(kind!=='mp_dark')return fail('불법 인력 브로커 사업체에서만 가능합니다');
@@ -27111,9 +27090,9 @@ return fail('알 수 없는 맨파워 권한');
 }
 function nightAction(actionId,uid,arg,arg2){
 const s=S(),p=s.player;ensurePlayerExtras(p);
-if(!s.settings.adultMode)return fail('성인 모드(19세)에서만 이용할 수 있는 유흥 경영입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const b=p.businesses.find(function(x){return x.uid===uid&&!x.seized;});
-if(!b||!isNightKind(bizKind(b.typeId)))return fail('유흥업소 사업체가 필요합니다');
+if(!b||!isNightKind(bizKind(b.typeId)))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const bt=L.BIZ_MAP[b.typeId];const nt=L.NIGHT_TYPES[b.typeId]||{};const ops=ensureBizOps(b);
 if(actionId==='nightBottle'){ops.bottle=clamp(+arg==null?1:+arg,0,2);pushFeed(s,b.name+' 주대(양주·샴페인·맥주 마진) 체계: '+['저가','표준','프리미엄'][ops.bottle],'info');return ok();}
 if(actionId==='nightRoom'){ops.room=clamp(+arg==null?1:+arg,0,2);pushFeed(s,b.name+' 룸비(룸 이용료·최소주문 정산) 등급: '+['없음','표준','VIP 최소주문'][ops.room],'info');return ok();}
@@ -27199,11 +27178,11 @@ ops.cashOnly=arg==='on';
 pushFeed(s,b.name+' 매출 관리: '+(ops.cashOnly?'현금 매출 비중 확대 (전산 추적↓ · 고난이도 추적 현금)':'카드·계좌 매출 정상 기록'),ops.cashOnly?'warn':'info');
 return ok();
 }
-void arg2;return fail('알 수 없는 유흥업소 권한');
+void arg2;return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 }
 function futOpen(futId,dir,qty,lev,autoRoll){
 const s=S(),p=s.player;initFutures(s);ensurePlayerExtras(p);
-if(ageOf(s)<19)return fail('미성년자는 선물·옵션 등 파생상품(레버리지) 거래를 할 수 없습니다 (만 19세 이상)');
+if(ageOf(s)<19)return fail('미성년자는 선물·옵션 등 파생상품(레버리지) 거래를 할 수 없습니다 (성인)');
 const f=futDef(futId);if(!f)return fail('선물 종목 없음');
 if(f.cur==='USD'||f.fxId){const dgFut=dlcGuardCurrency(s,f.fxId||'USD');if(dgFut)return fail(dgFut);}
 if(sim.futB137RouteOpen){const r137=sim.futB137RouteOpen(s,futId,dir,qty,lev,autoRoll);if(r137)return r137;}
@@ -27273,7 +27252,7 @@ return o.reduce(function(a,r){return a+s.regions[r.id].support;},0)/o.length;
 function purgeSubordinate(uid){
 const s=S(),p=s.player;const i=p.subordinates.findIndex(function(x){return x.uid===uid;});if(i<0)return fail('심복 없음');
 const sub=p.subordinates[i];
-/* [B226] #15 숙청 전에 219/220 내 라인 노드·서브트리·공직을 명시적으로 정리(무통지 소실 방지) */
+                                                                   
 let _px=null;try{if(root.RW_PROXY_POL&&typeof root.RW_PROXY_POL.onPurge==='function')_px=root.RW_PROXY_POL.onPurge(uid,s);}catch(ePx){}
 p.subordinates.splice(i,1);
 s.stats.purged=(s.stats.purged||0)+1;
@@ -27281,7 +27260,7 @@ pushFeed(s,'심복 '+sub.name+' 숙청 — 조직 기강 확립'+((_px&&_px.remo
 try{const np=npcOfSub(s,sub);if(np)npcRemember(s,np.id,'grudge',sub.name+' 숙청(배신) — 원한',2);}catch(e){}
 return ok((_px&&_px.removedCount)?{linePurged:true,lineRemoved:_px.removedCount,lineOffices:_px.offices,lineAreas:_px.areas}:{});
 }
-/* [B196] 징병제 현실화 — 학적별 입영연기(병역법 시행령 §124)·비학생 연기(§129/§129의2)·군의관/공보의 계급 분리·중복입대 차단 */
+                                                                                       
 function milCountrySys(s){var p=s&&s.player;return L.EDUCATION[(p&&p.countryId)||'kr']||L.EDUCATION.kr;}
 function milCountryName(s){var sy=milCountrySys(s);return(sy&&sy.name)||'대한민국';}
 function milIsKR(s){var p=s&&s.player;return!p||((p.countryId||'kr')==='kr');}
@@ -27321,18 +27300,18 @@ function milSetDeferAge(s2,p2,limitAge,msg){if(!milEnlistGuard(s2,p2))return fal
 function milPostponeUsed(p){var f=(p&&p.flags)||{};return{days:Math.max(0,Math.round(+f.milPostponeDays||0)),count:Math.max(0,Math.round(+f.milPostponeCount||0))};}
 function milPostponeCanUse(p){var u=milPostponeUsed(p);return u.count<5&&u.days<730;}
 function milSetDeferDays(s2,p2,days,msg,counted){if(!milEnlistGuard(s2,p2))return false;p2.flags=p2.flags||{};if(counted!==false){var u=milPostponeUsed(p2);if(u.count>=5||u.days+days>730)return false;p2.flags.milPostponeDays=u.days+days;p2.flags.milPostponeCount=u.count+1;}p2.flags.militaryDeferred=true;p2.flags.militaryEvent=false;p2.flags.militaryEvent24=false;p2.flags.militaryDeferUntilClock=s2.clock+Math.round(days*DAY_MIN);p2.flags.deferredUntilAge=0;pushFeed(s2,msg,'info');return true;}
-function milJobEligibleForPostpone(p){if(!p||!p.job||!p.job.id)return false;var jd=L.JOB_MAP[p.job.id]||{};if(jd.cat==='조직'||jd.cat==='유흥')return false;if(p.job.id==='gang'||p.job.id==='nightlife')return false;if(jd.illegal||jd.dark)return false;return true;}
+function milJobEligibleForPostpone(p){if(!p||!p.job||!p.job.id)return false;var jd=L.JOB_MAP[p.job.id]||{};if(false)return false;if(p.job.id==='gang'||p.job.id==='nightlife')return false;if(jd.illegal||jd.dark)return false;return true;}
 function milElectedOfficeActive(s,p){var off=p&&p.pol&&p.pol.office;if(!off)return false;if(off.until&&s.clock>off.until)return false;return['general','by','local','presidential'].indexOf(off.type)>=0;}
-function milLegalBizActive(p){if(!p||!Array.isArray(p.businesses))return false;return p.businesses.some(function(b){if(!b||b.seized)return false;var bt=L.BIZ_MAP[b.typeId];if(!bt)return false;if(bt.illegal||bt.dark)return false;if(bt.cat==='유흥'||bt.cat==='지하')return false;return true;});}
+function milLegalBizActive(p){if(!p||!Array.isArray(p.businesses))return false;return p.businesses.some(function(b){if(!b||b.seized)return false;var bt=L.BIZ_MAP[b.typeId];if(!bt)return false;if(bt.illegal||bt.dark)return false;if(false)return false;return true;});}
 function milHealthLowForPostpone(p){if(!p)return false;var hp=(p.stats&&typeof p.stats.health==='number')?p.stats.health:100;if(hp<60)return true;var f=p.flags||{};return!!(f.injured||f.sick||f.illness||f.wounded);}
 function milOverseasStay(s,p){var hc=(p&&(p.homeCountryId||p.countryId))||'kr';var rid=null;try{rid=(s.playerPos&&(s.playerPos.insideRegion||s.playerPos.regionId))||(p&&p.regionId)||null;}catch(e){}if(rid&&W.REGIONS&&W.REGIONS[rid]&&W.REGIONS[rid].countryId&&W.REGIONS[rid].countryId!==hc)return true;var f=(p&&p.flags)||{};return!!(f.abroad||f.overseasStay||f.livingAbroad);}
 function milHeirHash(s,p,tag){var p0=p||(s&&s.player);var key=String((p0&&p0.name)||'')+'|'+((s&&s.birthClock)||0)+'|'+(tag||'');return famHash(key);}
-function milEventRewardLeave(s,days,reason,cdDays){/* [B196] 실제 포상 사유(훈련·체력·특급전사·경계) 발생 시에만 포상휴가 지급 — 상한 16일은 milLeaveGrant가 보장 */
+function milEventRewardLeave(s,days,reason,cdDays){                                                                               
 try{
 var p=s&&s.player;if(!p||!p.military||p.military.status!=='serving')return false;
 if(typeof sim.milEnsure!=='function'||typeof sim.milLeaveGrant!=='function')return false;
 var m=sim.milEnsure(s);if(!m)return false;
-m.meritAt=s.clock; /* [B196] 실제 훈련·체력·경계 활동 발생 표시 — 무행동 자동 포상 차단 */
+m.meritAt=s.clock;                                                 
 var cd=(+m.rewardGrantAt||0);
 if(cdDays&&cd&&s.clock-cd<(cdDays*DAY_MIN))return false;
 var r=sim.milLeaveGrant(s,'reward',days,reason);
@@ -27343,8 +27322,8 @@ return false;
 function militaryDeferTick(s){
 var p=s&&s.player;if(!p||!p.military)return;
 var f=p.flags||{};
-if(p.military.status!=='none'){if(f.militaryDeferred){f.militaryDeferred=false;f.deferredUntilAge=0;f.militaryDeferUntilClock=0;}return;}/* [B196] 확정 상태(군필·면제·복무 중)면 연기 플래그 정리 */
-/* [B213] F2 만 36세 이상 미필 — 입영 연기 만료 재통지 중단·연기 플래그 정리·연령 초과 면제 */
+if(p.military.status!=='none'){if(f.militaryDeferred){f.militaryDeferred=false;f.deferredUntilAge=0;f.militaryDeferUntilClock=0;}return;}                                         
+                                                                
 if(milDraftAgeOver(ageOf(s))){if(milAgeOverExemptIfDue(s,p))return;try{milClearDeferral(p);milEnlistQueueDrop(s);}catch(eAgeDf){}return;}
 if(!f.militaryDeferred||f.militaryEvent24)return;
 if(milStatusSettled(p))return;
@@ -27379,12 +27358,12 @@ military_enlist:{
 title:'징병 검사 통지서',
 text:function(params){
 const s=S(),p=s.player;const cn=milCountryName(s);
-if(params&&params.heirReturn)return'승계한 후계자('+(params.age||Math.floor(ageOf(s)))+'세 '+(p.gender==='f'?'여성':'남성')+') — '+cn+' 병역 의무를 마치지 않았습니다(미필). 어떻게 할까요?'; /* [B209-F2] */
+if(params&&params.heirReturn)return'승계한 후계자('+(params.age||Math.floor(ageOf(s)))+'세 '+(p.gender==='f'?'여성':'남성')+') — '+cn+' 병역 의무를 마치지 않았습니다(미필). 어떻게 할까요?';                
 if(params&&params.deferredReturn){var da=(p.flags&&p.flags.deferredUntilAge)?('(만 '+p.flags.deferredUntilAge+'세)'):'';return cn+' 남성 — 입영 연기 기간이 만료되어'+da+' 병역 의무 통지서가 다시 발부되었습니다. 어떻게 할까요?';}
 return cn+' 남성 18세 — 병역 의무가 시작됩니다. 어떻게 할까요?';
 },
 choices:function(params){
-/* [B196-MIL-EVENT] 징병제 현실화 — 중복입대 가드·군의관/공보의 중위(일반의)/대위(인턴 이상)·학적별 연기·비학생 연기·신체검사 3단 판정 */
+                                                                                           
 const s=S(),p=s.player;const ed=p.edu||{};const isKR=milIsKR(s);const out=[];
 const _wrap=function(run){return function(params2){const s2=S(),p2=s2.player;if(!milEnlistGuard(s2,p2))return;return run(s2,p2,params2);};};
 if(!isKR){
@@ -27402,7 +27381,7 @@ const oExempt={label:'신체검사 판정 (건강 40 미만 면제 · 40~59 공�
 if(!params||params.v!==2)return[oActive,oPublic,oExempt];
 out.push(oActive);
 if(hpNow>=40&&hpNow<60)out.push(oPublic);
-/* 의·치·한의학 면허 기반 군의관/공보의 — 일반의(인턴 미만)=중위·36개월 / 인턴 이상=대위·36개월. 수능·전공만으로는 노출하지 않음 */
+                                                                                   
 let medLic=null;try{medLic=milMedLicense(p);}catch(eMedL){medLic=null;}
 if(medLic){
 const trained=milMedTrained(p);
@@ -27418,16 +27397,16 @@ let engTrack=!!(mj&&ENG_COL[mj.college])||!!ENG_COL[ed.college];
 if(!engTrack&&Array.isArray(ed.degrees))engTrack=ed.degrees.some(function(d){const mm=(d&&d.majorId)?(L.MAJOR_MAP[d.majorId]||null):null;return!!(mm&&ENG_COL[mm.college]);});
 if(!engTrack&&ed.degree==='highschool'&&(ed.electives||[]).indexOf('it')>=0)engTrack=true;
 if(engTrack)out.push({label:'산업기능요원 (34개월 · 공대·이공계 병역특례)',run:_wrap(function(s2,p2){if(!milSetServing(s2,p2,'ind',34))return;pushFeed(s2,'산업기능요원 편입 — 34개월 병역특례 복무 시작 (지정 산업체 배치)','info');})});
-/* 학업 사유 입영 연기 — 병역법 시행령 §124 학적별 제한연령 */
+                                         
 const ageNow=ageOf(s);const lim=milDeferLimitOf(s);
 const studyEligible=(ed.stage==='univ'||ed.stage==='grad_m'||ed.stage==='grad_p'||ed.stage==='high'||ed.stage==='grad'||ed.degree==='highschool');
 if(studyEligible&&ageNow<lim)out.push({label:'입영 연기 (학업 사유 · 만 '+lim+'세까지 · '+lim+'세 재통지)',run:_wrap(function(s2,p2){milSetDeferAge(s2,p2,lim,'입영 연기 — 학업 사유로 만 '+lim+'세까지 연기했습니다 ('+lim+'세에 재통지)');})});
-/* 비학생 입영일자 연기 — 병역법 시행령 §129·§129의2 */
+                                       
 const used=milPostponeUsed(p);const canLimited=milPostponeCanUse(p);
 if(ageNow<24&&milJobEligibleForPostpone(p))out.push({label:'취업 사유 연기 (재직 중 · 만 24세까지 재통지 · 통산 한도 미산입)',run:_wrap(function(s2,p2){if(ageOf(s2)>=24||!milJobEligibleForPostpone(p2)){pushFeed(s2,'취업 사유 연기는 만 24세 미만 재직자만 가능합니다.','warn');return;}milSetDeferAge(s2,p2,24,'취업 사유 입영 연기 — 재직 중으로 만 24세까지 연기했습니다 (24세에 재통지 · 통산 한도 미산입)');})});
 if(ageNow<30&&milElectedOfficeActive(s,p))out.push({label:'선출직 공직 사유 연기 (국회의원·지방의원·지자체장 · 만 30세까지 재통지 · 통산 한도 미산입)',run:_wrap(function(s2,p2){if(ageOf(s2)>=30||!milElectedOfficeActive(s2,p2)){pushFeed(s2,'선출직 공직 사유 연기는 만 30세 미만 재임자만 가능합니다.','warn');return;}milSetDeferAge(s2,p2,30,'선출직 공직 사유 입영 연기 — 재임 중으로 만 30세까지 연기했습니다 (30세에 재통지 · 통산 한도 미산입)');})});
 if(canLimited){
-if(milLegalBizActive(p))out.push({label:'창업·벤처 사유 연기 (365일 · 통산 '+used.days+'/730일 · '+used.count+'/5회)',run:_wrap(function(s2,p2){if(!milLegalBizActive(p2)){pushFeed(s2,'정상 사업체(유흥·지하 제외) 보유 시에만 창업 사유 연기가 가능합니다.','warn');return;}if(!milSetDeferDays(s2,p2,365,'창업·벤처 사유 입영 연기 — 365일 연기 (통산 '+milPostponeUsed(p2).days+'/730일 · '+milPostponeUsed(p2).count+'/5회)',true)){pushFeed(s2,'통산 연기 한도(730일·5회)를 초과하여 연기할 수 없습니다.','warn');}})}) ;
+if(milLegalBizActive(p))out.push({label:'창업·벤처 사유 연기 (365일 · 통산 '+used.days+'/730일 · '+used.count+'/5회)'}) ;
 out.push({label:'시험 응시 사유 연기 (공무원·공공기관·자격·면허 시험 준비 · 180일 · 통산 '+used.days+'/730일 · '+used.count+'/5회)',run:_wrap(function(s2,p2){if(!milSetDeferDays(s2,p2,180,'시험 응시 사유 입영 연기 — 180일 연기 (통산 '+milPostponeUsed(p2).days+'/730일 · '+milPostponeUsed(p2).count+'/5회)',true)){pushFeed(s2,'통산 연기 한도(730일·5회)를 초과하여 연기할 수 없습니다.','warn');}})});
 if(milHealthLowForPostpone(p))out.push({label:'질병·치료 사유 연기 (90일 · 통산 '+used.days+'/730일 · '+used.count+'/5회)',run:_wrap(function(s2,p2){if(!milHealthLowForPostpone(p2)){pushFeed(s2,'건강 60 미만 또는 부상·질병 상태에서만 질병 사유 연기가 가능합니다.','warn');return;}if(!milSetDeferDays(s2,p2,90,'질병·치료 사유 입영 연기 — 90일 연기 (통산 '+milPostponeUsed(p2).days+'/730일 · '+milPostponeUsed(p2).count+'/5회)',true)){pushFeed(s2,'통산 연기 한도(730일·5회)를 초과하여 연기할 수 없습니다.','warn');}})});
 if(milOverseasStay(s,p))out.push({label:'국외 체류 사유 연기 (해외 체류 · 365일 · 통산 '+used.days+'/730일 · '+used.count+'/5회)',run:_wrap(function(s2,p2){if(!milOverseasStay(s2,p2)){pushFeed(s2,'해외 체류 중일 때만 국외 체류 사유 연기가 가능합니다.','warn');return;}if(!milSetDeferDays(s2,p2,365,'국외 체류 사유 입영 연기 — 365일 연기 (통산 '+milPostponeUsed(p2).days+'/730일 · '+milPostponeUsed(p2).count+'/5회)',true)){pushFeed(s2,'통산 연기 한도(730일·5회)를 초과하여 연기할 수 없습니다.','warn');}})});
@@ -27498,8 +27477,8 @@ title:'단속 현장',text:'단속반이 불법 사업장을 급습했습니다!
 choices:function(params){
 const s=S(),p=s.player;
 const list=[
-{label:'현장 은폐 시도 (성공 확률 35%)',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(rnd()<0.35){const paid=Math.min(p.cash,priceOf(s,3000000));cashDelta(p,-(paid));p.lifetime.spent+=paid;pushFeed(s,'뇌물로 위기를 모면했습니다 (-'+fmtWonX(paid)+').','warn');}else{if(b)markBizClosure(s,b,'폐쇄','불법 사염·현장 은폐 실패 — 단속 적발','벌금 · 30일 수감 후 재개 신청 가능 (행정처분 확인)');const paid=Math.min(p.cash,priceOf(s,10000000));cashDelta(p,-(paid));p.lifetime.spent+=paid;p.tax.risk=clamp(p.tax.risk+0.1,0,1);imprisonPlayer(s,{days:30,reason:'불법 사염·현장 은폐 적발',severity:'medium'});pushFeed(s,'단속 적발! 사업장 폐쇄 · 벌금 · 30일 수감','bad');}}} /* [BIZREAL-B202] */,
-{label:'순순히 단속 수용',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(b)markBizClosure(s,b,'폐쇄','불법 사업장 단속 적발 — 수용','벌금 2,000만원 납부 후 재개 신청 가능');const paid=Math.min(p.cash,priceOf(s,20000000));cashDelta(p,-(paid));p.lifetime.spent+=paid;p.tax.risk=clamp(p.tax.risk+0.05,0,1);imprisonPlayer(s,{days:15,reason:'불법 사업장 단속 적발 — 수용',severity:'medium'});pushFeed(s,'불법 사업장 폐쇄 · 벌금 '+fmtWonX(paid)+' · 15일 수감','bad');}} /* [BIZREAL-B202] */
+{label:'현장 은폐 시도 (성공 확률 35%)',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(rnd()<0.35){const paid=Math.min(p.cash,priceOf(s,3000000));cashDelta(p,-(paid));p.lifetime.spent+=paid;pushFeed(s,'뇌물로 위기를 모면했습니다 (-'+fmtWonX(paid)+').','warn');}else{if(b)markBizClosure(s,b,'폐쇄','불법 사염·현장 은폐 실패 — 단속 적발','벌금 · 30일 수감 후 재개 신청 가능 (행정처분 확인)');const paid=Math.min(p.cash,priceOf(s,10000000));cashDelta(p,-(paid));p.lifetime.spent+=paid;p.tax.risk=clamp(p.tax.risk+0.1,0,1);imprisonPlayer(s,{days:30,reason:'불법 사염·현장 은폐 적발',severity:'medium'});pushFeed(s,'단속 적발! 사업장 폐쇄 · 벌금 · 30일 수감','bad');}}}                     ,
+{label:'순순히 단속 수용',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(b)markBizClosure(s,b,'폐쇄','불법 사업장 단속 적발 — 수용','벌금 2,000만원 납부 후 재개 신청 가능');const paid=Math.min(p.cash,priceOf(s,20000000));cashDelta(p,-(paid));p.lifetime.spent+=paid;p.tax.risk=clamp(p.tax.risk+0.05,0,1);imprisonPlayer(s,{days:15,reason:'불법 사업장 단속 적발 — 수용',severity:'medium'});pushFeed(s,'불법 사업장 폐쇄 · 벌금 '+fmtWonX(paid)+' · 15일 수감','bad');}}                     
 ];
 if((p.job&&p.job.id==='gang')||(p.gang&&(p.gang.troops||0)>0)){
 list.push({label:'총대 세우기 — 조직원이 대신 수감 (₩1,500만)',run:function(){const s=S(),p=s.player;if(p.cash<15000000){imprisonPlayer(s,{days:20,reason:'조직 범행 수사 — 총대 비용 부족',severity:'medium'});pushFeed(s,'총대 비용 부족 — 직접 수감 (20일)','bad');return;}cashDelta(p,-(15000000));p.lifetime.spent+=15000000;if(p.gang)p.gang.heat=Math.max(0,(p.gang.heat||0)-25);p.lifetime.crimes++;pushFeed(s,'조직원을 총대로 세워 수감을 피했습니다 (-1,500만원)','warn');}});
@@ -27511,8 +27490,8 @@ joint_raid_intel:{
 title:'경찰·국세청 합동 단속 첩보',
 text:function(params){const bt=L.BIZ_MAP[params.typeId];return'수사팀이 지하 사업「'+(bt?bt.name:'지하 사업')+'」에 대한 경찰·국세청 합동 단속을 준비 중이라는 첩보가 들어왔습니다.\n어떻게 대응할까요?';},
 choices:[
-{label:'① 경찰·국세청 인맥/뇌물로 무마 (₩5,000만)',run:function(params){const s=S(),p=s.player;const cost=priceOf(s,50000000);if(p.cash<cost){pushFeed(s,'뇌물 자금이 부족해 무마에 실패했습니다.','bad');catastrophicRaid(s,params.typeId);return;}cashDelta(p,-(cost));p.lifetime.spent+=cost;const ch=clamp(0.35+p.stats.politics/300+(p.job&&(p.job.id==='police'||p.job.id==='nts')?0.25:0),0.1,0.9); /* [BIZREAL-B202] */if(rnd()<ch){p.corruptionRisk=clamp(p.corruptionRisk+8,0,100);pushFeed(s,'인맥·뇌물로 합동 단속을 무마했습니다 (-3,000만원 · 비리 리스크 +8%)','warn');}else{pushFeed(s,'뇌물 시도가 통하지 않았습니다 — 강제 수사로 전환!','bad');catastrophicRaid(s,params.typeId);}}},
-{label:'② 점조직 꼬리 자르고 잠적 (일시 매출 중단)',run:function(params){const s=S(),p=s.player;p.businesses.forEach(function(b){const bt=L.BIZ_MAP[b.typeId];if(bt&&bt.illegal){const ops=ensureBizOps(b);ops.hiddenUntil=s.clock+Math.round(45*DAY_MIN);markBizClosure(s,b,'잠적','점조직 꼬리 자르기 — 45일 잠적','45일 후 자동 영업 재개 (단속 위험 회복)',ops.hiddenUntil); /* [BIZREAL-B202] */if(ops.kind==='dark_phish'){ops.mules=Math.max(0,(ops.mules||0)-2);ops.accounts=Math.max(0,(ops.accounts||0)-1);}if(ops.kind==='dark_drug')ops.couriers=Math.max(0,(ops.couriers||0)-2);if(ops.kind==='dark_gamble')ops.distributors=Math.max(0,(ops.distributors||0)-1);}});p.tax.risk=Math.max(0,p.tax.risk-0.3);if(p.gang)p.gang.heat=Math.max(0,(p.gang.heat||0)-35);pushFeed(s,'점조직을 정리하고 45일간 잠적합니다. 지하 사업 매출이 중단됩니다.','warn');}},
+{label:'① 경찰·국세청 인맥/뇌물로 무마 (₩5,000만)',run:function(params){const s=S(),p=s.player;const cost=priceOf(s,50000000);if(p.cash<cost){pushFeed(s,'뇌물 자금이 부족해 무마에 실패했습니다.','bad');catastrophicRaid(s,params.typeId);return;}cashDelta(p,-(cost));p.lifetime.spent+=cost;const ch=clamp(0.35+p.stats.politics/300+(p.job&&(p.job.id==='police'||p.job.id==='nts')?0.25:0),0.1,0.9);                     if(rnd()<ch){p.corruptionRisk=clamp(p.corruptionRisk+8,0,100);pushFeed(s,'인맥·뇌물로 합동 단속을 무마했습니다 (-3,000만원 · 비리 리스크 +8%)','warn');}else{pushFeed(s,'뇌물 시도가 통하지 않았습니다 — 강제 수사로 전환!','bad');catastrophicRaid(s,params.typeId);}}},
+
 {label:'③ 자금 세탁 비용 쓰고 정면 돌파',run:function(params){const s=S(),p=s.player;const cost=Math.round(Math.max(10000000,Math.max(0,p.cash)*0.2));if(p.cash<cost){pushFeed(s,'세탁 비용이 부족해 정면 돌파에 실패했습니다.','bad');catastrophicRaid(s,params.typeId);return;}cashDelta(p,-(cost));p.lifetime.spent+=cost;const ch=clamp(0.35+p.stats.business/400+p.stats.politics/400+(hasCert(p,'tax_acc')?0.08:0),0.1,0.8);if(rnd()<ch){p.tax.risk=Math.max(0,p.tax.risk-0.2);pushFeed(s,'자금 세탁으로 의심 자금을 정리하고 정면 돌파에 성공했습니다 (-'+fmtWonX(cost)+')','warn');}else{pushFeed(s,'자금 세탁이 추적당했습니다 — 합동 단속 전면 적발!','bad');catastrophicRaid(s,params.typeId);}}}
 ]
 },
@@ -27623,7 +27602,7 @@ p.job.salaryBoost=clamp(round2((p.job.salaryBoost||1)*1.08),1,1.08);p.job.negDon
 pushFeed(s,'💼 대기업 동종업계 스카우트 — 연봉협상 타결, 월급 +8% 영구 인상','money');
 return;
 }
-const ri=rankInfo(s);const sal=ri?(ri.salary+(ri.allowance||0)):0;const sign=sal>0?Math.min(Math.round(20000000*priceIndexOf(s)),Math.round(sal*0.5)):Math.round(5000000*priceIndexOf(s)); /* [B203-E24] 사이닝 보너스 상한·최저 π 연동 */cashDelta(p,+(sign));p.lifetime.earned+=sign;p.flags=p.flags||{};ledgerAdd(s,'급여','이직 사이닝 보너스',sign,false,[{k:'급여',t:'이직 사이닝 보너스 — 경쟁사 지급 (월급 0.5개월분)',a:sign}]);p.flags.signOn={amount:sign,at:s.clock};if(p.job){const ORDER=['sme','mid','large'];const ci=ORDER.indexOf(p.job.corpSize);if(ci>=0&&ci<2){p.job.corpSize=ORDER[ci+1];p.job.months=0;p.job.since=s.clock;}}pushFeed(s,'이직 완료 — 사이닝 보너스 '+fmtWonX(sign)+' 수령'+(p.job&&p.job.corpSize&&L.CORP_SIZES[p.job.corpSize]?' · '+L.CORP_SIZES[p.job.corpSize].name:'')+' (6개월 내 자발적 퇴사 시 50% 환수)','money');}},
+const ri=rankInfo(s);const sal=ri?(ri.salary+(ri.allowance||0)):0;const sign=sal>0?Math.min(Math.round(20000000*priceIndexOf(s)),Math.round(sal*0.5)):Math.round(5000000*priceIndexOf(s));                                    cashDelta(p,+(sign));p.lifetime.earned+=sign;p.flags=p.flags||{};ledgerAdd(s,'급여','이직 사이닝 보너스',sign,false,[{k:'급여',t:'이직 사이닝 보너스 — 경쟁사 지급 (월급 0.5개월분)',a:sign}]);p.flags.signOn={amount:sign,at:s.clock};if(p.job){const ORDER=['sme','mid','large'];const ci=ORDER.indexOf(p.job.corpSize);if(ci>=0&&ci<2){p.job.corpSize=ORDER[ci+1];p.job.months=0;p.job.since=s.clock;}}pushFeed(s,'이직 완료 — 사이닝 보너스 '+fmtWonX(sign)+' 수령'+(p.job&&p.job.corpSize&&L.CORP_SIZES[p.job.corpSize]?' · '+L.CORP_SIZES[p.job.corpSize].name:'')+' (6개월 내 자발적 퇴사 시 50% 환수)','money');}},
 {label:'거절하고 남는다',run:function(){const s=S(),p=s.player;p.needs.stress=clamp(p.needs.stress-2,0,100);}}]},
 sales_dinner:{title:'영업 접대',text:'거래처 임원과 저녁 자리가 잡혔습니다.',choices:[
 {label:'접대 참석 (₩100만)',run:function(){const s=S(),p=s.player;cashDelta(p,-(1000000));p.lifetime.spent+=1000000;if(p.job)p.job.perf=clamp(p.job.perf+15,0,999);p.needs.stress=clamp(p.needs.stress+4,0,100);addStat(p,'health',-1);}},
@@ -27635,7 +27614,7 @@ dev_incident:{title:'새벽 장애 발생',text:'서비스에 장애가 발생�
 {label:'새벽 장애 대응',run:function(){const s=S(),p=s.player;if(p.job)p.job.perf=clamp(p.job.perf+16,0,999);addStat(p,'health',-2);p.needs.stress=clamp(p.needs.stress+6,0,100);pushFeed(s,'장애 복구 완료 — 실적 상승','info');}},
 {label:'동료에게 인계',run:function(){const s=S(),p=s.player;if(p.job)p.job.perf=clamp(p.job.perf-4,0,999);}}]},
 dev_scout:{title:'개발자 스카우트',text:'외국계 기업에서 스카우트 제안이 왔습니다. 사이닝 보너스는 월급 0.5개월분(최대 1,500만원)입니다. 근무 6개월 내 자발적 퇴사 시 보너스의 50%를 환수합니다.',choices:[
-{label:'수락 (사이닝 보너스)',run:function(){const s=S(),p=s.player;const ri=rankInfo(s);const sal=ri?(ri.salary+(ri.allowance||0)):0;const sign=sal>0?Math.min(Math.round(15000000*priceIndexOf(s)),Math.round(sal*0.5)):Math.round(5000000*priceIndexOf(s)); /* [B203-E25] 외국계 사이닝 보너스 상한·최저 π 연동 */cashDelta(p,+(sign));p.lifetime.earned+=sign;p.flags=p.flags||{};ledgerAdd(s,'급여','이직 사이닝 보너스',sign,false,[{k:'급여',t:'이직 사이닝 보너스 — 외국계 기업 지급 (월급 0.5개월분)',a:sign}]);p.flags.signOn={amount:sign,at:s.clock};pushFeed(s,'개발자 스카우트 수락 — 사이닝 보너스 '+fmtWonX(sign)+' 수령 (6개월 내 자발적 퇴사 시 50% 환수)','money');}},
+{label:'수락 (사이닝 보너스)',run:function(){const s=S(),p=s.player;const ri=rankInfo(s);const sal=ri?(ri.salary+(ri.allowance||0)):0;const sign=sal>0?Math.min(Math.round(15000000*priceIndexOf(s)),Math.round(sal*0.5)):Math.round(5000000*priceIndexOf(s));                                        cashDelta(p,+(sign));p.lifetime.earned+=sign;p.flags=p.flags||{};ledgerAdd(s,'급여','이직 사이닝 보너스',sign,false,[{k:'급여',t:'이직 사이닝 보너스 — 외국계 기업 지급 (월급 0.5개월분)',a:sign}]);p.flags.signOn={amount:sign,at:s.clock};pushFeed(s,'개발자 스카우트 수락 — 사이닝 보너스 '+fmtWonX(sign)+' 수령 (6개월 내 자발적 퇴사 시 50% 환수)','money');}},
 {label:'거절',run:function(){}}]},
 civil_desk:{title:'민원 폭주',text:'오늘 민원 창구가 폭주했습니다.',choices:[
 {label:'초과 근무',run:function(){const s=S(),p=s.player;if(p.job)p.job.perf=clamp(p.job.perf+12,0,999);p.needs.stress=clamp(p.needs.stress+5,0,100);}},
@@ -27686,11 +27665,11 @@ fire_rescue:{title:'인명 구조',text:'건물 안에 사람이 남아 있다�
 {label:'인명 구조 돌입',run:function(){const s=S(),p=s.player;ensureStats(s);const ch=0.6+p.stats.health/300;if(rnd()<ch){s.stats.fireSuccess++;if(p.job)p.job.perf=clamp(p.job.perf+25,0,999);ownedRegions(s).forEach(function(r){s.regions[r.id].support=clamp(s.regions[r.id].support+2,0,100);});pushFeed(s,'인명 구조 성공! 지역 지지율이 상승했습니다.','good');}else{addStat(p,'health',-10);if(p.job)p.job.perf=clamp(p.job.perf+8,0,999);pushFeed(s,'구조 중 크게 다쳤습니다.','warn');}}},
 {label:'안전 확보 우선',run:function(){const s=S(),p=s.player;if(p.job)p.job.perf=clamp(p.job.perf+8,0,999);}}]},
 mil_training:{title:'혹한기 훈련',text:'혹한기 전술 훈련이 시작되었습니다.',choices:[
-{label:'전투 훈련 집중',run:function(){const s=S(),p=s.player;addStat(p,'martial',3);addStat(p,'health',-1);if(p.job)p.job.perf=clamp(p.job.perf+12,0,999);if(p.military){p.military.qual=(p.military.qual||0)+34;if(p.military.qual>=100&&!p.military.perfect){p.military.perfect=true;pushFeed(s,'사격·체력·훈련 만점 — 특급전사 달성!','good');try{milEventRewardLeave(s,3,'특급전사 달성',0);}catch(eRw1){}}if(p.military.qual<100){try{milEventRewardLeave(s,1,'전투 훈련 우수',30);}catch(eRw2){/* [B196] 전투 훈련 우수 */}}}}},
-{label:'체력 단련 위주',run:function(){const s=S(),p=s.player;addStat(p,'health',2);if(p.job)p.job.perf=clamp(p.job.perf+8,0,999);if(p.military){p.military.qual=(p.military.qual||0)+20;if(p.military.qual>=100&&!p.military.perfect){p.military.perfect=true;pushFeed(s,'사격·체력·훈련 만점 — 특급전사 달성!','good');try{milEventRewardLeave(s,3,'특급전사 달성',0);}catch(eRw3){}}if(p.military.qual<100){try{milEventRewardLeave(s,1,'체력 단련 우수',30);}catch(eRw4){/* [B196] 체력 단련 우수 */}}}}}]},
+{label:'전투 훈련 집중',run:function(){const s=S(),p=s.player;addStat(p,'martial',3);addStat(p,'health',-1);if(p.job)p.job.perf=clamp(p.job.perf+12,0,999);if(p.military){p.military.qual=(p.military.qual||0)+34;if(p.military.qual>=100&&!p.military.perfect){p.military.perfect=true;pushFeed(s,'사격·체력·훈련 만점 — 특급전사 달성!','good');try{milEventRewardLeave(s,3,'특급전사 달성',0);}catch(eRw1){}}if(p.military.qual<100){try{milEventRewardLeave(s,1,'전투 훈련 우수',30);}catch(eRw2){                     }}}}},
+{label:'체력 단련 위주',run:function(){const s=S(),p=s.player;addStat(p,'health',2);if(p.job)p.job.perf=clamp(p.job.perf+8,0,999);if(p.military){p.military.qual=(p.military.qual||0)+20;if(p.military.qual>=100&&!p.military.perfect){p.military.perfect=true;pushFeed(s,'사격·체력·훈련 만점 — 특급전사 달성!','good');try{milEventRewardLeave(s,3,'특급전사 달성',0);}catch(eRw3){}}if(p.military.qual<100){try{milEventRewardLeave(s,1,'체력 단련 우수',30);}catch(eRw4){                     }}}}}]},
 mil_border:{title:'경계 근무',text:'야간 경계 근무가 배정되었습니다.',choices:[
-{label:'경계 근무 철저히',run:function(){const s=S(),p=s.player;if(p.job)p.job.perf=clamp(p.job.perf+12,0,999);addStat(p,'politics',1);try{milEventRewardLeave(s,1,'경계 근무 우수',45);}catch(eRw5){/* [B196] 경계 근무 우수 */}}},
-{label:'야간 순찰 자원',run:function(){const s=S(),p=s.player;p.needs.stress=clamp(p.needs.stress+4,0,100);if(p.job)p.job.perf=clamp(p.job.perf+16,0,999);try{milEventRewardLeave(s,1,'야간 순찰 우수',45);}catch(eRw6){/* [B196] 야간 순찰 우수 */}}}]},
+{label:'경계 근무 철저히',run:function(){const s=S(),p=s.player;if(p.job)p.job.perf=clamp(p.job.perf+12,0,999);addStat(p,'politics',1);try{milEventRewardLeave(s,1,'경계 근무 우수',45);}catch(eRw5){                     }}},
+{label:'야간 순찰 자원',run:function(){const s=S(),p=s.player;p.needs.stress=clamp(p.needs.stress+4,0,100);if(p.job)p.job.perf=clamp(p.job.perf+16,0,999);try{milEventRewardLeave(s,1,'야간 순찰 우수',45);}catch(eRw6){                     }}}]},
 coach_match:{title:'경기 지도',text:'오늘 경기의 전술을 선택해야 합니다.',choices:[
 {label:'공격 전술',run:function(){const s=S(),p=s.player;const ch=0.5+p.stats.knowledge/250+p.stats.politics/300;if(rnd()<ch){if(p.job)p.job.perf=clamp(p.job.perf+22,0,999);pushFeed(s,'공격 전술 적중! 승리했습니다.','good');}else{if(p.job)p.job.perf=clamp(p.job.perf+4,0,999);p.needs.stress=clamp(p.needs.stress+5,0,100);pushFeed(s,'전술이 먹히지 않았습니다…','warn');}}},
 {label:'수비 전술',run:function(){const s=S(),p=s.player;if(p.job)p.job.perf=clamp(p.job.perf+10,0,999);}}]},
@@ -27814,7 +27793,7 @@ biz_retail_dead:{title:'악성재고',text:'재고가 팔리지 않고 쌓이고
 {label:'재고 처분 세일',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(!b)return;const loss=priceOf(s,8000000);cashDelta(p,-(loss));p.lifetime.spent+=loss;pushFeed(s,b.name+' 재고 처분 손실 '+fmtWonX(loss)+' — 재고 정리 완료','warn');}},
 {label:'보류',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(!b)return;const ops=ensureBizOps(b);ops.quietUntil=s.clock+20*DAY_MIN;markBizClosure(s,b,'영업정지','악성재고 보류','20일 후 재고 정리·판매 재개',ops.quietUntil);pushFeed(s,b.name+' 악성재고 보류 — 20일간 매출 -25%','warn');}}]},
 biz_estate_redev:{title:'재개발 지가폭등',text:'담당 구역에 재개발 계획이 발표되었습니다!',choices:[
-{label:'매물 매도 권장 (수수료 수입)',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(!b)return;const reg=W.REGIONS[b.regionId];const fee=Math.round(priceOf(s,reg.priceEok*1e8)*0.05); /* [B178] 재개발 매물 중개 수수료 물가지수 1회 반영 */cashDelta(p,+(fee));p.lifetime.earned+=fee;pushFeed(s,b.name+' 재개발 매물 중개 수수료 '+fmtWonX(fee),'money');}},
+{label:'매물 매도 권장 (수수료 수입)',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(!b)return;const reg=W.REGIONS[b.regionId];const fee=Math.round(priceOf(s,reg.priceEok*1e8)*0.05);                                      cashDelta(p,+(fee));p.lifetime.earned+=fee;pushFeed(s,b.name+' 재개발 매물 중개 수수료 '+fmtWonX(fee),'money');}},
 {label:'보유하며 중개 확대',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(!b)return;b.boostUntil=s.clock+30*DAY_MIN;b.boostMult=1.35;ownedRegions(s).forEach(function(r){s.regions[r.id].support=clamp(s.regions[r.id].support+2,0,100);});pushFeed(s,b.name+' 재개발 지가폭등 — 30일간 매출 ×1.35','good');}}]},
 biz_tech_contract:{title:'대기업 수주',text:'대기업에서 대규모 수주 제안이 들어왔습니다.',choices:[
 {label:'수주 수락',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(!b)return;const cash=priceOf(s,15000000);cashDelta(p,+(cash));p.lifetime.earned+=cash;b.boostUntil=s.clock+30*DAY_MIN;b.boostMult=1.3;const st=s.stocks['005930'];if(st)st.price=round2(st.price*1.04);pushFeed(s,b.name+' 대기업 수주 — 즉시 대금 1,500만원 · 30일 매출 ×1.3 · 관련 주가 +4%','good');}},
@@ -28069,7 +28048,7 @@ spin_physical_alert:{title:'물적분할 통지',text:function(params){const st=
 rent_hike:{title:'건물주 월세 인상 통보',text:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});return'장사가 잘되는 장소를 노린 건물주가 \''+(b?b.name:'매장')+'\'의 갱신 계약 때 월세를 대폭 인상하거나 계약 종료를 통보했습니다.';},choices:[
 {label:'인상 수용 (월세 +15%)',run:function(params){const s=S();const b=s.player.businesses.find(function(x){return x.uid===params.bizUid;});if(b){const o=ensureBizOps(b);o.rentMult=(o.rentMult||1)*1.15;}pushFeed(s,'건물주 월세 인상 수용 — 원가 부담 증가','warn');}},
 {label:'상가임대차보호법으로 계약갱신청구권 행사 (₩300만)',run:function(params){const s=S(),p=s.player;const c=priceOf(s,3000000);if(p.cash>=c){cashDelta(p,-(c));p.lifetime.spent+=c;}if(rnd()<(hasCert(p,'lawyer_lic')?0.9:0.65)){pushFeed(s,'계약갱신청구권 행사 성공 — 10년까지 기존 조건으로 버팀','good');}else{const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(b)ensureBizOps(b).rentMult=1.15;pushFeed(s,'권리금 보전 실패 — 월세 인상 방어할 수 없었습니다','warn');}}},
-{label:'해당 상가·구역 자체를 매입 (건물주 되기)',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(!b)return;const reg=W.REGIONS[b.regionId];const rs=s.regions[b.regionId];if(rs.owner==='me'){pushFeed(s,'이미 내 구역입니다 — 임대료 0원!','good');return;}const price=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)); /* [B178] 건물·구역 매입가 물가지수 1회 반영 */if(p.cash<price){pushFeed(s,'건물 매입 자금 부족 ('+fmtWonX(price)+')','warn');return;}cashDelta(p,-(price));p.lifetime.spent+=price;rs.owner='me';rs.support=60;rs.troops=Math.max(rs.troops,30);s.stats.flips++;pushFeed(s,reg.fullName+' 건물·구역 매입 완료 — 내가 건물주! 임대료 0원','good');noteRegionAcquired(s,b.regionId);}}]},
+{label:'해당 상가·구역 자체를 매입 (건물주 되기)',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(!b)return;const reg=W.REGIONS[b.regionId];const rs=s.regions[b.regionId];if(rs.owner==='me'){pushFeed(s,'이미 내 구역입니다 — 임대료 0원!','good');return;}const price=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg));                                  if(p.cash<price){pushFeed(s,'건물 매입 자금 부족 ('+fmtWonX(price)+')','warn');return;}cashDelta(p,-(price));p.lifetime.spent+=price;rs.owner='me';rs.support=60;rs.troops=Math.max(rs.troops,30);s.stats.flips++;pushFeed(s,reg.fullName+' 건물·구역 매입 완료 — 내가 건물주! 임대료 0원','good');noteRegionAcquired(s,b.regionId);}}]},
 e9_defect:{title:'E-9 외국인력 이탈',text:'공장·농어촌 환경·임금이 열악해 E-9 외국인 인력이 무단 이탈했습니다. 출입국에 신고 의무가 있습니다.',choices:[
 {label:'임금·숙소 개선으로 재발 방지 (₩1,500만)',run:function(){const s=S(),p=s.player;const c=priceOf(s,15000000);if(p.cash>=c){cashDelta(p,-(c));p.lifetime.spent+=c;pushFeed(s,'근로환경 개선 — 생산라인 정상 가동','good');}else pushFeed(s,'개선 자금 부족 — 라인 가동률 하락','warn');}},
 {label:'출입국 신고 후 대체 인력 확보',run:function(params){const s=S();const b=s.player.businesses.find(function(x){return x.uid===params.bizUid;});if(b){b.boostUntil=0;}pushFeed(s,'출입국 신고 완료 — 생산라인 일부 차질(이번 달 매출 -10%)','warn');}}]},
@@ -28088,7 +28067,7 @@ list.push({label:'VIP 경호팀에게 방어 위임 (방어율 '+Math.round(prot
 list.push({label:'긴급 대피·보안 강화 (₩2,000만)',run:function(){const st=S(),pl=st.player;const c=priceOf(st,20000000);if(pl.cash>=c){cashDelta(pl,-(c));pl.lifetime.spent+=c;}pushFeed(st,'긴급 대피 — 신변 확보 (2,000만원)','warn');}});
 list.push({label:'보복 — 상대 세력 역습',run:function(){const st=S(),pl=st.player;if(pl.troops>=50){pl.troops=Math.max(0,pl.troops-30);const fids=Object.keys(st.factions).filter(function(id){return ownedRegionsBy(st,id).length;});fids.forEach(function(fid){st.factions[fid].power=round2(st.factions[fid].power*0.94);});pushFeed(st,'보복 작전 — 상대 세력 약화 (병력 30명 소모)','warn');}else pushFeed(st,'보복할 병력 부족','warn');}});
 return list;}},
-credit_downgrade:{title:'신용등급 하락',text:function(){const s=S();const ad=!!(s&&s.settings&&s.settings.adultMode);return'연체·체납·파산으로 신용점수가 급락했습니다. 1금융권에서 2금융권·대부업'+(ad?'·불법 사채':'')+'로 밀려날 수 있습니다.';},choices:[
+credit_downgrade:{title:'신용등급 하락',text:function(){const s=S();const ad=!!(s&&s.settings&&false);return'연체·체납·파산으로 신용점수가 급락했습니다. 1금융권에서 2금융권·대부업'+(ad?'·불법 사채':'')+'로 밀려날 수 있습니다.';},choices:[
 {label:'긴축 재정·대출 상환',run:function(){const s=S(),p=s.player;const l=(p.loans||[])[0];if(l){const r=repayLoan(0);if(r&&r.ok){p.creditScore=clamp((p.creditScore||0)+5,0,1000);pushFeed(s,'고금리 대출 상환 — 신용 회복','good');}else pushFeed(s,'상환 자금 부족'+(r&&r.msg?' — '+r.msg:''),'warn');}else pushFeed(s,'긴축 재정으로 신용 회복 노력','info');}},
 {label:'신용권 대출·사채로 버티기',run:function(){const s=S();pushFeed(s,'고금리 대출로 버티기 — 이자 부담 가중','warn');}}]},
 hearing_fail:{title:'인사청문회 검증대 낙마 위기',text:'장관·총리·검찰총장·국세청장 등 고위직 지명자의 과거 이력이 전수 조사됩니다. 과거 지하경제·세금 체납·심복 스캔들이 쏟아집니다.',choices:function(){const s=S(),p=s.player;const list=[];
@@ -28432,7 +28411,7 @@ const solo=pct>largestOther&&pct>=0.15;
 return{ok:hasMajority||solo,hasMajority:hasMajority,solo:solo,majorityShares:majorityShares,total:total,pct:pct,largestOther:largestOther};
 }
 function recheckControlLine(s,stockId){
-/* [B179-C5] 지분 변동 직후 경영권 유지선 재검사 — 미달 시 즉시 경영권 해제(+159 회장직 해제) */
+                                                                  
 const m=ensureStockMeta(s,stockId);if(!m)return false;
 if(m.controlledBy!=='me')return false;
 const p=s.player;if(!p)return false;
@@ -28780,7 +28759,7 @@ m.lastIssueAt=s.clock;
 const raise=Math.round(mcap*0.15);m.shares=Math.round(m.shares*1.2);m.totalShares=m.shares;m.price=round2(m.price*0.88);
 m.extraCash=(m.extraCash||0)+raise;
 try{syncUniShares(s,stockId,true);}catch(eSy2){}
-try{recheckControlLine(s,stockId);}catch(eCtl179f){} /* [B179-C5] 유상증자 희석 후 경영권 유지선 재검사 */
+try{recheckControlLine(s,stockId);}catch(eCtl179f){}                                      
 pushFeed(s,stockNameOf(s,stockId)+' 유상증자 20% — 회사 자금 '+fmtWonX(raise)+' 유입 · 지분율 '+(Math.round(stakePct(s,stockId)*1000)/10)+'%로 희석 (주가 -12%)','warn');
 return ok({raise:raise,corpCash:raise});
 }
@@ -28800,7 +28779,7 @@ try{pushNews(s,{tag:'[공시]',cat:'market',headline:'㈜'+st.name+' 배당 80%+
 return ok({payoutRatio:ratio,dps:fin0?fin0.dividend.dps:0,taxExempt:!!(tx0s&&tx0s.exempt),taxSaved:tx0s?tx0s.saved:0});
 }
 if(actionId==='treasuryBuy'){
-/* [B208] F1 자사주 돈복사 차단 — ① 매입 90일 쿨다운 ② +2% 인위적 주가 펌프 제거(시가총액 보존 · 개인 현금 3% 지출만 반영) */
+                                                                                       
 if(s.clock-(m.lastTreasuryBuyAt||0)<90*DAY_MIN)return fail('자사주 매입은 90일마다 가능합니다 (쿨다운 90일 · 남은 '+Math.max(1,Math.ceil(((m.lastTreasuryBuyAt||0)+90*DAY_MIN-s.clock)/DAY_MIN))+'일)');
 const qty=Math.max(1,Math.floor(m.shares*0.03));const cost=Math.round(mcap*0.03);
 if(p.cash<cost)return fail('자사주 매입 자금 부족 ('+fmtWonX(cost)+')');
@@ -28811,7 +28790,7 @@ return ok({treasuryShares:m.treasuryShares});
 }
 if(actionId==='cancelTreasury'){
 const qty=Math.max(0,m.treasuryShares||0);if(qty<=0)return fail('소각할 자사주가 없습니다 — 먼저 자사주 매입을 실행하세요');
-/* [B208] F1 — 소각 90일 쿨다운 + 시가총액 보존 재산정(내림 → 시가총액 증가 0) */
+                                                          
 if(s.clock-(m.lastTreasuryCancelAt||0)<90*DAY_MIN)return fail('자사주 소각은 90일마다 가능합니다 (쿨다운 90일 · 남은 '+Math.max(1,Math.ceil(((m.lastTreasuryCancelAt||0)+90*DAY_MIN-s.clock)/DAY_MIN))+'일)');
 const oldS2=m.shares;m.shares=Math.max(1,m.shares-qty);m.totalShares=m.shares;m.treasuryShares=0;m.lastTreasuryCancelAt=s.clock;
 const hC=p.stocks[stockId];if(hC&&hC.qty>m.shares)hC.qty=m.shares;
@@ -28921,7 +28900,7 @@ const GO_PRIVATE_SECTOR_BIZ={
 '부동산':'reit','리츠·배당':'reit','건설':'construction','건설·조선·방산':'construction','물류':'shipping','물류·항공·해운':'shipping','해양·해운':'shipping',
 '엔터':'ent_company','통신·미디어·엔터':'media_company','미디어·엔터':'media_company','전자부품':'fac_semi','금속':'steel','화학·철강·소재':'steel','식품·음료':'fac_food',
 '기계·로봇·전력기기':'grid_equipment','외식':'restaurant','유통':'shoppingmall','제조':'fac_food','서비스':'service_co','여행':'travelagency','교통':'taxi_co','항공':'airline_lcc',
-'교육':'academy','스포츠':'sportsclub','의료·보건':'hospital','전문직':'patent_firm','유흥':'lounge_bar','산업':'it','기타':'it'
+'교육':'academy','스포츠':'sportsclub','의료·보건':'hospital','전문직':'patent_firm','산업':'it','기타':'it'
 };
 function bizTypeForSector(sector){
 const k=sector||'기타';
@@ -28931,9 +28910,9 @@ return'it';
 }
 function convertListedToPrivateBusiness(s,st,m,fin){
 const p=s.player;ensurePlayerExtras(p);
-if(!m||!st||m.controlledBy!=='me'||m.delisted)return null;/* [B136-124LOCK] Go Private 전환 잠금 — 경영권 장악·미상장 상태에서만 */
+if(!m||!st||m.controlledBy!=='me'||m.delisted)return null;                                                        
 const _hq124=(p.stocks&&p.stocks[st.id]&&p.stocks[st.id].qty)||0;const _ts124=Math.max(1,Math.round(m.shares||0));
-if(Math.round(_hq124/_ts124*1000)<900)return null;/* [B136-124LOCK] 내 지분 90% 미만 직접 호출 우회 차단 */
+if(Math.round(_hq124/_ts124*1000)<900)return null;                                            
 const typeId=bizTypeForSector(st.sector);const bt=L.BIZ_MAP[typeId]||L.BIZ_MAP.it;
 const regionId=(p.regionId&&W.REGIONS[p.regionId])?p.regionId:W.REGION_LIST[0].id;
 const reg=W.REGIONS[regionId];
@@ -28957,7 +28936,7 @@ sec:null,corpJuris:null,law:null,registry:null,franchiseBrand:null,franchiseName
 sourceStockId:st.id,fromListing:{stockId:st.id,name:st.name,sector:st.sector||'기타',at:s.clock,price:m.price,shares:m.shares,fairMcapKrw:fairCapKrw},
 assetValue:fairCapKrw,
 listedFinance:{stockId:st.id,revenueMonthly:revenueMonthly,netProfitMonthly:netMonthly,annualRevenue:Math.round(annualRevKrw),annualNetProfit:Math.round(annualNetKrw),convertedAt:s.clock,fairMcapKrw:fairCapKrw},
-workplaceExempt:{v:124,code:'GO_PRIVATE',stockId:st.id,reason:'상장 법인 → 비상장 사업체 전환(기존 상장사 재무 승계 · 신규 창업 아님)',at:s.clock}/* [B136-124LOCK] */
+workplaceExempt:{v:124,code:'GO_PRIVATE',stockId:st.id,reason:'상장 법인 → 비상장 사업체 전환(기존 상장사 재무 승계 · 신규 창업 아님)',at:s.clock}                    
 };
 p.businesses.push(biz);
 if(s.regions[regionId]){if(!Array.isArray(s.regions[regionId].biz))s.regions[regionId].biz=[];s.regions[regionId].biz.push(uidv);}
@@ -29011,7 +28990,7 @@ ledgerAdd(s,'투자','[투자/M&A] 자진 상장폐지 잔여지분 매입',-cos
 ]);
 }
 const conv=convertListedToPrivateBusiness(s,st,m,fin);
-if(!conv||!conv.biz)return fail('자진 상장폐지 조건 미충족 — 비상장 사업체 전환 불가');/* [B136-124LOCK] */
+if(!conv||!conv.biz)return fail('자진 상장폐지 조건 미충족 — 비상장 사업체 전환 불가');                    
 m.halted=true;m.delisted=true;m.delistedAt=s.clock;m.delistKind='goPrivate';m.delistReason='자진 상장폐지 (Go Private · 최대주주 지분 90%+ 공개매수)';
 m.controlThreat=null;
 if(h)delete p.stocks[stockId];
@@ -29081,7 +29060,7 @@ const SPLIT_SUFFIXES={
 '스포츠':['스포츠','레저','웰니스'],
 '의료·보건':['메디컬','헬스케어','의료','바이오'],
 '전문직':['파트너스','컨설팅','어드바이저리','솔루션'],
-'유흥':['엔터테인먼트','레저','라이프'],
+
 '산업':['인더스트리','산업','테크'],
 '기타':['홀딩스','파트너스','솔루션','인더스트리','테크','이노베이션','네트웍스','컴퍼니']
 };
@@ -29673,7 +29652,7 @@ if(_mineC.length>=B2.maxListedControlled)reasons.push('지배 상장사 슬롯 �
 const _cat=bt?bt.cat:null;
 if(_cat&&_mineC.filter(function(x){return x.sector===_cat;}).length>=B2.maxListedPerCat)reasons.push('업종당 지배 상장사 상한 — '+_cat+' 최대 '+B2.maxListedPerCat+'개');}
 const annualRev=Math.max(b.lastRev||0,bizBaseRev(s,bt))*12;
-if(annualRev<priceOf(s,3000000000))reasons.push('연 매출 30억원 이상 필요 (현재 '+fmtWonX(annualRev)+')'); /* [B193-R15a] IPO 매출 문턱 물가연동 */
+if(annualRev<priceOf(s,3000000000))reasons.push('연 매출 30억원 이상 필요 (현재 '+fmtWonX(annualRev)+')');                                 
 if((s.customStocks||[]).some(function(x){return x.bizUid===bizUid;}))reasons.push('이미 상장된 사업체');
 const valBaseE=Math.max(annualRev*2,Math.max(0,(b.lastProfit||0)*12)*10);
 const valCapPsrE=annualRev*econA().IPO_PSR_CAP;
@@ -29700,7 +29679,7 @@ market=market||'KR';
 {const dgIpo=dlcGuardMarket(s,market);if(dgIpo)return fail(dgIpo);}
 const mk={KR:{cur:'KRW',rate:1},US:{cur:'USD',rate:fxRateSafe(s,'USD')},JP:{cur:'JPY',rate:fxRateSafe(s,'JPY')},CN:{cur:'CNY',rate:fxRateSafe(s,'CNY')},AE:{cur:'AED',rate:fxRateSafe(s,'AED')}}[market];
 if(!mk)return fail('지원하지 않는 시장입니다');
-if(convert){const cvt=priceOf(s,3000000);if(p.cash<cvt)return fail('법인 전환 비용 300만원이 부족합니다'); /* [B193-R15b] 법인전환 비용 물가연동 */cashDelta(p,-(cvt));p.lifetime.spent+=cvt;b.regType='법인';pushFeed(s,b.name+' 개인사업자 → 법인(주식회사) 전환 등기 완료','info');}
+if(convert){const cvt=priceOf(s,3000000);if(p.cash<cvt)return fail('법인 전환 비용 300만원이 부족합니다');                               cashDelta(p,-(cvt));p.lifetime.spent+=cvt;b.regType='법인';pushFeed(s,b.name+' 개인사업자 → 법인(주식회사) 전환 등기 완료','info');}
 const valKrw=ipoEligibility(s,bizUid).valuation;
 const valLocal=Math.max(1,valKrw/mk.rate);
 const preShares=10000000;
@@ -30142,7 +30121,7 @@ pushFeed(s,'📉 '+st.name+' 공매도 배당 대치금 -'+oweDiv.toLocaleString
 }
 }
 const yld=m.price>0?clamp(perPay/m.price,0,0.6):0;
-if(yld>0){m.price=round2(Math.max(0.01,m.price*(1-yld)));try{syncUniShares(s,st.id,true);}catch(eDivU183){}} /* [B183-A2] 배당락 즉시 유니버스 u.price 동기화 — 다음날 틱에서 배당락 되돌림(소멸) 차단 */
+if(yld>0){m.price=round2(Math.max(0.01,m.price*(1-yld)));try{syncUniShares(s,st.id,true);}catch(eDivU183){}}                                                                 
 m.nextDivAt=nextDivPayClock(m.nextDivAt,divFreqForPay(m));
 }
 });
@@ -30230,8 +30209,8 @@ rs.incomeMult=clamp((rs.incomeMult||1)*1.2,1,3);rs.support=clamp(rs.support+10,0
 detail={seized:seized};
 msg=reg.fullName+' 완전 병합·몰수 — 적 세력 자금 '+fmtWonX(seized)+' 몰수 · 구역 세수 ×1.2 · 지지율 +10%';
 }else if(option==='tribute'){
-const rep=Math.round(priceOf(s,reg.priceEok*1e8)*0.25);cashDelta(p,+(rep));p.lifetime.earned+=rep; /* [B178] 조공 배상금 물가지수 1회 반영 */
-rs.tribute=Math.round(priceOf(s,reg.income*0.25));rs.tributeUntil=s.clock+365*DAY_MIN; /* [B185-M1] 월 조공 물가지수 반영 — π=1/10/100 모두 월세수 대비 23.81% 불변 */
+const rep=Math.round(priceOf(s,reg.priceEok*1e8)*0.25);cashDelta(p,+(rep));p.lifetime.earned+=rep;                               
+rs.tribute=Math.round(priceOf(s,reg.income*0.25));rs.tributeUntil=s.clock+365*DAY_MIN;                                                              
 if(prev)prev.power=round2(prev.power*0.94);
 detail={reparations:rep,tribute:rs.tribute};
 msg=reg.fullName+' 배상금·조공 협정 — 즉시 배상금 '+fmtWonX(rep)+' + 1년간 매월 조공 '+fmtWonX(rs.tribute)+'';
@@ -30274,7 +30253,7 @@ if(!reg||!rs)return fail('구역 없음');if(rs.owner!=='me')return fail('내 �
 const rec=regionReconOf(s,regionId);const disc=rebuildCostMult(s,null);
 if(rec.stage===0){
 if(!rs.ruin)return fail('폐허 상태(또는 재건 단계)인 구역만 재건할 수 있습니다');
-const base=Math.round(priceOf(s,reg.priceEok*1e8)*0.25*disc); /* [B178] 재건 1단계 기반 정비비 물가지수 1회 반영 */
+const base=Math.round(priceOf(s,reg.priceEok*1e8)*0.25*disc);                                      
 if(p.cash<base)return fail('기반 정비 자금 부족 (필요 '+fmtWonX(base)+')');
 cashDelta(p,-(base));p.lifetime.spent+=base;
 ledgerAdd(s,'부동산',reg.fullName+' 재건 1단계 기반 정비 착공',-base,false,[{k:'부동산',t:reg.fullName+' 재건 기반 정비 — 철거·토목·전기·상하수도 (건설업체 지급)',a:-base}]);
@@ -30313,7 +30292,7 @@ if(!reg||!rs)return fail('구역 없음');if(rs.owner!=='me')return fail('내 �
 const rec=regionReconOf(s,regionId);if(rec.stage<2)return fail('2단계 이상 완공된 특화 지구만 용도 전환할 수 있습니다');
 if(rec.type===newType)return fail('이미 같은 특화 타입입니다');
 const td=L.RECON_TYPES.find(function(x){return x.id===newType;});if(!td)return fail('전환할 특화 타입을 선택하세요');
-const cost=Math.round(priceOf(s,reg.priceEok*1e8)*0.2*rebuildCostMult(s,null)); /* [B178] 용도 전환 철거·재시공비 물가지수 1회 반영 */
+const cost=Math.round(priceOf(s,reg.priceEok*1e8)*0.2*rebuildCostMult(s,null));                                      
 if(p.cash<cost)return fail('용도 전환 철거·재시공 자금 부족 ('+fmtWonX(cost)+')');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;
 ledgerAdd(s,'부동산',reg.fullName+' 용도 전환 — '+td.name+' 철거·재시공',-cost,false,[{k:'부동산',t:reg.fullName+' 용도 전환 철거·재시공비 (종합건설사 지급)',a:-cost}]);
@@ -30338,7 +30317,7 @@ if((p.tax.strDays||0)>=3){p.tax.risk=clamp(p.tax.risk+0.03,0,1);pushFeed(s,'쪼�
 }
 function launderMoney(route,amount,bizUid){
 const s=S(),p=s.player;ensurePlayerExtras(p);
-if(!s.settings.adultMode)return fail('자금세탁은 성인 모드(19세) 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(p.prisonUntil>s.clock||isImprisoned(s))return fail('수감 중에는 자금세탁을 할 수 없습니다');
 amount=Math.floor(+amount||0);
 if(amount<1000000)return fail('최소 100만원 이상 세탁');
@@ -30360,7 +30339,7 @@ if(!p.subordinates.length)return fail('차명계좌는 심복·가족이 필요�
 feeRate=0.03;risk=0.07;label='심복·가족 차명계좌·법인 가수금 활용';
 }else if(route==='haven'){
 if(dlcOverseasLocked(s))return fail(DLC_OVERSEAS_MSG);
-const overseas=ownedRegions(s).some(function(r){return r.countryId!=='kr';})||p.businesses.some(function(b){return!b.seized&&b.typeId==='casino';});
+const overseas=ownedRegions(s).some(function(r){return r.countryId!=='kr';})||p.businesses.some(function(b){return undefined;});
 if(!overseas)return fail('지역 거점이 필요합니다');
 feeRate=0.05;risk=0.04;label='지역 거점 우회';
 }else return fail('세탁 루트를 선택하세요 (매출 얹기/금괴/차명/지역 거점)');
@@ -30372,17 +30351,17 @@ depositBank(s,p,net);
 pushFeed(s,'자금세탁('+label+'): 다크 캐시 '+fmtWonX(amount)+' → 통장 화이트 머니 '+fmtWonX(net)+' (수수료·세금 '+Math.round(feeRate*100)+'%)','money');
 return ok({route:route,net:net,fee:fee,risk:risk});
 }
-function creditTierOf(score,adultMode){
+function creditTierOf(score,__adltOn){
 if(score>=750)return{tier:1,name:'1금융권 (시중은행)',rate:0.04,source:'bank'};
 if(score>=600)return{tier:2,name:'2금융권 (캐피탈·저축은행)',rate:0.14,source:'capital'};
 if(score>=400)return{tier:3,name:'저신용 (캐피탈 고금리)',rate:0.19,source:'capital'};
 if(score>=200)return{tier:4,name:'대부업 (법정 최고금리 20%)',rate:0.20,source:'loan'};
-if(adultMode===false)return{tier:5,name:'신용 회복 필요 (대출 제한)',rate:0.38,source:'illegal'};
+
 return{tier:5,name:'불법 사채 (선이자·폭리)',rate:0.38,source:'illegal'};
 }
 function creditInfo(s){
 const p=s.player;const score=p.creditScore==null?820:p.creditScore;
-const ct=creditTierOf(score,!!(s.settings&&s.settings.adultMode));
+const ct=creditTierOf(score,true);
 return Object.assign({score:score,loans:(p.loans||[]).length},ct);
 }
 function creditLoanLimit(s){
@@ -30390,18 +30369,18 @@ const p=s.player;const ci=creditInfo(s);
 const annualIncome=Math.max(0,Math.round(monthlyIncomeEstimate(s)*12));
 const nw=Math.max(0,netWorthNet(s));
 const scoreMul=clamp(0.6+(ci.score-300)/1000*0.6,0.6,1.0);
-const caps=[300000000,150000000,50000000,15000000,5000000].map(function(v){return priceOf(s,v);}); /* [B193-R3] 신용대출 한도 상한 물가연동 */
-const floors=[3000000,3000000,3000000,1000000,500000].map(function(v){return priceOf(s,v);}); /* [B193-R3] 신용대출 한도 하한 물가연동 */
+const caps=[300000000,150000000,50000000,15000000,5000000].map(function(v){return priceOf(s,v);});                                
+const floors=[3000000,3000000,3000000,1000000,500000].map(function(v){return priceOf(s,v);});                                
 const base=annualIncome*1.2+nw*0.25;
 const lim=Math.min(caps[ci.tier-1],Math.max(floors[ci.tier-1],Math.round(base*scoreMul)));
 return{limit:Math.round(lim),annualIncome:annualIncome,netWorth:nw,tier:ci.tier,score:ci.score};
 }
 function takeLoan(amount){
 const s=S(),p=s.player;ensurePlayerExtras(p);amount=Math.floor(+amount||0);
-if(ageOf(s)<19)return fail('미성년자는 신용대출을 받을 수 없습니다 (만 19세 이상)');
-if(!isFinite(amount)||amount<priceOf(s,1000000))return fail('최소 100만원 이상 대출'); /* [B193-R3b] 최소 대출금 물가연동 */
+if(ageOf(s)<19)return fail('미성년자는 신용대출을 받을 수 없습니다 (성인)');
+if(!isFinite(amount)||amount<priceOf(s,1000000))return fail('최소 100만원 이상 대출');                             
 const ci=creditInfo(s);
-if(ci.tier>=5){if(!s.settings.adultMode)return fail('신용점수가 낮아 대출을 이용할 수 없습니다 — 신용 회복이 필요합니다 (성인 모드 전용 상품)');}
+;
 const twl=ensureTaxWin(p);
 if(ci.tier<5){
 if((twl.ntsDue||0)>0)return fail('국세 체납 — 국세 완납증명서 미발급으로 은행·PF 대출 거절 (홈택스에서 납부)');
@@ -30445,7 +30424,7 @@ return ok({owed:owed});
 }
 function creditTick(s){
 const p=s.player;if(typeof p.creditScore!=='number')p.creditScore=820;
-const adultOn=!!(s.settings&&s.settings.adultMode);
+const adultOn=!!(s.settings&&false);
 const before=creditTierOf(p.creditScore,adultOn).tier;
 let delta=6;
 if(p.cash<0)delta-=45;
@@ -30504,7 +30483,7 @@ const LOAN_KINDS=L.LOAN_KINDS||{};
 function loanWon(v){return Math.round((+v||0)/1e4/currencyScaleNow()).toLocaleString('ko-KR')+'만원';}
 function loanNum(v,d){return(typeof v==='number'&&isFinite(v))?v:(d||0);}
 function loanAge(s){return ageOf(s);}
-function loanAdultOn(s){return!!(s&&s.settings&&s.settings.adultMode);}
+function loanAdultOn(s){return true;}
 function loanR4(v){return Math.round((+v||0)*10000)/10000;}
 function ensureLoanExtras(p){
 if(!p||typeof p!=='object')return p;
@@ -30733,7 +30712,7 @@ const p=s.player;
 let v=0;
 if(opts.incomeBasis==='salary'){
 let ri=null;try{ri=rankInfo(s);}catch(eRi2){ri=null;}
-if(ri)v=(loanNum(ri.salary,0)+loanNum(ri.allowance,0))*12; /* [B203-E14] 급여가 이미 π 연동이라 B193-R4v의 ×priceIndexOf 제거 (이중 곱 차단) */
+if(ri)v=(loanNum(ri.salary,0)+loanNum(ri.allowance,0))*12;                                                                    
 if(v<=0)v=monthlyIncomeEstimate(s)*12;
 }else v=monthlyIncomeEstimate(s)*12;
 try{if(p.insurance&&p.insurance.oldAge&&p.insurance.oldAge.monthly)v+=loanNum(p.insurance.oldAge.monthly,0)*12;}catch(eOld){}
@@ -30813,7 +30792,7 @@ stockIds.push({id:id,qty:qty});
 return{value:totalVal,maxLoan:totalMax,stockIds:stockIds,ratio:totalVal>0?totalMax/totalVal:0};
 }
 function loanCollateralKeysOf(coll){
-/* [B197-F3c] 담보 중복 판정 키 — 같은 실제 자산(예금 잔액·변액보험)을 담보로 쓰는 상품군을 하나로 묶는다 */
+                                                                       
 if(!coll||typeof coll!=='object')return [];
 if(Array.isArray(coll.keys)&&coll.keys.length)return coll.keys.slice();
 const out=[];
@@ -30862,13 +30841,13 @@ return{kind:kind,refId:'lease',value:dep,ratio:ratio,maxLoan:Math.floor(dep*rati
 if(kind==='deposit'){
 const bal=Math.max(0,Math.round(loanNum(p.bankAcct&&p.bankAcct.balance,0)));
 const ratio=0.95;
-return{kind:kind,refId:'deposit',value:bal,ratio:ratio,maxLoan:Math.floor(bal*ratio),items:[{refId:'deposit',value:bal,label:'예금 잔액'}],stockIds:null,label:'예금',keys:['bankAcct']}; /* [B197-F3c] 예금 잔액 담보 키 */
+return{kind:kind,refId:'deposit',value:bal,ratio:ratio,maxLoan:Math.floor(bal*ratio),items:[{refId:'deposit',value:bal,label:'예금 잔액'}],stockIds:null,label:'예금',keys:['bankAcct']};                            
 }
 if(kind==='insurance'){
 const sv=surrenderValueOf(s);if(sv.total<=0)return base;
 const fe=finEmployeeBenefitOf(s);
 const ratio=(fe&&fe.flags&&fe.flags.surrenderRatioAdj)?fe.flags.surrenderRatioAdj:0.90;
-const _keysB197=['ins'];if(p.insurance&&p.insurance.variableFund==='bond')_keysB197.push('insVar'); /* [B197-F3c] 보험 해지환급금 담보 키 */
+const _keysB197=['ins'];if(p.insurance&&p.insurance.variableFund==='bond')_keysB197.push('insVar');                               
 return{kind:kind,refId:'insurance',value:sv.total,ratio:ratio,maxLoan:Math.floor(sv.total*ratio),items:sv.items,stockIds:null,label:'보험 해지환급금',keys:_keysB197};
 }
 if(kind==='stock'){
@@ -30893,7 +30872,7 @@ const ins=p.insurance||{};
 if(ins.variableFund==='bond'){const pol=ins.policies||{};Object.keys(pol).forEach(function(id){const po=pol[id];if(po&&(!po.until||po.until>=s.clock))bondVar+=Math.round(loanNum(po.premium,0)*clamp((s.clock-loanNum(po.at,s.clock))/LOAN_YEAR_MIN,1,10)*0.8);});}
 }catch(eBond){}
 const maxLoan=Math.floor(bal*0.9+bondVar*0.85);
-const _keysB197=['bankAcct'];if(bondVar>0)_keysB197.push('insVar'); /* [B197-F3c] 예금·CMA·채권형 변액 담보 키 */
+const _keysB197=['bankAcct'];if(bondVar>0)_keysB197.push('insVar');                                    
 return{kind:kind,refId:'bond',value:bal+bondVar,ratio:0.9,maxLoan:maxLoan,items:[],stockIds:null,label:'예금·CMA·채권형 변액',keys:_keysB197};
 }
 if(kind==='biz'){
@@ -31043,7 +31022,7 @@ const sub=opts.finSub||(opts.finId?finSubOf(s,opts.finId):(prod.finSubs&&prod.fi
 const isOwnEmployee=prod.id==='bank_employee';
 if(prod.id==='illegal_loan'){
 const band=prod.rate.band[cg]||prod.rate.band[7];
-const t=clamp(0.5+(employerGradeOf(s).grade<=2?-0.25:0.25)-/* [B205-E08] 소득 문턱(연 6,000만) π 연동 */(loanAnnualIncome(s)>priceOf(s,60000000)?0.2:0),0,1);
+const t=clamp(0.5+(employerGradeOf(s).grade<=2?-0.25:0.25)-                                     (loanAnnualIncome(s)>priceOf(s,60000000)?0.2:0),0,1);
 const wr=band[0]+(band[1]-band[0])*t;
 return Math.max(prod.rate.min,Math.min(prod.rate.max,Math.round(wr*1000)/1000));
 }
@@ -31062,7 +31041,7 @@ if(fe&&prod.id==='ins_policy_loan'&&flags.policyLoanRateAdj)r+=flags.policyLoanR
 if(fe&&fe.finSub==='lender'&&(prod.id==='lender_credit'||prod.id==='lender_secured')&&flags.lenderSelfRate!=null)r=Math.min(r,flags.lenderSelfRate);
 }else if(prod.rate.type==='band'){
 const band=prod.rate.band[cg]||prod.rate.band[7]||[0.1,0.2];
-const t=clamp(0.5+(employerGradeOf(s).grade<=2?-0.25:0.25)-/* [B205-E08] 소득 문턱(연 6,000만) π 연동 */(loanAnnualIncome(s)>priceOf(s,60000000)?0.2:0),0,1);
+const t=clamp(0.5+(employerGradeOf(s).grade<=2?-0.25:0.25)-                                     (loanAnnualIncome(s)>priceOf(s,60000000)?0.2:0),0,1);
 r=band[0]+(band[1]-band[0])*t;
 if(fe&&prod.rate.employeeAdj&&!isOwnEmployee)r+=prod.rate.employeeAdj;
 if(fe&&fe.finSub==='card'&&prod.id==='card_loan'&&flags.cardLoanRateAdj)r+=flags.cardLoanRateAdj;
@@ -31160,18 +31139,18 @@ const cg=creditGradeOf(s).grade;const eg=employerGradeOf(s);
 const creditFactor=clamp(0.60+((loanNum(p.creditScore,820)-300)/1000)*0.40,0.60,1.00);
 const tm=eg.tenureMonths;
 const tenureFactor=!prod.limit.tenureFactor?1:(tm==null?1:tm<3?0.5:tm<6?0.6:tm<12?0.8:tm<36?1.0:tm<60?1.15:1.25);
-let lim=priceOf(s,prod.limit.max); /* [B193-R4a] 대출 상품 한도(max) 물가연동 */
+let lim=priceOf(s,prod.limit.max);                                    
 let capHit=false;
 const annualRev=Math.max(0,((p.businesses)||[]).reduce(function(a,b){return a+(b&&!b.seized?Math.max(0,loanNum(b.lastRev,0))*12:0);},0));
 if(prod.limit.specialTuition){
 const mj=L.MAJOR_MAP[p.edu&&p.edu.major]||{tuition:4000000};
-lim=Math.min(priceOf(s,10000000),Math.round(priceOf(s,mj.tuition||4000000)/2)); /* [B193-R4b] 학자금 한도 물가연동 */
+lim=Math.min(priceOf(s,10000000),Math.round(priceOf(s,mj.tuition||4000000)/2));                             
 }else if(prod.limit.specialLiving){
-lim=Math.min(priceOf(s,10000000),priceOf(s,500000*6)); /* [B193-R4c] 생활비대출 한도 물가연동 */
+lim=Math.min(priceOf(s,10000000),priceOf(s,500000*6));                               
 }else if(prod.limit.specialSme){
-lim=Math.min(priceOf(s,100000000),Math.max(priceOf(s,50000000),Math.round(annualRev*0.5))); /* [B193-R4d] 정책 소상공인 한도 물가연동 */
+lim=Math.min(priceOf(s,100000000),Math.max(priceOf(s,50000000),Math.round(annualRev*0.5)));                                 
 }else if(prod.limit.specialTrade){
-lim=Math.min(priceOf(s,3000000000),Math.max(priceOf(s,100000000),Math.round(annualRev*0.5))); /* [B193-R4e] 수출입 보증 한도 물가연동 */
+lim=Math.min(priceOf(s,3000000000),Math.max(priceOf(s,100000000),Math.round(annualRev*0.5)));                                
 }else{
 if(prod.limit.multipleIncome){
 const cm=prod.limit.multipleCompany?(prod.limit.multipleCompany[eg.grade]||0.3):1;
@@ -31181,16 +31160,16 @@ if(prod.limit.multipleRevenue){
 lim=Math.min(lim,Math.round(annualRev*prod.limit.multipleRevenue*creditFactor));
 }
 if(prod.limit.cardCashBand){
-lim=Math.min(lim,priceOf(s,prod.limit.cardCashBand[cg]||1000000)); /* [B193-R4f] 카드론 밴드 물가연동 */
+lim=Math.min(lim,priceOf(s,prod.limit.cardCashBand[cg]||1000000));                             
 if(fe&&flags.cardCashLimitAdd)lim+=flags.cardCashLimitAdd;
 }
 if(prod.limit.floorByCert&&(prod.eligible.certAny||prod.eligible.jobIds)){
-let fl=priceOf(s,prod.limit.floorByCert.default||0); /* [B193-R4g] 자격증 floor 물가연동 */
-Object.keys(prod.limit.floorByCert).forEach(function(c){if(c!=='default'&&hasCert(p,c))fl=Math.max(fl,priceOf(s,prod.limit.floorByCert[c])); /* [B193-R4h] */});
-if(p.job){const jid=p.job.id;if(jid==='doctor')fl=Math.max(fl,priceOf(s,300000000));else if(jid==='lawyer')fl=Math.max(fl,priceOf(s,200000000));else if(jid==='cpa'||jid==='cpa_big4'||jid==='tax_acc')fl=Math.max(fl,priceOf(s,150000000));else if(jid==='actuary')fl=Math.max(fl,priceOf(s,100000000));} /* [B193-R4i] 전문직 floor 물가연동 */
-lim=Math.max(lim,Math.min(fl,priceOf(s,prod.limit.max))); /* [B193-R4j] */
+let fl=priceOf(s,prod.limit.floorByCert.default||0);                                
+Object.keys(prod.limit.floorByCert).forEach(function(c){if(c!=='default'&&hasCert(p,c))fl=Math.max(fl,priceOf(s,prod.limit.floorByCert[c]));                 });
+if(p.job){const jid=p.job.id;if(jid==='doctor')fl=Math.max(fl,priceOf(s,300000000));else if(jid==='lawyer')fl=Math.max(fl,priceOf(s,200000000));else if(jid==='cpa'||jid==='cpa_big4'||jid==='tax_acc')fl=Math.max(fl,priceOf(s,150000000));else if(jid==='actuary')fl=Math.max(fl,priceOf(s,100000000));}                                
+lim=Math.max(lim,Math.min(fl,priceOf(s,prod.limit.max)));                 
 }
-if(prod.limit.floor)lim=Math.max(lim,priceOf(s,prod.limit.floor)); /* [B193-R4k] 대출 한도 하한(floor) 물가연동 */
+if(prod.limit.floor)lim=Math.max(lim,priceOf(s,prod.limit.floor));                                      
 }
 let detail=null;
 if(prod.limit.collateral){
@@ -31198,32 +31177,32 @@ detail=loanCollateralDetail(s,prod,opts);
 lim=Math.min(lim,detail.maxLoan);
 }
 if(prod.id==='pol_jeonse_bumtimok'){
-try{const rgB=W.REGIONS[opts.regionId||(s.player&&s.player.regionId)]||null;const tb=regionTierId(rgB);const limB=priceOf(s,['gangnam3','mayongseong','seoul','metro'].indexOf(tb)>=0?120000000:80000000); /* [B193-R4l] 버팀목 지역 한도 물가연동 */if(lim>limB)lim=limB;}catch(eLbB){}
+try{const rgB=W.REGIONS[opts.regionId||(s.player&&s.player.regionId)]||null;const tb=regionTierId(rgB);const limB=priceOf(s,['gangnam3','mayongseong','seoul','metro'].indexOf(tb)>=0?120000000:80000000);                                if(lim>limB)lim=limB;}catch(eLbB){}
 }
-if(prod.limit.weekBand)lim=Math.min(lim,priceOf(s,prod.limit.max)); /* [B193-R4w] 비제도권 단기대출 한도 물가연동 */
+if(prod.limit.weekBand)lim=Math.min(lim,priceOf(s,prod.limit.max));                                   
 const summary=(opts._summary)||loanDebtSummary(s);
 if(prod.tier==='3'){
-const cap=Math.max(Math.round(ai*1.5),priceOf(s,10000000)); /* [B193-R4m] tier3 캡 최저값 물가연동 */
+const cap=Math.max(Math.round(ai*1.5),priceOf(s,10000000));                                  
 const room=Math.max(0,cap-(prod.limit.collateral?0:summary.totalUnsecured));
 if(lim>room){lim=room;if(room<=0)capHit=true;}
 const last=(p.loanApps&&p.loanApps.length)?p.loanApps[p.loanApps.length-1]:null;
 if(last&&last.ok&&(last.tier==='2'||last.tier==='3')&&(s.clock-last.at)<30*DAY_MIN&&(last.kind==='credit'||last.kind==='lender'))lim=Math.round(lim*0.5);
 }
 if(prod.tier==='2'&&(prod.kind==='credit'||prod.kind==='mutual')){
-const cap=Math.max(Math.round(ai*2),priceOf(s,30000000)); /* [B193-R4n] tier2 캡 최저값 물가연동 */
+const cap=Math.max(Math.round(ai*2),priceOf(s,30000000));                                  
 const room=Math.max(0,cap-summary.totalUnsecured*0.6);
 if(lim>room){lim=room;if(room<=0)capHit=true;}
 }
 const last2=(p.loanApps&&p.loanApps.length)?p.loanApps[p.loanApps.length-1]:null;
 if((prod.tier==='2'||prod.tier==='3')&&(prod.kind==='credit'||prod.kind==='lender')&&last2&&last2.ok&&(last2.tier==='2'||last2.tier==='3')&&(last2.kind==='credit'||last2.kind==='lender')&&(s.clock-last2.at)<30*DAY_MIN)lim=Math.round(lim*0.5);
-if(prod.finSubs&&prod.finSubs.indexOf('mutual')>=0&&p.finMembership&&loanNum(p.finMembership.stake,0)>=priceOf(s,100000))lim=Math.round(lim*1.2); /* [B193-R4o] 상호금융 출자금 문턱 물가연동 */
-const _limUnit=priceOf(s,100000);lim=Math.floor(Math.max(0,lim)/_limUnit)*_limUnit; /* [B193-R4z] 10만원 절사 단위 물가연동 — π 비율 불변 */
+if(prod.finSubs&&prod.finSubs.indexOf('mutual')>=0&&p.finMembership&&loanNum(p.finMembership.stake,0)>=priceOf(s,100000))lim=Math.round(lim*1.2);                                  
+const _limUnit=priceOf(s,100000);lim=Math.floor(Math.max(0,lim)/_limUnit)*_limUnit;                                           
 if(jpLoanLimitMult(s)>1)lim=Math.round(lim*jpLoanLimitMult(s));
-if(detail&&prod.limit.collateral){const _capB197=Math.floor(Math.max(0,detail.maxLoan)/_limUnit)*_limUnit;if(lim>_capB197)lim=_capB197;} /* [B197-F3a] 담보 상품은 직급 배율·상호금융 1.2배 적용 후에도 담보 한도(maxLoan)로 재캡 */
+if(detail&&prod.limit.collateral){const _capB197=Math.floor(Math.max(0,detail.maxLoan)/_limUnit)*_limUnit;if(lim>_capB197)lim=_capB197;}                                                                  
 if(prod.kind==='student'){
 const _iclOpenL=(p.loans||[]).filter(function(l){return l&&l.icl&&l.status!=='closed'&&l.status!=='bankrupt';});
 const _iclBalL=_iclOpenL.reduce(function(a,l){return a+Math.max(0,loanNum(l.principal,0));},0);
-const _iclRoomL=Math.max(0,priceOf(s,40000000)-_iclBalL); /* [B193-R4p] 학자금 4,000만 상한 물가연동 */
+const _iclRoomL=Math.max(0,priceOf(s,40000000)-_iclBalL);                                    
 if(lim>_iclRoomL)lim=_iclRoomL;
 }
 return{limit:Math.max(0,lim),annualIncome:ai,creditFactor:creditFactor,tenureFactor:tenureFactor,employerGrade:eg.grade,collateral:detail,capHit:capHit,annualRevenue:annualRev};
@@ -31311,7 +31290,7 @@ const rate=loanRateOf(s,prod,o2);
 const summary=loanDebtSummary(s);
 const limitRes=loanLimitOf(s,prod,Object.assign({},o2,{_summary:summary}));
 const detail=limitRes.collateral||loanCollateralDetail(s,prod,o2);
-let amount=opts.amount!=null?Math.floor(Number(opts.amount)):Math.min(Math.max(limitRes.limit,priceOf(s,prod.limit.min||100000)),priceOf(s,100000000)); /* [B205-E02] 기본 신청액 하한·상한 π 연동 */
+let amount=opts.amount!=null?Math.floor(Number(opts.amount)):Math.min(Math.max(limitRes.limit,priceOf(s,prod.limit.min||100000)),priceOf(s,100000000));                                   
 if(!isFinite(amount)||amount<0)amount=0;
 let months=opts.months!=null?Math.floor(Number(opts.months)):(prod.term.defaultMonths||12);
 if(!isFinite(months))months=prod.term.defaultMonths||12;
@@ -31368,22 +31347,22 @@ const age=loanAge(s);const adultOn=loanAdultOn(s);
 const score=Math.round(loanNum(p.creditScore,820));
 const detail=pre.detail||{value:0,maxLoan:0};
 const amount=pre.amount;const limit=pre.limitRes.limit;
-const minAmt=priceOf(s,Math.max(prod.limit.min||100000,100000)); /* [B205-E03] 최소 대출액 π 연동 */
+const minAmt=priceOf(s,Math.max(prod.limit.min||100000,100000));                             
 const isUniv=!!(p.edu&&p.edu.stage==='univ'&&!p.edu.academy);
 const minorAllowed=prod.eligible.minorPolicy==='student'&&age>=18&&age<19&&isUniv;
-if(age<19&&!minorAllowed)addHF('minor','미성년자는 대출을 받을 수 없습니다 (만 19세 이상 · 학자금 대출은 만 18세 대학생만)');
+if(age<19&&!minorAllowed)addHF('minor','미성년자는 대출을 받을 수 없습니다 (성인 · 학자금 대출은 만 18세 대학생만)');
 if(prod.kind==='student'){
 const _iclOpenS=(p.loans||[]).filter(function(l){return l&&l.icl&&l.status!=='closed'&&l.status!=='bankrupt';});
 const _iclBalS=_iclOpenS.reduce(function(a,l){return a+Math.max(0,loanNum(l.principal,0));},0);
-if(_iclBalS>=priceOf(s,40000000))addHF('student_cap','학자금대출 합산 잔액 상한(4,000만원) 도달'); /* [B193-R4r] */
+if(_iclBalS>=priceOf(s,40000000))addHF('student_cap','학자금대출 합산 잔액 상한(4,000만원) 도달');                 
 const _iclCoolS=_iclOpenS.some(function(l){return(s.clock-loanNum(l.at,0))<180*DAY_MIN;})
 ||(p.loanApps||[]).some(function(a){return a&&a.ok&&a.kind==='student'&&(s.clock-loanNum(a.at,0))<180*DAY_MIN;});
 if(_iclCoolS)addHF('student_cooldown','학자금대출은 학기당 1회 신청(쿨다운 6개월)');
 }
 if(prod.eligible.midLoanOnly&&!opts.midLoan)addHF('mid_only','분양권 중도금대출은 청약·분양 화면에서 신청합니다');
 if(prod.eligible.landlordOnly&&!(opts.landlord&&(p.homes||[]).some(function(h){return h.uid===opts.refId&&h.lease&&h.lease.role==='landlord';})))addHF('landlord_only','임대인(전세 세입자 보증금 반환)만 신청할 수 있습니다');
-if(prod.id==='pol_jeonse_bumtimok'&&loanAnnualIncome(s)>priceOf(s,50000000))addHF('income_cap','버팀목 전세대출은 연소득 5,000만원 이하 무주택자만 가능합니다'); /* [B193-R4q] 버팀목 소득기준 물가연동 */
-if((prod.eligible.adultOnly||prod.eligible.hidden)&&!(adultOn&&age>=19))addHF('adult','성인 모드 전용 상품입니다 (만 19세 이상)');
+if(prod.id==='pol_jeonse_bumtimok'&&loanAnnualIncome(s)>priceOf(s,50000000))addHF('income_cap','버팀목 전세대출은 연소득 5,000만원 이하 무주택자만 가능합니다');                               
+if((prod.eligible.__adltOff||prod.eligible.hidden)&&!(adultOn&&age>=19));
 if(loanNum(p.prisonUntil,0)>s.clock)addHF('prison','수감 중에는 대출을 신청할 수 없습니다');
 if((pre.summary.hasDelinquent||pre.summary.hasEod)&&!opts.allowDelinquent)addHF('delinquent','연체 중인 대출이 있어 신규 대출이 제한됩니다 — 완납 후 6개월이 지나면 해제됩니다');
 const tw=ensureTaxWin(p);
@@ -31441,7 +31420,7 @@ if(!okCert&&!okJob)addHF('cert','전문직 면허·자격 보유자만 신청할
 }
 if(prod.eligible.majorAny&&!hasAnyMajor(p,prod.eligible.majorAny))addHF('major','관련 전공자만 신청할 수 있습니다');
 if(prod.limit.collateral&&detail.maxLoan<=0)addHF('collateral','담보가 없거나 담보가치가 부족합니다');
-const minThresh=Math.min(minAmt,priceOf(s,1000000)); /* [B205-E04] 최소 한도 문턱 π 연동 */
+const minThresh=Math.min(minAmt,priceOf(s,1000000));                               
 if(limit<minThresh)addHF('limit',pre.limitRes.capHit?'총 무담보채무 상한 도달 — 소득 대비 기존 신용대출이 많아 추가 대출이 불가합니다 (상환·대환을 이용하세요)':'한도가 부족합니다 (산정 한도 '+loanWon(limit)+')');
 if(amount<minAmt||(limit>0&&amount>limit))addHF('amount',amount>limit?('한도 초과 — 신청 가능 한도 '+loanWon(limit)+' (요청 '+loanWon(amount)+')'):('최소 신청 금액 '+loanWon(minAmt)+' 미만입니다 (요청 '+loanWon(amount)+')'));
 let dsrAfter=pre.dsrBefore,dtiAfter=pre.summary.dti,ltvAfter=pre.summary.ltv;
@@ -31460,7 +31439,7 @@ if(opts.guarantee&&prod.kind==='jeonse')capL=Math.min(0.85,capL+0.05);
 if(ltvAfter>capL+1e-9)addHF('ltv','LTV 초과 — 담보인정비율 '+(ltvAfter*100).toFixed(1)+'% > '+Math.round(capL*100)+'%');
 }else if(prod.limit.collateral&&detail.value>0){
 ltvAfter=loanR4(amount/detail.value);
-if(detail.maxLoan>0&&amount>detail.maxLoan+1e-9)addHF('ltv','LTV 초과 — 담보 한도 '+loanWon(detail.maxLoan)+' (담보가치의 '+Math.round(detail.ratio*100)+'% · 신청 '+loanWon(amount)+')'); /* [B197-F3b] ltv.apply:false 담보 상품도 담보 한도 초과 하드페일 */
+if(detail.maxLoan>0&&amount>detail.maxLoan+1e-9)addHF('ltv','LTV 초과 — 담보 한도 '+loanWon(detail.maxLoan)+' (담보가치의 '+Math.round(detail.ratio*100)+'% · 신청 '+loanWon(amount)+')');                                                      
 }
 if(prod.dti.apply&&income>0){
 dtiAfter=loanR4(((pre.summary.mortgageAnnual||0)+(pre.summary.otherInterestAnnual||0)+annNew)/income);
@@ -31468,7 +31447,7 @@ const capD=prod.dti.cap||0.50;
 if(dtiAfter>capD+1e-9)addHF('dti','DTI 초과 — 총부채상환비율 '+(dtiAfter*100).toFixed(1)+'% > '+Math.round(capD*100)+'%');
 }
 if(detail&&detail.refId&&prod.limit.collateral){
-const _keysB197=loanCollateralKeysOf(detail); /* [B197-F3c] 같은 실제 자산(예금·변액보험)을 쓰는 담보 상품군 중복 차단 */
+const _keysB197=loanCollateralKeysOf(detail);                                                    
 const dup=(p.loans||[]).some(function(l){
 if(!l||!l.productId||!l.collateral||l.status==='closed'||l.status==='bankrupt')return false;
 if(l.collateral.kind===detail.kind&&l.collateral.refId===detail.refId)return true;
@@ -31505,20 +31484,20 @@ const prod=LOAN_PRODUCT_MAP[productId];
 if(!prod)return{ok:false,productId:productId,productName:'',eligible:false,hardFails:[{code:'no_product',msg:'없는 대출 상품입니다'}],shortfalls:[],verdict:'ineligible'};
 if(prod.eligible.hidden&&!(loanAdultOn(s)&&loanAge(s)>=19)){
 return{ok:false,productId:prod.id,productName:prod.name,tier:prod.tier,kind:prod.kind,hidden:true,eligible:false,
-hardFails:[{code:'adult',msg:'성인 모드 전용 상품입니다 (만 19세 이상)'}],shortfalls:[],verdict:'ineligible',rate:0,limit:0,amount:0,monthlyPay:0,firstPay:0,totalInterest:0,totalRepay:0,estChance:0,screenScore:0,cut:60};
+hardFails:[],shortfalls:[],verdict:'ineligible',rate:0,limit:0,amount:0,monthlyPay:0,firstPay:0,totalInterest:0,totalRepay:0,estChance:0,screenScore:0,cut:60};
 }
 const pre=loanQuotePre(s,prod,opts);
 const screen=loanScreen(s,prod,Object.assign({},opts,{_pre:pre}));
 const ss=loanScreenScore(s,prod,Object.assign({},opts,{_pre:pre}));
 const hard=screen.hardFails;
 const limit=pre.limitRes.limit;
-const amountOk=pre.amount>=priceOf(s,Math.max(prod.limit.min||100000,100000))&&(limit<=0||pre.amount<=limit); /* [B205-E05] */
+const amountOk=pre.amount>=priceOf(s,Math.max(prod.limit.min||100000,100000))&&(limit<=0||pre.amount<=limit);                 
 const verdict=hard.length?'ineligible':(ss.chance>=0.85?'likely':ss.chance>=0.5?'possible':'unlikely');
 return{
 ok:hard.length===0,productId:prod.id,productName:prod.name,short:prod.short,icon:prod.icon,tier:prod.tier,kind:prod.kind,kindLabel:LOAN_KINDS[prod.kind]||prod.kind,
 finId:pre.finId,finName:pre.finName,finSub:pre.finSub,finSubName:pre.finSubName,
 eligible:hard.length===0,hardFails:hard,shortfalls:screen.shortfalls,reasons:hard.map(function(x){return x.msg;}),
-rate:pre.rate,rateText:loanRateText(pre.rate,prod),limit:limit,maxAmount:limit,minAmount:priceOf(s,Math.max(prod.limit.min||100000,100000)),amount:pre.amount,amountOk:amountOk, /* [B205-E06] */
+rate:pre.rate,rateText:loanRateText(pre.rate,prod),limit:limit,maxAmount:limit,minAmount:priceOf(s,Math.max(prod.limit.min||100000,100000)),amount:pre.amount,amountOk:amountOk,                 
 months:pre.months,method:pre.method,graceMonths:pre.grace,repayAllowed:prod.repay.slice(),term:prod.term,
 monthlyPay:pre.monthly.monthlyPay,firstPay:pre.monthly.firstPay,lastPay:pre.monthly.lastPay,totalInterest:pre.monthly.totalInterest,totalRepay:pre.monthly.totalRepay,
 annualIncome:pre.ai,debtService:pre.annualDebtService,newAnnualService:pre.annualNew,stress:pre.stress,
@@ -31548,7 +31527,7 @@ const pushApp=function(okFlag,stage,reason){
 p.loanApps.push({at:s.clock,productId:prod.id,finId:q.finId||null,tier:prod.tier,kind:prod.kind,amount:q.amount||0,ok:okFlag,stage:stage||null,reason:reason||''});
 if(p.loanApps.length>20)p.loanApps.splice(0,p.loanApps.length-20);
 };
-if(q.hidden)return fail('성인 모드 전용 상품입니다 (만 19세 이상)');
+if(q.hidden)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!q.ok){
 const first=(q.hardFails&&q.hardFails[0])||{code:'hard',msg:'신청 조건을 충족하지 못했습니다'};
 if(first.code!=='reapply_cooldown'&&first.code!=='student_cooldown'&&first.code!=='student_cap'){loanCreditScore(s,prod.credit.reject!=null?prod.credit.reject:-3,'대출 심사 거절 — '+prod.name);pushApp(false,'hard',first.msg);}
@@ -31566,18 +31545,18 @@ function loanDisburse(s,prod,q,opts){
 opts=opts||{};
 const p=s.player;ensureLoanExtras(p);
 const age=loanAge(s);
-if(age<19&&!(prod.eligible.minorPolicy==='student'&&age>=18&&p.edu&&p.edu.stage==='univ'&&!p.edu.academy))return fail('미성년자는 대출을 받을 수 없습니다 (만 19세 이상 · 학자금 대출은 만 18세 대학생만)');
-if(age<18)return fail('미성년자는 대출을 받을 수 없습니다 (만 19세 이상 · 학자금 대출은 만 18세 대학생만)');
+if(age<19&&!(prod.eligible.minorPolicy==='student'&&age>=18&&p.edu&&p.edu.stage==='univ'&&!p.edu.academy))return fail('미성년자는 대출을 받을 수 없습니다 (성인 · 학자금 대출은 만 18세 대학생만)');
+if(age<18)return fail('미성년자는 대출을 받을 수 없습니다 (성인 · 학자금 대출은 만 18세 대학생만)');
 const amount=Math.max(0,Math.round(q.amount));
 if(amount<=0)return fail('신청 금액이 올바르지 않습니다');
 if(prod.kind==='student'){
 const _icls=(p.loans||[]).filter(function(x){return x&&x.icl&&x.status!=='closed'&&x.status!=='bankrupt';});
 const _bal=_icls.reduce(function(a,x){return a+Math.max(0,loanNum(x.principal,0));},0);
-if(_bal>=priceOf(s,40000000))return fail('학자금대출 합산 잔액 상한(4,000만원) 도달'); /* [B193-R4s] */
+if(_bal>=priceOf(s,40000000))return fail('학자금대출 합산 잔액 상한(4,000만원) 도달');                 
 if(_icls.some(function(x){return(s.clock-loanNum(x.at,0))<180*DAY_MIN;})
 ||(p.loanApps||[]).some(function(a){return a&&a.ok&&a.kind==='student'&&(s.clock-loanNum(a.at,0))<180*DAY_MIN;}))
 return fail('학자금대출은 학기당 1회 신청(쿨다운 6개월)');
-if(_bal+amount>priceOf(s,40000000))return fail('학자금대출 합산 잔액 상한(4,000만원) 초과 — 신청 가능 '+loanWon(Math.max(0,priceOf(s,40000000)-_bal))); /* [B193-R4t] */
+if(_bal+amount>priceOf(s,40000000))return fail('학자금대출 합산 잔액 상한(4,000만원) 초과 — 신청 가능 '+loanWon(Math.max(0,priceOf(s,40000000)-_bal)));                 
 }
 const uid='ln_'+(++p.loanSeq);
 const isOverdraft=prod.kind==='overdraft';
@@ -31602,7 +31581,7 @@ relief:null,collateralSold:false,collectStrikes:0,
 paidTotal:0,lastAccrualAt:s.clock,upfront:upfront
 };
 if(prod.limit.collateral&&q.collateral&&q.collateral.maxLoan>0){
-l.collateral={kind:q.collateral.kind,refId:q.collateral.refId,value:q.collateral.value,ratio:q.collateral.ratio,maxLoan:q.collateral.maxLoan,stockIds:q.collateral.stockIds||null,keys:(Array.isArray(q.collateral.keys)&&q.collateral.keys.length)?q.collateral.keys.slice():null}; /* [B197-F3c] 담보 자산 키 저장 */
+l.collateral={kind:q.collateral.kind,refId:q.collateral.refId,value:q.collateral.value,ratio:q.collateral.ratio,maxLoan:q.collateral.maxLoan,stockIds:q.collateral.stockIds||null,keys:(Array.isArray(q.collateral.keys)&&q.collateral.keys.length)?q.collateral.keys.slice():null};                            
 }
 if(isIllegal){l.weeks=q.months;l.weeksLeft=q.months;l.lastWeekAt=s.clock;l.matured=false;}
 if(isOverdraft){l.monthlyPay=Math.round(q.limit*q.rate/12);}
@@ -31670,7 +31649,7 @@ if(l.status==='bankrupt')return fail('면책된 대출입니다');
 const principal=Math.max(0,loanNum(l.principal,0));
 if(principal<=0)return fail('상환할 원금이 없습니다');
 amount=amount!=null?Math.floor(Number(amount)):principal;
-if(!isFinite(amount)||amount<priceOf(s,500000))return fail('중도상환은 최소 50만원 이상'); /* [B205-E09] */
+if(!isFinite(amount)||amount<priceOf(s,500000))return fail('중도상환은 최소 50만원 이상');                 
 if(amount>principal)amount=principal;
 const fee=loanPrepayFee(l,amount);
 return ok({uid:uid,amount:amount,fee:fee,principal:principal,principalAfter:principal-amount,totalCost:amount+fee});
@@ -32403,13 +32382,13 @@ l.status='active';l.overdue=false;l.overdueDays=0;l.overdueSince=0;l.overduePrin
 l.arrears=0;l.lastEffRate=rate;l.lastInterest=0;l.lastPaid=0;l.lastUnpaid=0;
 l.d5=false;l.d30=false;l.eod=false;l.eodAt=0;l.matured=false;l.maturedAt=0;l.collateral=null;l.relief=null;
 l.convertedFrom='illegal_loan';l.convertedAt=s.clock;
-l.note=free?'성인 모드 해제 — 합법 무이자 분할상환 전환':'신고 구제 — 법정 최고금리(연 20%) 전환';
+
 out.converted=true;
 return out;
 }
 function illegalLoanReport(s,uid){
 const p=s.player;ensureLoanExtras(p);
-if(!loanAdultOn(s))return fail('성인 모드 전용입니다 (만 19세 이상)');
+if(!loanAdultOn(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const i=(p.loans||[]).findIndex(function(l){return l&&l.uid===uid&&l.productId==='illegal_loan';});
 if(i<0)return fail('신고할 미등록 단기대출이 없습니다');
 const l=p.loans[i];
@@ -32460,7 +32439,7 @@ for(let i=0;i<LOAN_PRODUCTS.length;i++){
 const prod=LOAN_PRODUCTS[i];
 if(prod.eligible.hidden&&!(adultOn&&age>=19))continue;
 if(prod.eligible.linkOnly)continue;
-const minAmt=priceOf(s,Math.max(prod.limit.min||100000,100000)); /* [B205-E07] 최소 대출액 π 연동 */
+const minAmt=priceOf(s,Math.max(prod.limit.min||100000,100000));                             
 let amt=Math.max(shortage,minAmt);
 let q=loanQuote(s,prod.id,{amount:amt});
 if(q.limit<amt){amt=q.limit;if(amt<minAmt)continue;q=loanQuote(s,prod.id,{amount:amt});}
@@ -32577,7 +32556,7 @@ return ok({success:false,caught:false});
 }
 function pmcRecruit(uid,kind){
 const s=S(),p=s.player;const b=bizFindKind(s,'pmc',uid);if(!b)return fail('PMC 민간 용병회사 사업이 필요합니다');
-if(ageOf(s)<19)return fail('미성년자는 PMC(민간 용병회사)·사설 병력을 운용할 수 없습니다 (만 19세 이상)');
+if(ageOf(s)<19)return fail('미성년자는 PMC(민간 용병회사)·사설 병력을 운용할 수 없습니다 (성인)');
 const ops=ensureBizOps(b);
 const isOff=kind==='officer';
 const cost=isOff?5000000:3000000;
@@ -32680,7 +32659,7 @@ return ok({fee:fee});
 pushFeed(s,b.name+' 관급공사 입찰 탈락 — 다음 입찰 기회 대기','warn');
 return ok({fee:0});
 }
-function isAdult(s){return!!(s&&s.settings&&s.settings.adultMode);}
+function isAdult(s){return!!(s&&s.settings&&false);}
 function dl(until){const s=sim.state;return Math.max(0,Math.ceil(((until||0)-(s?s.clock:0))/DAY_MIN));}
 function ensurePaper(s){
 const p=s.player;
@@ -32706,14 +32685,14 @@ return Math.round(base);
 }
 function paperFound(jurisId,addrId,frontId,name){
 const s=S(),p=s.player;ensurePlayerExtras(p);const paper=ensurePaper(s);
-if(ageOf(s)<19)return fail('페이퍼 컴퍼니 설립은 성인(19세)부터 가능합니다');
+if(ageOf(s)<19)return fail('페이퍼 컴퍼니 설립은 성인부터 가능합니다');
 if(p.prisonUntil>s.clock)return fail('수감 중');
 if(paper.comps.filter(function(c){return!c.closed;}).length>=6)return fail('페이퍼 컴퍼니는 최대 6개까지 운용할 수 있습니다');
 const j=paperDefById(jurisId);const a=paperAddrById(addrId);
 if(dlcOverseasLocked(s)&&(j.offshore||j.id!=='domestic'))return fail(DLC_OVERSEAS_MSG);
 if(dlcOverseasLocked(s)&&a.id!=='shared')return fail(DLC_OVERSEAS_MSG);
 const fk=frontId||'none';
-if(fk!=='none'&&!isAdult(s))return fail('바지사장 선임은 성인 모드 전용입니다 (비성인 모드는 합법 지주·SPV만)');
+if(fk!=='none'&&!isAdult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const f=paperFrontById(fk);
 const cost=priceOf(s,j.setup+a.setup+(f.setup||0));
 if(p.cash<cost)return fail('설립 자금 부족 (필요 '+fmtWonX(cost)+')');
@@ -32975,7 +32954,7 @@ return pr;
 function defaultProcOps(){return{bestUntil:0,mas:false,direct:null,fakeRisk:0,performance:0,contracts:0,lastBidAt:0,lastSubAt:0,lastDeficitAt:0,approval:false,sub:null,subRisk:0,skimmed:0};}
 function procClearance(s){
 const p=s.player,tw=ensureTaxWin(p);
-/* [B213] F1 구세이브 자동 구제 — 이미 완납(ntsDue 0·미납 고지서 없음)인데 과거 무신고 이관 기록(tw.missing)만 남아 영구 발급 불가로 고착된 세이브를 자동 정리. 실제 체납(ntsDue>0)이나 미납 고지서(bill.*)가 있으면 건드리지 않는다 */
+                                                                                                                                                              
 if((tw.ntsDue||0)<=0&&!tw.bill.vat&&!tw.bill.income&&!tw.bill.corp&&tw.missing&&(tw.missing.vat||tw.missing.income||tw.missing.corp))tw.missing={vat:null,income:null,corp:null};
 const due=Math.max(0,Math.round(tw.ntsDue||0));
 const billKinds=[],missKinds=[];
@@ -33317,7 +33296,7 @@ const ops=ensureBizOps(b);
 const on=(mode==='on'||mode===true)?true:(mode==='off'||mode===false)?false:!ops.ddeotda;
 if(on&&!ops.ddeotda){ops.cheongyak=(ops.cheongyak||0)+20;p.corruptionRisk=clamp(p.corruptionRisk+8,0,100);}
 ops.ddeotda=on;ops.ddeotdaAt=s.clock;
-pushFeed(s,on?b.name+' 성인 모드 다크 분양 — 떳다방·청약통장 불법 매집·허위 완판 광고 ON (매출 +30% · 국토부·경찰 단속·표시광고법 리스크)':b.name+' 떳다방·청약통장 매집 중단',on?'warn':'info');
+pushFeed(s,on?b.name+'':b.name+' 떳다방·청약통장 매집 중단',on?'warn':'info');
 return ok({on:on});
 }
 function bizPhoneOpenLines(uid,n){
@@ -33618,7 +33597,7 @@ const vm=callVehMult(p);if(vm<=0)return fail('자차(승용차)가 있어야 콜
 const md=L.CALL_MODES.find(function(x){return x.id===(mode||'night');})||L.CALL_MODES[0];
 if(vm<md.minVeh)return fail(md.name+'는 더 높은 등급 차량이 필요합니다 (현재 차량 등급 ×'+vm+' / 필요 ×'+md.minVeh+')');
 const cd=Math.max(0,Math.ceil(((c.lastAt||0)+DAY_MIN-s.clock)/DAY_MIN));if(cd>0)return fail('콜떼기 쿨다운 — 다음 콜은 하루 뒤');
-if(md.id==='vip'&&!((p.job&&p.job.id==='gang'&&p.job.rankIdx>=2)||(p.vipContacts&&p.vipContacts.length)||p.businesses.some(function(b){return!b.seized&&b.typeId==='vip_lounge';})))return fail('VIP·조폭 의전 콜은 조폭·유흥·VIP 인맥이 있어야 연결됩니다');
+if(md.id==='vip'&&!((p.job&&p.job.id==='gang'&&p.job.rankIdx>=2)||(p.vipContacts&&p.vipContacts.length)||p.businesses.some(function(b){return!b.seized&&b.typeId==='vip_lounge';})))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 c.lastAt=s.clock;c.count=(c.count||0)+1;
 let base=md.base*vm*(1+p.stats.charm/250);
 if(md.id==='regular'&&(p.businesses.some(function(b){return!b.seized&&isNightKind(bizKind(b.typeId));})||(p.job&&p.job.id==='nightlife')))base*=2;
@@ -33632,7 +33611,7 @@ if(c.nominee==='self')detect+=0.05;else if(c.nominee==='rent')detect+=0.02;else 
 if(!turf)detect+=0.04;else if(turf==='owned')detect-=0.02;
 if(md.id==='vip')detect+=0.02;
 if(rnd()<Math.max(0.01,detect)&&s.pending.length===0)pushPending('call_paparazzi',{mode:md.id,nominee:c.nominee});
-else if(rnd()<(c.nominee==='self'?0.03:0.02)*(L.CAROPT_B150?L.CAROPT_B150.accidentRiskMul(s):1)&&s.pending.length===0)pushPending('call_accident',{mode:md.id}); /* [CAR-OPT-B150] */
+else if(rnd()<(c.nominee==='self'?0.03:0.02)*(L.CAROPT_B150?L.CAROPT_B150.accidentRiskMul(s):1)&&s.pending.length===0)pushPending('call_accident',{mode:md.id});                     
 return ok({gain:gain,mode:md.id,nominee:c.nominee});
 }
 EVENTS.call_paparazzi={title:'파파라치·함정단속 (여객자동차 운수사업법 위반)',text:function(params){return'손님을 위장한 파파라치·택시조합 블랙박스 영상 신고로 콜떼기(자가용 유상운송)가 적발되었습니다.'+(params.nominee==='paper'?' 페이퍼 명의 차량이라 소유주 추적이 지연됩니다.':'');},choices:[
@@ -33767,7 +33746,7 @@ return fail('신고 종류 오류');
 }
 function taxPrepayAuto(on){
 const s=S(),p=s.player;ensurePlayerExtras(p);const tw=ensureTaxWin(p);
-if(on&&ageOf(s)<19&&!(p.tax.agent||p.secOffice))return fail('만 19세 이상이면 자동 납부를 바로 켤 수 있습니다 — 미성년은 세무사 고용 또는 비서실 보유 시 이용할 수 있습니다');
+if(on&&ageOf(s)<19&&!(p.tax.agent||p.secOffice))return fail('성인이면 자동 납부를 바로 켤 수 있습니다 — 미성년은 세무사 고용 또는 비서실 보유 시 이용할 수 있습니다');
 tw.autoPay=!!on;
 pushFeed(s,on?'자동 납부 ON — 정기 신고·보유세·지방세 자동 신고납부 (연체·신고 실수 0%)'+((p.tax.agent||p.secOffice)?' · 세무사·비서실 연동':''):'자동 납부 해제 — 직접 신고·납부','info');
 return ok({autoPay:tw.autoPay});
@@ -33797,7 +33776,7 @@ const s=S(),p=s.player;ensurePlayerExtras(p);const tw=ensureTaxWin(p);
 if((tw.ntsDue||0)<=0)return fail('국세 체납액이 없습니다');
 const amount=tw.ntsDue;if(p.cash<amount)return fail('납부 자금 부족 (체납 '+fmtWonX(amount)+')');
 cashDelta(p,-(amount));p.lifetime.spent+=amount;tw.ntsPaid=(tw.ntsPaid||0)+amount;tw.ntsDue=0;tw.ntsDueSince=0;
-/* [B213] F1 국세 체납 완납(ntsDue=0) 시 무신고 이관 기록(tw.missing)도 함께 해제 — 완납 후 완납증명서 영구 발급 불가 방지 */
+                                                                                          
 tw.missing={vat:null,income:null,corp:null};
 ledgerAdd(s,'세금','국세 체납 납부 (국세청)',-amount,false,[{k:'세금',t:'국세 체납 납부 — 미납 국세(연체이자 포함) · 지급처: 국세청',a:-amount}]);
 pushFeed(s,'국세 체납 '+fmtWonX(amount)+' (연체이자 포함) 완납 — 국세 완납증명서 재발급 가능','good');
@@ -33865,7 +33844,7 @@ for(let i=0;i<n;i++){
 const fid=pick(fids);const regs=W.REGION_LIST.filter(function(r){return s.regions[r.id].owner===fid&&!dlcGuardRegion(s,r.id);});
 if(!regs.length)continue;const r=pick(regs);
 if(s.auctions.some(function(a){return a.regionId===r.id;}))continue;
-const value=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r)*0.9); /* [B176] 온비드 공매가 물가지수 1회 반영 */
+const value=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r)*0.9);                                
 s.auctions.push({id:'au'+(s.nextUid++),regionId:r.id,factionId:fid,value:value,minBid:Math.round(value*(0.42+rnd()*0.2)),until:s.clock+60*DAY_MIN,createdAt:s.clock});
 }
 if(s.auctions.length){
@@ -33982,7 +33961,7 @@ const pkey=d.y+(d.m===7?'-H1':'-H2');
 const pb=propertyTaxBreakdown(s);const amt=Math.round(pb.propertyYear/2);
 if(amt>0&&!tw.lvt.propertyPaid[pkey]){
 const minorTax=ageOf(s)<19;
-if(auto||minorTax){const _taxPay=minorTax?Math.min(amt,Math.max(0,Math.round(p.cash))):amt;if(_taxPay>0){cashDelta(p,-(_taxPay));p.lifetime.spent+=_taxPay;tw.lvtPaid=(tw.lvtPaid||0)+_taxPay;tw.lvt.propertyPaid[pkey]=_taxPay;ledgerAdd(s,'세금','재산세 ('+(d.m===7?'1기':'2기')+' · 위택스·지자체'+(minorTax?' · 보호자 대리납부':'')+')',-_taxPay,false,[{k:'세금',t:'재산세 — 공시가격 '+fmtWonX(pb.published)+' × 연 '+(pb.propertyRate*100).toFixed(2)+'% ÷ 2'+(pb.lowOneHome?' (저가 1주택 50% 완화)':'')+(minorTax?' · 미성년 보호자 대리납부':'')+' · 지급처: 지자체(위택스)',a:-_taxPay}]);pushFeed(s,'재산세 '+fmtWonX(_taxPay)+' '+(minorTax?'보호자 대리납부 — 미성년 재산 (위택스)':'자동 납부 (위택스)'),'info');}else{tw.lvt.propertyPaid[pkey]=1;if(minorTax)pushFeed(s,'재산세 '+fmtWonX(amt)+' — 만 19세 미만 보호자 대리납부 면제 처리','info');}}
+if(auto||minorTax){const _taxPay=minorTax?Math.min(amt,Math.max(0,Math.round(p.cash))):amt;if(_taxPay>0){cashDelta(p,-(_taxPay));p.lifetime.spent+=_taxPay;tw.lvtPaid=(tw.lvtPaid||0)+_taxPay;tw.lvt.propertyPaid[pkey]=_taxPay;ledgerAdd(s,'세금','재산세 ('+(d.m===7?'1기':'2기')+' · 위택스·지자체'+(minorTax?' · 보호자 대리납부':'')+')',-_taxPay,false,[{k:'세금',t:'재산세 — 공시가격 '+fmtWonX(pb.published)+' × 연 '+(pb.propertyRate*100).toFixed(2)+'% ÷ 2'+(pb.lowOneHome?' (저가 1주택 50% 완화)':'')+(minorTax?' · 미성년 보호자 대리납부':'')+' · 지급처: 지자체(위택스)',a:-_taxPay}]);pushFeed(s,'재산세 '+fmtWonX(_taxPay)+' '+(minorTax?'보호자 대리납부 — 미성년 재산 (위택스)':'자동 납부 (위택스)'),'info');}else{tw.lvt.propertyPaid[pkey]=1;if(minorTax)pushFeed(s,'재산세 '+fmtWonX(amt)+' — 미성년 보호자 대리납부 면제 처리','info');}}
 else{if(tw.lvtDue<=0)tw.lvtDueSince=s.clock;tw.lvtDue+=amt;pushFeed(s,'위택스 재산세 '+fmtWonX(amt)+' 고지 ('+(d.m===7?'1기':'2기')+') — 미납 시 연체이자·압류','warn');taxAdultNoticePush(s,pb);}
 }
 }
@@ -33990,7 +33969,7 @@ if(d.m===12&&d.d===1){
 const pbj=propertyTaxBreakdown(s);const jb=pbj.jongbuseYear;
 if(jb>0){
 const minorJb=ageOf(s)<19;
-if(auto||minorJb){const _jbPay=minorJb?Math.min(jb,Math.max(0,Math.round(p.cash))):jb;if(_jbPay>0){cashDelta(p,-(_jbPay));p.lifetime.spent+=_jbPay;tw.ntsPaid=(tw.ntsPaid||0)+_jbPay;ledgerAdd(s,'세금','종합부동산세 (국세청 · 12월'+(minorJb?' · 보호자 대리납부':'')+')',-_jbPay,false,[{k:'세금',t:'종합부동산세 — 공시가격 합계 '+fmtWonX(pbj.published)+' − 기본공제 '+fmtWonX(pbj.published-pbj.jbBase)+' = 과세표준 '+fmtWonX(pbj.jbBase)+' × '+(pbj.jbRate*100).toFixed(1)+'%'+(minorJb?' · 미성년 보호자 대리납부':'')+' · 지급처: 국세청',a:-_jbPay}]);pushFeed(s,'종합부동산세 '+fmtWonX(_jbPay)+' '+(minorJb?'보호자 대리납부 — 미성년 재산 (국세청)':'자동 납부 (국세청)'),'info');}else if(minorJb){pushFeed(s,'종합부동산세 '+fmtWonX(jb)+' — 만 19세 미만 보호자 대리납부 면제 처리','info');}}
+if(auto||minorJb){const _jbPay=minorJb?Math.min(jb,Math.max(0,Math.round(p.cash))):jb;if(_jbPay>0){cashDelta(p,-(_jbPay));p.lifetime.spent+=_jbPay;tw.ntsPaid=(tw.ntsPaid||0)+_jbPay;ledgerAdd(s,'세금','종합부동산세 (국세청 · 12월'+(minorJb?' · 보호자 대리납부':'')+')',-_jbPay,false,[{k:'세금',t:'종합부동산세 — 공시가격 합계 '+fmtWonX(pbj.published)+' − 기본공제 '+fmtWonX(pbj.published-pbj.jbBase)+' = 과세표준 '+fmtWonX(pbj.jbBase)+' × '+(pbj.jbRate*100).toFixed(1)+'%'+(minorJb?' · 미성년 보호자 대리납부':'')+' · 지급처: 국세청',a:-_jbPay}]);pushFeed(s,'종합부동산세 '+fmtWonX(_jbPay)+' '+(minorJb?'보호자 대리납부 — 미성년 재산 (국세청)':'자동 납부 (국세청)'),'info');}else if(minorJb){pushFeed(s,'종합부동산세 '+fmtWonX(jb)+' — 미성년 보호자 대리납부 면제 처리','info');}}
 else{if((tw.ntsDue||0)<=0)tw.ntsDueSince=s.clock;tw.ntsDue=(tw.ntsDue||0)+jb;pushFeed(s,'국세청 종합부동산세 '+fmtWonX(jb)+' 고지 (12월 · 공시가격 '+fmtWonX(pbj.published)+' · 과세표준 '+fmtWonX(pbj.jbBase)+' × '+(pbj.jbRate*100).toFixed(1)+'%) — 홈택스 국세 체납 납부','warn');taxAdultNoticePush(s,pbj);}
 }
 }
@@ -34007,8 +33986,8 @@ if(_mgrAuto124){try{mgrAutoSettleTax(s);}catch(eMg124b){}}
 if(tw.lvtDue>0){
 if(!tw.lvtDueSince)tw.lvtDueSince=s.clock;
 const days=Math.floor((s.clock-tw.lvtDueSince)/DAY_MIN);
-/* [B167] 지방세 강제징수(60일 번호판 영치·180일 압류·270일 공매) 최소 체납액 하한 — 물가연동 2026년 기준 100만원.
-   몇만 원 잔돈 체납으로 흑자 사업체·구역·차량이 압류/공매되지 않게 차단 (하한 미만은 연체이자만 계속 누적 + 납부 안내 1회). */
+                                                                               
+                                                                               
 const _lvtFloor=Math.round(priceOf(s,1000000));
 const _lvtEnforce=(tw.lvtDue>=_lvtFloor);
 if(days>=60&&_lvtEnforce){
@@ -34038,7 +34017,7 @@ if(_bSurplus>0){cashDelta(p,+(_bSurplus));p.lifetime.earned+=_bSurplus;ledgerAdd
 if(sim.b129&&sim.b129.afterAuction){try{sim.b129.afterAuction(s,b);}catch(eB129A){}}
 pushFeed(s,'온비드 공매 — 사업체 '+b.name+' 강제 매각 '+fmtWonX(proceeds)+' 지방세 충당 · 잔여 체납 '+fmtWonX(tw.lvtDue||0)+' (매각 완료·재개 불가)','bad');
 }else if(ownedRegions(s).length){
-const r=ownedRegions(s)[ownedRegions(s).length-1];const proceeds=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r)*0.55); /* [B178] 온비드 구역 공매 대금 물가지수 1회 반영 */const _rSurplus=Math.max(0,proceeds-tw.lvtDue);
+const r=ownedRegions(s)[ownedRegions(s).length-1];const proceeds=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r)*0.55);                                     const _rSurplus=Math.max(0,proceeds-tw.lvtDue);
 s.regions[r.id].owner='neutral';s.regions[r.id].support=0;tw.lvtDue=Math.max(0,tw.lvtDue-proceeds);tw.lvtPaid=(tw.lvtPaid||0)+proceeds;
 if(_rSurplus>0){cashDelta(p,+(_rSurplus));p.lifetime.earned+=_rSurplus;ledgerAdd(s,'세금','온비드 공매 잉여금 환급 (구역 · 지방세 충당 후 잔액)',_rSurplus,false,[{k:'세금',t:'구역 공매 매각대금 − 체납 지방세 잔액 반환 (지자체)',a:_rSurplus}]);}
 pushFeed(s,'온비드 공매 — 구역 '+r.fullName+' 강제 매각 '+fmtWonX(proceeds)+' 지방세 충당'+(_rSurplus>0?' · 잉여금 '+fmtWonX(_rSurplus)+' 환급':''),'bad');
@@ -34592,7 +34571,7 @@ const mfxB=familyMottoFx(s);
 if(mfxB.bizRev)m*=(1+mfxB.bizRev);
 const dipB=lv.diplomacy;
 if(dipB&&Array.isArray(dipB.playerPacts)&&dipB.playerPacts.some(function(x){return x.kind==='trade'&&x.until>s.clock;}))m*=1.03;
-try{if(sim.macroBurnB229RevMult)m*=(sim.macroBurnB229RevMult(s,b,bt)||1);}catch(eMB229){} /* [B229] 사회 분위기·브랜드 신뢰 매출 배수 */
+try{if(sim.macroBurnB229RevMult)m*=(sim.macroBurnB229RevMult(s,b,bt)||1);}catch(eMB229){}                                 
 return m;
 }
 function macroSentiment(s){
@@ -34745,7 +34724,7 @@ ensureZoning(s);
 const rs=s.regions&&s.regions[rid];if(!rs)return null;
 if(!rs.plots||typeof rs.plots!=='object')rs.plots={};
 if(!rs._zoneSeeded){
-const plan=zStaticPlanFor(rid);const adult=!!(s.settings&&s.settings.adultMode);
+const plan=zStaticPlanFor(rid);const adult=!!(s.settings&&false);
 if(plan){
 const byZone={};plan.plots.forEach(function(pl){(byZone[pl.zone]=byZone[pl.zone]||[]).push(pl);});
 Object.keys(byZone).forEach(function(z){
@@ -34757,7 +34736,7 @@ listZ.forEach(function(pl){
 if(seeded>=want)return;
 const h=zHash(rid+':'+pl.id+':ai');
 if((h%100)>=baseRate*2)return;
-const list=(L.ZONE_BUILDINGS[pl.zone]||[]).filter(function(d){return(!d.adultOnly||adult)&&!d.h3New;});
+const list=(L.ZONE_BUILDINGS[pl.zone]||[]).filter(function(d){return(!d.__adltOff||adult)&&!d.h3New;});
 if(!list.length)return;
 const def=list[(h>>>7)%list.length];
 const fid=Z_AI_FACTIONS[(h>>>13)%Z_AI_FACTIONS.length];
@@ -34925,7 +34904,7 @@ if(st.demolishState&&st.demolishState.status==='demolish')return fail('철거·�
 const def=L.ZONE_BUILDING_MAP[typeId];if(!def)return fail('없는 건물');
 if(def.zone!==pl.zone)return fail(def.name+'은(는) '+pl.zoneName+'에는 건설할 수 없습니다 ('+(L.ZONE_TYPES[def.zone]||{}).name+' 전용 건물)');
 if(def.minArea&&pl.areaPyeong<def.minArea)return fail(def.name+'은 최소 '+def.minArea+'평 이상 필지에서만 건설 가능 (인접 필지와 【합필】 필요 · 현재 '+pl.areaPyeong+'평)');
-if(def.adultOnly&&!(s.settings&&s.settings.adultMode))return fail('성인 모드 전용 건물입니다');
+if(def.__adltOff&&!(s.settings&&false))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cost=priceOf(s,def.cost);
 if(p.cash<cost)return fail('건설 자금 부족 ('+def.name+' '+fmtWonX(cost)+')');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;
@@ -35271,7 +35250,7 @@ if(rid!==s.player.regionId)pNew*=0.5;
 if(rs.owner==='me')pNew*=territoryTaxInflowMult(s,rid);
 if(rnd()<pNew){
 const pl=empties[rint(0,empties.length-1)];
-const list=(L.ZONE_BUILDINGS[pl.zone]||[]).filter(function(d0){return(!d0.adultOnly||(s.settings&&s.settings.adultMode))&&!d0.h3New;});
+const list=(L.ZONE_BUILDINGS[pl.zone]||[]).filter(function(d0){return(!d0.__adltOff||(s.settings&&false))&&!d0.h3New;});
 if(list.length){
 const def=list[rint(0,list.length-1)];
 const h=zHash(rid+':'+pl.id);
@@ -35480,8 +35459,8 @@ const lv=ensureLiving(s);const reg=W.REGIONS[regionId];if(!reg)return null;
 const c=cohortInit(s,reg);
 return{employed:c[0],married:c[1],movedIn:c[2],movedOut:c[3],vote:c[4],mood:c[5]};
 }
-function rollProfession(adultMode){
-const list=L.MICRO_PROFESSIONS.filter(function(p){return!p.adultOnly||adultMode;});
+function rollProfession(__adltOn){
+const list=L.MICRO_PROFESSIONS.filter(function(p){return!p.__adltOff||__adltOn;});
 const total=list.reduce(function(a,p){return a+p.weight;},0);
 let r=rnd()*total;
 for(let i=0;i<list.length;i++){r-=list[i].weight;if(r<=0)return list[i];}
@@ -35520,7 +35499,7 @@ let prof;
 if(force.prof&&L.MICRO_PROFESSION_MAP[force.prof])prof=L.MICRO_PROFESSION_MAP[force.prof];
 else if(roleHint==='official')prof=L.MICRO_PROFESSION_MAP.civil;
 else if(roleHint==='owner')prof=L.MICRO_PROFESSION_MAP.self;
-else prof=rollProfession(!!(s.settings&&s.settings.adultMode));
+else prof=rollProfession(!!(s.settings&&false));
 const gender=force.gender||(rnd()<0.5?'m':'f');
 const name=force.name||L.randomName(gender);
 const age=force.age!=null?force.age:rint(19,76);
@@ -35553,7 +35532,7 @@ if(Array.isArray(lv.classmates)&&lv.classmates.length)return lv.classmates;
 const list=[];
 const ageNow=Math.max(7,Math.floor(ageOf(s)));
 for(let i=0;i<30;i++){
-const prof=rollProfession(!!(s.settings&&s.settings.adultMode));
+const prof=rollProfession(!!(s.settings&&false));
 const g=rnd()<0.5?'m':'f';
 list.push({id:'cm'+i,name:L.randomName(g),gender:g,profId:prof.id,rare:!!prof.rare,age:ageNow,realized:false,npcId:null});
 }
@@ -36339,7 +36318,7 @@ function orgApplyOpen(fid){
 const s=S(),p=s.player;
 if(ageOf(s)<18)return fail('성인(18세)부터 입사할 수 있습니다');
 const fd=orgFactionDef(s,fid);if(!fd)return fail('대상 AI 세력 없음');
-if(fd.def.adultOnly&&!(s.settings&&s.settings.adultMode))return fail('성인 모드(19세 이상) 전용 조직입니다');
+if(fd.def.__adltOff&&!(s.settings&&false))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(p.org&&p.org.active)return fail('이미 '+p.org.orgName+' 소속입니다');
 if(isImprisoned(s))return fail('수감 중');
 let score=(p.edu.degree==='univ'?26:p.edu.degree==='highschool'?12:4)+p.stats.knowledge*0.45+p.stats.charm*0.15+ownedCertList(p).length*4;
@@ -36357,7 +36336,7 @@ if(sc<50)return[];
 const out=[];
 Object.keys(s.factions).forEach(function(fid){
 const fd=orgFactionDef(s,fid);if(!fd)return;
-if(fd.def.adultOnly&&!(s.settings&&s.settings.adultMode))return;
+if(fd.def.__adltOff&&!(s.settings&&false))return;
 const rankIdx=clamp(2+Math.floor(sc/70),2,fd.def.ranks.length-2);
 const annual=fd.def.ranks[rankIdx].salary;
 out.push({factionId:fid,orgName:fd.meta.name,orgType:fd.def.id,orgTypeName:fd.def.name,rankIdx:rankIdx,rankName:fd.def.ranks[rankIdx].name,salary:Math.round(annual/12),annual:annual,stockOptions:rankIdx>=4?3:1,signBonus:Math.round(annual*0.5)});
@@ -36368,7 +36347,7 @@ function orgApplyExec(fid){
 const s=S(),p=s.player;
 if(ageOf(s)<18)return fail('성인(18세)부터 입사할 수 있습니다');
 const fd=orgFactionDef(s,fid);if(!fd)return fail('대상 AI 세력 없음');
-if(fd.def.adultOnly&&!(s.settings&&s.settings.adultMode))return fail('성인 모드(19세 이상) 전용 조직입니다');
+if(fd.def.__adltOff&&!(s.settings&&false))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(p.org&&p.org.active)return fail('이미 '+p.org.orgName+' 소속입니다');
 if(isImprisoned(s))return fail('수감 중');
 const sc=skillScoreOf(s);
@@ -36396,7 +36375,7 @@ function orgApplyReferral(fid,npcId){
 const s=S(),p=s.player;
 if(ageOf(s)<18)return fail('성인(18세)부터 입사할 수 있습니다');
 const fd=orgFactionDef(s,fid);if(!fd)return fail('대상 AI 세력 없음');
-if(fd.def.adultOnly&&!(s.settings&&s.settings.adultMode))return fail('성인 모드(19세 이상) 전용 조직입니다');
+if(fd.def.__adltOff&&!(s.settings&&false))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(p.org&&p.org.active)return fail('이미 '+p.org.orgName+' 소속입니다');
 if(isImprisoned(s))return fail('수감 중');
 const cands=orgReferralCandidates(s,fid);
@@ -36646,14 +36625,14 @@ ensureLiving(s);
 const p=s.player,org=p.org;
 const orgs=Object.keys(s.factions).filter(function(id){return id!=='me'&&!s.factions[id].playerSpin;}).map(function(fid){
 const meta=ensureOrgMeta(s,fid);const f=s.factions[fid];const def=L.ORG_TYPES[meta.type];
-return{factionId:fid,orgName:meta.name,orgType:meta.type,orgTypeName:def.name,adultOnly:!!def.adultOnly,persona:f.persona,personaName:(L.AI_PERSONAS[f.persona]||{}).name,bossName:meta.bossName,heirName:meta.heir.name,rivalName:meta.rival.name,regions:ownedRegionsBy(s,fid).length,scout:null};
+return{factionId:fid,orgName:meta.name,orgType:meta.type,orgTypeName:def.name,persona:f.persona,personaName:(L.AI_PERSONAS[f.persona]||{}).name,bossName:meta.bossName,heirName:meta.heir.name,rivalName:meta.rival.name,regions:ownedRegionsBy(s,fid).length,scout:null};
 });
 return{org:org,orgs:orgs,skillScore:skillScoreOf(s),scoutOffers:orgScoutOffers(s),ends:L.ORG_ENDINGS};
 }
 function orgPayday(s,d){
 const p=s.player,org=p.org;if(!org||!org.active)return;
 org.months=(org.months||0)+1;
-const pay=Math.round(org.salary*priceIndexOf(s)*(org.loyalty>=80?1.15:1)); /* [B203-E16] 조직 월급 π 연동(저장 salary는 명목 원액) */
+const pay=Math.round(org.salary*priceIndexOf(s)*(org.loyalty>=80?1.15:1));                                              
 cashDelta(p,+(pay));p.lifetime.earned+=pay;
 ledgerItem(s,'급여','['+org.orgName+'] '+org.rankName+' 월급'+(org.loyalty>=80?' + 신임 보너스 15%':'')+' (그룹·조직 지급)',pay);
 pushFeed(s,'['+org.orgName+'] '+org.rankName+' 월급 '+fmtWonX(pay)+' 입금'+(org.loyalty>=80?' (신임 보너스 +15%)':''),'money');
@@ -36664,7 +36643,7 @@ ledgerItem(s,'급여','['+org.orgName+'] '+org.rankName+' 성과급 — '+oPerf.
 pushFeed(s,'['+org.orgName+'] 성과급 '+fmtWonX(oPerf.total)+' 입금 — '+oPerf.grade+'등급 (실적 '+oPerf.score+'점)','money');
 }
 if(org.stockOptions>0&&d&&d.m===1){
-const val=Math.round(org.stockOptions*5000000*priceIndexOf(s));cashDelta(p,+(val)); /* [B203-E17] 조직 스톡옵션 행사 π 연동 */p.lifetime.earned+=val;
+const val=Math.round(org.stockOptions*5000000*priceIndexOf(s));cashDelta(p,+(val));                                 p.lifetime.earned+=val;
 ledgerItem(s,'급여','['+org.orgName+'] 스톡옵션 행사 '+org.stockOptions+'주 (그룹 지급)',val);
 pushFeed(s,'['+org.orgName+'] 스톡옵션 행사 '+org.stockOptions+'주 → '+fmtWonX(val)+' 입금','money');
 }
@@ -36728,7 +36707,7 @@ function b2PerRateMult(s){const m=ensureLiving(s).macro;return clamp(3.5/Math.ma
 function b2LiquidityMul(s){const b=b2BubbleEnsure(s);let liq=clamp(1-0.6*Math.max(0,(b.bi||1)-1),0.3,1);if(b.daysLeft>0)liq*=0.7;return Math.round(liq*1000)/1000;}
 function b2MarginMax(s){const b=b2BubbleEnsure(s);const v=3.3*clamp(1-0.35*Math.max(0,(b.bi||1)-1.2),0.5,1)*(b.daysLeft>0?0.7:1);return Math.round(Math.max(1.2,v)*100)/100;}
 function b2MarginRateDaily(s){const m=ensureLiving(s).macro;return clamp(B2.marginBase*(1+((m.baseRate||3.5)-3.5)*B2.marginSlope),B2.marginMin,B2.marginMax);}
-function b2StockTradeFee(s,st,notional,side,commRate){const n=Math.max(0,Math.round(+notional||0));const comm=Math.max(1,Math.round(n*(typeof commRate==='number'&&isFinite(commRate)&&commRate>=0?commRate:B2.stockCommRate)));const isKR=!st||(st.market||'KR')==='KR';const sellTax=side==='sell'?Math.max(1,Math.round(n*(isKR?B2.krSellTax:B2.osSellTax)*(1-clamp(assemblyPolicyNum(s,'stockTaxCut'),0,0.8)))):0; /* [B199-pol] 증권거래세 인하 */return{comm:comm,sellTax:sellTax,total:comm+sellTax};}
+function b2StockTradeFee(s,st,notional,side,commRate){const n=Math.max(0,Math.round(+notional||0));const comm=Math.max(1,Math.round(n*(typeof commRate==='number'&&isFinite(commRate)&&commRate>=0?commRate:B2.stockCommRate)));const isKR=!st||(st.market||'KR')==='KR';const sellTax=side==='sell'?Math.max(1,Math.round(n*(isKR?B2.krSellTax:B2.osSellTax)*(1-clamp(assemblyPolicyNum(s,'stockTaxCut'),0,0.8)))):0;                          return{comm:comm,sellTax:sellTax,total:comm+sellTax};}
 function b2CustomsRamp(s,cid,mine,total){
 const p=s.player;
 const elected=!!(p&&((p.pol&&p.pol.office&&p.pol.office.type==='presidential')||(p.job&&p.job.id==='executive'&&p.job.rankIdx>=EXEC_RANK.PRESIDENT)));
@@ -37003,7 +36982,7 @@ const trueRound=Math.round(Math.log10(trueCum));
 if(cr.cumFactor>trueCum||cr.round>trueRound||cr.basePriceIndex<cr.cumFactor*0.999){
 const oldCum=cr.cumFactor;
 cr.round=trueRound;cr.cumFactor=trueCum;cr.basePriceIndex=trueCum;
-/* [B187-CUR] 구세이브 cumFactor 상향 자동보정(trueCum>oldCum) 시 세력 현금도 ×(trueCum/oldCum) 재스케일 — 185 currencyDoReform(×factor)과 동일 불변식 · 플래그(cr.facCashCum) 선설정으로 중복 재스케일 절대 금지 · 하향 보정(110 오염 원복)은 세력 현금 미가산 구세이브이므로 미적용 */
+                                                                                                                                                                                                                  
 if(trueCum>oldCum&&cr.facCashCum!==trueCum){cr.facCashCum=trueCum;try{const _fr187=trueCum/oldCum;Object.keys(s.factions||{}).forEach(function(fid){var f=s.factions[fid];if(f&&typeof f.cash==='number'&&isFinite(f.cash))f.cash=Math.round(f.cash*_fr187);});}catch(eFac187){}}
 if(Array.isArray(cr.history))cr.history=cr.history.filter(function(h){return!(h&&h.kind==='reform'&&(h.cumFactor||0)>trueCum);});
 cr.escalated=false;cr.calmUntil=0;cr.corrected=(cr.corrected||0)+1;
@@ -37064,7 +37043,7 @@ const e=ensureEcon(s);const cr=ensureCurrencyReform(s);const lv=ensureLiving(s);
 const factor=CUR_REFORM.factor;
 const pBefore=e.priceIndex,inflBefore=m.inflation,scaleBefore=cr.cumFactor,roundBefore=cr.round;
 cr.round=roundBefore+1;cr.cumFactor=scaleBefore*factor;cr.basePriceIndex=cr.cumFactor;
-try{Object.keys(s.factions||{}).forEach(function(fid){var f=s.factions[fid];if(f&&typeof f.cash==='number'&&isFinite(f.cash))f.cash=Math.round(f.cash*factor);});}catch(eFac185){} /* [B185-M1] 화폐개혁 10:1 시 세력 현금도 ×factor 재스케일 — priceOf(×π) 구역 매입가와 실질 스케일 정합 */
+try{Object.keys(s.factions||{}).forEach(function(fid){var f=s.factions[fid];if(f&&typeof f.cash==='number'&&isFinite(f.cash))f.cash=Math.round(f.cash*factor);});}catch(eFac185){}                                                                                
 cr.lastReformAt=s.clock;cr.calmUntil=s.clock+CUR_REFORM.calmMonths*CUR_MONTH_MIN;cr.escalated=false;
 cr.devalBoost=0;cr.devalBoostUntil=0;
 cr.lastDevalAt=s.clock-CUR_REFORM.devalEarlyYr*YEAR_MIN;cr.priceAtLastDeval=pBefore;
@@ -37370,7 +37349,7 @@ const s=S(),p=s.player;const e=ensureExt(s);
 name=String(name||'').trim().slice(0,20);
 if(!name)return fail('당명을 입력하세요');
 if(p.pol.partyId)return fail('이미 정당에 소속되어 있습니다 (탈당 후 창당)');
-if(extAge(s)<19)return fail('만 19세 이상만 창당할 수 있습니다');
+if(extAge(s)<19)return fail('성인만 창당할 수 있습니다');
 if(p.prisonUntil>s.clock||p.prison)return fail('수감 중에는 창당할 수 없습니다');
 if(e.wanted)return fail('지명수배 중에는 창당할 수 없습니다');
 if(p.cash<50000000)return fail('창당 비용 부족 (5,000만원 · 시도당·당원 조직)');
@@ -37616,7 +37595,7 @@ return ok({spent:amt});
 }
 function partyDark(mode){
 const s=S(),p=s.player;const e=ensureExt(s);const pt=extMyParty(s);
-if(!s.settings.adultMode)return fail('성인 모드에서만 이용할 수 있는 다크 선거전입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!pt)return fail('정당 소속 필요');
 const meta={bribe:{name:'공천헌금',risk:0.20,gain:300000000},split:{name:'페이퍼 쪼개기 후원',risk:0.16,gain:200000000},comment:{name:'여론조작 댓글부대',risk:0.14},smear:{name:'상대 흑색선전(마타도어)',risk:0.12}}[mode];
 if(!meta)return fail('다크 선거전 유형 오류 (bribe·split·comment·smear)');
@@ -37648,7 +37627,7 @@ return fail('현직 '+offCur.name+' 임기 중에는 같은 선거에 다시 출
 return fail('현직 '+offCur.name+' 재직 중에는 다른 선거에 동시 출마할 수 없습니다 — 먼저 사퇴하세요');
 }
 if(e.elections.active)return fail('이미 진행 중인 선거운동이 있습니다');
-if(extAge(s)<def.minAge)return fail(def.name+' 출마 최소 연령 '+def.minAge+'세');
+if(extAge(s)<def.minAge)return fail(def.name+' 출마 최소 연령 '+(def.minAge===19?'성인':def.minAge+'세'));
 if(p.pol.banUntil>s.clock)return fail('피선거권 박탈 기간 중입니다 ('+Math.ceil((p.pol.banUntil-s.clock)/DAY_MIN)+'일 남음)');
 if(hasCriminalRecord(p)&&(type==='presidential'||type==='general'||type==='by')&&!p.flags.pardoned)return fail('전과 기록 — 공직 출마 제한 (대통령 특별사면·복권 필요)');
 if(p.cash<def.deposit)return fail('기탁금 부족 ('+fmtWonX(def.deposit)+')');
@@ -37696,7 +37675,7 @@ const media=p.businesses.some(function(b){return!b.seized&&bizKind(b.typeId)==='
 cost=media?500000:5000000;gain=media?2.8+rnd()*1.5:0.8;
 note=media?'언론사 여론전 — 내 미디어 기업 보유: 우호 여론조사·단독 기사 배치 (화력 강화)':'언론사 여론전 — 미디어 사업체가 없어 광고비 부담 (소폭 효과)';
 }else if(kind==='dark'){
-if(!s.settings.adultMode)return fail('다크 선거전은 성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 cost=4000000;gain=5+rnd()*3;a.darkUsed=true;p.lifetime.crimes++;
 const m=sub||'comment';
 if(m==='comment'){a.darkRisk=(a.darkRisk||0)+0.25;note='다크 선거전 · 여론조작 댓글부대 — 지지율 급등 (적발 시 당선 무효)';}
@@ -37835,7 +37814,7 @@ e.assembly.veto=null;pushFeed(s,'대통령 거부권 재의결 가결 — 법안
 return fail('국회의원 권한 오류');
 }
 if(off.type==='local'){
-/* [B226] #10 지자체장 권한은 관할 선거구(구청장=시·군·구 / 시·도지사=sido) 보유 구역에만 적용 */
+                                                                   
 const _lreg=(off.regionId&&W.REGIONS&&W.REGIONS[off.regionId])?W.REGIONS[off.regionId]:null;
 const _lgid=off.groupId||(_lreg&&_lreg.groupId)||null;
 const _lsid=off.sidoId||off.sidoCode||(_lreg&&_lreg.sidoId)||null;
@@ -38059,7 +38038,7 @@ pushFeed(s,'IP 기술금융 대출 '+fmtWonX(amount)+' 실행 — 부동산 없�
 return ok({amount:amount});
 }
 if(kind==='theft'){
-if(!s.settings.adultMode)return fail('성인 모드 전용 고위험 액션입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const left=Math.ceil(((p.ip.lastTheftAt||0)-s.clock)/DAY_MIN);if(left>0)return fail('기술탈취 쿨다운 '+left+'일');
 p.ip.lastTheftAt=s.clock+180*DAY_MIN;p.lifetime.crimes++;
 const gain=Math.round(200000000+rnd()*500000000);p.darkCash=(p.darkCash||0)+gain;
@@ -38213,7 +38192,7 @@ pushNews(s,{tag:'[문화]',cat:'society',headline:p.name+', 유출 문화재 환
 return ok({medal:true});
 }
 if(kind==='loot'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const left=Math.ceil(((p.art.lastLootAt||0)-s.clock)/DAY_MIN);if(left>0)return fail('도굴 쿨다운 '+left+'일');
 p.art.lastLootAt=s.clock+120*DAY_MIN;p.lifetime.crimes++;
 const gain=Math.round(100000000+rnd()*300000000);p.darkCash=(p.darkCash||0)+gain;
@@ -38223,7 +38202,7 @@ else pushFeed(s,'문화재 도굴·밀반출 성공 — 비자금 '+fmtWonX(gain
 return ok({gain:gain,caught:caught});
 }
 if(kind==='bribe'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const fid=arg||Object.keys(s.factions).filter(function(f){return f!=='me';})[0];const f=s.factions[fid];if(!f)return fail('대상 없음');
 const paper=ensurePaper(s).comps.find(function(c){return!c.closed;});if(!paper)return fail('페이퍼 컴퍼니·화랑이 필요합니다');
 const cost=priceOf(s,100000000);if(p.cash<cost)return fail('우회 뇌물 자금 부족 (1억원 상당 그림)');
@@ -38233,7 +38212,7 @@ pushFeed(s,'미술품 우회 뇌물 — 1억짜리 그림을 넘긴 뒤 페이�
 return ok();
 }
 if(kind==='inflateDonate'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const it=p.art.collection[+arg];if(!it)return fail('보유 미술품이 없습니다');
 if(it.loan||it.sto)return fail('담보대출·STO가 걸린 작품은 기부할 수 없습니다 — 먼저 정산하세요');
 if(!p.foundations.length)return fail('기부할 내 공익재단(문화재단)이 필요합니다');
@@ -38270,7 +38249,7 @@ pushNews(s,{tag:'[문화]',cat:'society',headline:b.name+' 메이저 옥션 — 
 return ok({gain:gain});
 }
 if(act==='selfdeal'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const gain=Math.round(priceOf(s,12000000*tier));cashDelta(p,+(gain));p.lifetime.earned+=gain;p.corruptionRisk=clamp(p.corruptionRisk+10,0,100);p.lifetime.crimes++;
 pushFeed(s,b.name+' 자전거래 — 내 페이퍼 컴퍼니가 최고가 낙찰 받아 작가 시세 띄우기 (+'+fmtWonX(gain)+' · 시세조종 적발 리스크)','warn');return ok({gain:gain});
 }
@@ -38292,25 +38271,25 @@ const until=(a.status==='pending'&&a.bidder==='me'&&a.payBy)?a.payBy:a.end;
 return until>now;
 });
 if(e.courtAuctions.length>=5)return;
-if(now<((e.courtNextRefreshAt||0)))return; /* [B175] 월 1회 경매 기일 리필 — 같은 시각 반복 리필 0건(무한 낙찰 돈복사 차단) */
+if(now<((e.courtNextRefreshAt||0)))return;                                                          
 const regions=W.REGION_LIST.filter(function(r){return!r.aliasOnly&&!dlcGuardRegion(s,r.id);});
 if(!regions.length)return;
 const needN=5-e.courtAuctions.length;
 for(let i=0;i<needN;i++){
 const reg=regions[Math.floor(rnd()*regions.length)];
-const base=Math.round(priceOf(s,(reg.priceEok||20)*1e8)*(0.8+rnd()*0.6)/1000000)*1000000; /* [B176] 경매 감정가·최저가·보증금 물가지수 1회 반영 */
+const base=Math.round(priceOf(s,(reg.priceEok||20)*1e8)*(0.8+rnd()*0.6)/1000000)*1000000;                                       
 const round=rint(0,2);
 const minPrice=Math.round(base*Math.pow(0.8,round));
-const aiBid=Math.max(minPrice,Math.round(base*(0.94+rnd()*0.06)/1000000)*1000000); /* [B175] AI 경쟁 입찰 하한 — 감정가 94~100%(시세 근접 낙찰, 헐값 무경쟁 낙찰 차단) */
+const aiBid=Math.max(minPrice,Math.round(base*(0.94+rnd()*0.06)/1000000)*1000000);                                                               
 const traps=[];const pool=L.AUCTION_TRAPS.slice();
 const nTrap=rint(0,2);for(let k=0;k<nTrap;k++){const t=pool.splice(Math.floor(rnd()*pool.length),1)[0];if(t)traps.push(t.id);}
 e.courtAuctions.push({uid:'ca'+(e.nextAuction=(e.nextAuction||0)+1),name:reg.fullName+' '+(rnd()<0.5?'근린상가':rnd()<0.5?'아파트':'토지')+' 경매',regionId:reg.id,appraised:base,round:round,minPrice:minPrice,aiBid:aiBid,deposit:Math.round(minPrice*0.1),traps:traps,tenantDeposit:traps.indexOf('tenant')>=0?Math.round(base*(0.1+rnd()*0.2)):0,end:now+14*DAY_MIN,status:'open',highBid:null,bidder:null,startedAt:now});
 }
-e.courtNextRefreshAt=now+30*DAY_MIN; /* [B175] 다음 경매 기일 — 30일 후 */
+e.courtNextRefreshAt=now+30*DAY_MIN;                              
 }
 function courtAuctionAct(kind,arg,arg2){
 const s=S(),p=s.player;const e=ensureExt(s);courtAuctionRefresh(s);
-if((kind==='bid'||kind==='pay')&&ageOf(s)<19)return fail('미성년자는 법원 경매 입찰·낙찰을 이용할 수 없습니다 (만 19세 이상)');
+if((kind==='bid'||kind==='pay')&&ageOf(s)<19)return fail('미성년자는 법원 경매 입찰·낙찰을 이용할 수 없습니다 (성인)');
 if(kind==='bid'){
 const a=e.courtAuctions.find(function(x){return x.uid===arg&&x.status==='open';});if(!a)return fail('경매 물건 없음');
 {const dgCb=dlcGuardRegion(s,a.regionId);if(dgCb)return fail(dgCb);}
@@ -38318,8 +38297,8 @@ const rawBid=+arg2;
 const bid=Math.round((arg2==null||arg2==='')?a.minPrice:rawBid);
 if(!Number.isFinite(bid)||bid<=0)return fail('입찰가 오류 (유한한 숫자만 가능)');
 if(bid<a.minPrice)return fail('최저매각가격 미달 ('+fmtWonX(a.minPrice)+' 이상 입찰)');
-if(!(a.aiBid>0)){a.aiBid=Math.max(a.minPrice,Math.round((a.appraised||a.minPrice)*(0.94+rnd()*0.06)/1000000)*1000000);} /* [B175] 구세이브 물건 경쟁가 지연 산정 */
-if(bid<a.aiBid)return fail('AI 경쟁 입찰가 미달 — '+fmtWonX(a.aiBid)+' 이상 입찰해야 낙찰됩니다 (최저가 '+fmtWonX(a.minPrice)+')'); /* [B175] 경쟁 입찰 현실화 */
+if(!(a.aiBid>0)){a.aiBid=Math.max(a.minPrice,Math.round((a.appraised||a.minPrice)*(0.94+rnd()*0.06)/1000000)*1000000);}                               
+if(bid<a.aiBid)return fail('AI 경쟁 입찰가 미달 — '+fmtWonX(a.aiBid)+' 이상 입찰해야 낙찰됩니다 (최저가 '+fmtWonX(a.minPrice)+')');                       
 if(a.highBid&&bid<=a.highBid)return fail('현재 최고가 이상 입찰해야 합니다 ('+fmtWonX(a.highBid)+')');
 if(p.cash<a.deposit)return fail('입찰보증금 10% 부족 ('+fmtWonX(a.deposit)+')');
 cashDelta(p,-(a.deposit));p.lifetime.spent+=a.deposit;ledgerAdd(s,'경매','법원 경매 입찰보증금 — '+a.name,-a.deposit,false,[{k:'경매',t:a.name+' 입찰보증금 (법원 경매법원·공탁 예치)',a:-a.deposit}]);
@@ -38336,15 +38315,15 @@ if(s.clock>a.payBy){a.status='done';p.flags.forfeited=true;pushFeed(s,'경락잔
 const ltv=clamp(+arg2||0,0,0.8);let loan=Math.round(a.highBid*ltv);let _q175=null;
 const depPaid=Math.max(0,Math.min(a.highBid,Math.round(a.paidDeposit||0)));
 let extraCost=0;if(a.traps.indexOf('tenant')>=0)extraCost+=a.tenantDeposit;if(a.traps.indexOf('illegal_bld')>=0)extraCost+=Math.round(a.appraised*0.05);if(a.traps.indexOf('lien')>=0)extraCost+=Math.round(a.appraised*0.08);
-const rent=Math.round(a.appraised*0.004*(a.traps.indexOf('tenant')>=0?0.6:1)); /* [B175-B4앵커] 176: rent 에 priceOf 반영 시 이 행만 교체 */
-const prop={uid:newUid(s),name:a.name,regionId:a.regionId,paid:a.highBid+extraCost,value:Math.min(a.appraised,a.highBid),rentMonthly:rent,at:s.clock,traps:a.traps}; /* [B175] 계상가치=min(감정가,낙찰가) — 취득 즉시 평가차익 가상 계상 금지 [B175-B4앵커: value 원장을 priceOf 연동으로 바꿀 때 사용] */
+const rent=Math.round(a.appraised*0.004*(a.traps.indexOf('tenant')>=0?0.6:1));                                                   
+const prop={uid:newUid(s),name:a.name,regionId:a.regionId,paid:a.highBid+extraCost,value:Math.min(a.appraised,a.highBid),rentMonthly:rent,at:s.clock,traps:a.traps};                                                                                                 
 if(loan>0){
-/* [B175] 경락잔금대출 = 기존 주택담보대출 심사(loanQuote: 신용점수·LTV 70%·DSR 40%·한도·체납/연체) 연결 — 무심사 80% 대출 차단 */
+                                                                                               
 p.properties.push(prop);
 let _block175='',_amt175=0;
 try{
 _q175=loanQuote(s,'bank_mortgage',{amount:loan,refId:prop.uid,months:360,method:'equal',regionId:a.regionId});
-const _hf175=(_q175&&_q175.hardFails||[]).filter(function(h){return h&&h.code!=='amount'&&h.code!=='ltv';}); /* [B175] 한도·LTV 초과는 한도 내 자동 축소 후 재심사(DSR·신용은 차단) */
+const _hf175=(_q175&&_q175.hardFails||[]).filter(function(h){return h&&h.code!=='amount'&&h.code!=='ltv';});                                                     
 if(!_q175||_hf175.length)_block175=(_hf175[0]&&_hf175[0].msg)||'대출 심사 불가';
 else{
 const _cap175=Math.max(0,Math.min(loan,Math.round(_q175.limit||0)));
@@ -38366,9 +38345,9 @@ if(loan>0){
 p.properties.push(prop);
 let _dis175=null;
 try{_dis175=loanDisburse(s,LOAN_PRODUCT_MAP.bank_mortgage,_q175,{amount:loan,refId:prop.uid,months:360,method:'equal'});}catch(eD175){_dis175=null;}
-if(!_dis175||!_dis175.ok){p.properties.pop();return fail('경락잔금대출 실행 실패 — '+((_dis175&&_dis175.msg)||'심사 오류')+' · 잔금 자부담(100%)으로 납부하세요');} /* [B175] 대출 실행 실패 시 자부담 차감 전이라 부작용 0 */
+if(!_dis175||!_dis175.ok){p.properties.pop();return fail('경락잔금대출 실행 실패 — '+((_dis175&&_dis175.msg)||'심사 오류')+' · 잔금 자부담(100%)으로 납부하세요');}                                         
 p.properties.pop();
-cashDelta(p,-(loan));ledgerAdd(s,'경매','법원 경매 낙찰 잔금(경락잔금대출) — '+a.name,-loan,false,[{k:'경매',t:a.name+' 낙찰 잔금 경락잔금대출분 (법원·매도인 정산 · 주택담보대출)',a:-loan}]); /* [B175] 대출 실행금은 즉시 잔금으로 법원·매도인 정산 */
+cashDelta(p,-(loan));ledgerAdd(s,'경매','법원 경매 낙찰 잔금(경락잔금대출) — '+a.name,-loan,false,[{k:'경매',t:a.name+' 낙찰 잔금 경락잔금대출분 (법원·매도인 정산 · 주택담보대출)',a:-loan}]);                                       
 }
 cashDelta(p,-(own));p.lifetime.spent+=own;ledgerAdd(s,'경매','법원 경매 낙찰 잔금(자부담) — '+a.name,-own,false,[{k:'경매',t:a.name+' 낙찰 잔금 자부담분 (법원 경매법원·매도인 정산)',a:-own}]);
 if(extraCost>0){cashDelta(p,-(extraCost));p.lifetime.spent+=extraCost;ledgerAdd(s,'경매','권리분석 부대비용(임차인 보증금·법정 지상권·유치권) — '+a.name,-extraCost,false,[{k:'경매',t:a.name+' 권리분석 부대비용 — 임차인 보증금·법정 지상권·유치권 정산 (권리자 지급)',a:-extraCost}]);}
@@ -38390,22 +38369,22 @@ const back=Math.round(cost*(1.15+rnd()*0.5));cashDelta(p,+(back));p.lifetime.ear
 pushFeed(s,'은행 부실채권(NPL) 헐값 매입 → 경매 배당 차익 '+fmtWonX((back-cost))+' (원금 '+fmtWonX(cost)+' → 회수 '+fmtWonX(back)+')','money');
 return ok({profit:back-cost});
 }
-if(kind==='share'){ /* [B185-R1] 지분 경매 — 90일 쿨다운 + 낙찰 지분 90일 매각 락 · [B185-R6] owner='me' 구역 차단 */
+if(kind==='share'){                                                                              
 const regId=arg;const reg=W.REGIONS[regId];if(!reg)return fail('구역 없음');
 {const dgSh=dlcGuardRegion(s,regId);if(dgSh)return fail(dgSh);}
 const rs=s.regions[regId];if(!rs)return fail('구역 상태 없음');
 const mult=regionPriceMult(s,reg)||1;
 const shares=clamp(rs.shares||0,0,100);
-if(rs.owner==='me')return fail(shares>=100?'이미 100% 본인 소유 구역입니다 — 중복 지분 매수 불필요 (현금 차감 없음)':'이미 본인 소유 구역입니다 — 잔여 지분 경매·우선매수 대상이 아닙니다 (현금 차감 없음)'); /* [B185-R6] 금수저 출생·직접매입(owner='me'·shares 0) 0.42×시세 강제 청구 차단 */
-if(shares>=100)return fail('이미 지분 100%를 보유한 구역입니다 — 중복 지분 매수 불필요 (현금 차감 없음)'); /* [B185-R1] shares>=100 중복 거부 */
+if(rs.owner==='me')return fail(shares>=100?'이미 100% 본인 소유 구역입니다 — 중복 지분 매수 불필요 (현금 차감 없음)':'이미 본인 소유 구역입니다 — 잔여 지분 경매·우선매수 대상이 아닙니다 (현금 차감 없음)');                                                                  
+if(shares>=100)return fail('이미 지분 100%를 보유한 구역입니다 — 중복 지분 매수 불필요 (현금 차감 없음)');                                  
 if(!p.pol)p.pol={};
-{const cdSh=Math.ceil(((p.pol.courtShareAt||0)-s.clock)/DAY_MIN);if(cdSh>0)return fail('지분 경매 낙찰 쿨다운 '+cdSh+'일 (90일 1회)');} /* [B185-R1] 90일 쿨다운 */
-const price=Math.round(priceOf(s,reg.priceEok*1e8)*0.21*mult); /* [B178] 지분 30% 경매 낙찰 대금 물가지수 1회 반영 */
+{const cdSh=Math.ceil(((p.pol.courtShareAt||0)-s.clock)/DAY_MIN);if(cdSh>0)return fail('지분 경매 낙찰 쿨다운 '+cdSh+'일 (90일 1회)');}                        
+const price=Math.round(priceOf(s,reg.priceEok*1e8)*0.21*mult);                                        
 if(p.cash<price)return fail('지분 낙찰 대금 부족 ('+fmtWonX(price)+')');
 const newShares=clamp(shares+30,0,100);
 cashDelta(p,-(price));p.lifetime.spent+=price;ledgerAdd(s,'경매','지분 30% 경매 낙찰 — '+reg.fullName+' (지분 '+newShares+'%)',-price,false,[{k:'경매',t:reg.fullName+' 지분 30% 낙찰 대금 (법원 경매법원 지급)',a:-price}]);
 rs.shares=newShares;
-p.pol.courtShareAt=s.clock+90*DAY_MIN;p.pol.shareLockUntil=s.clock+90*DAY_MIN; /* [B185-R1] 낙찰 90일 쿨다운 + 낙찰 지분 90일 합의매각 락 */
+p.pol.courtShareAt=s.clock+90*DAY_MIN;p.pol.shareLockUntil=s.clock+90*DAY_MIN;                                              
 if(rs.shares>=100){
 rs.owner='me';rs.shares=100;rs.support=Math.max(rs.support||0,35);rs.troops=Math.max(rs.troops||0,20);
 s.stats.flips=(s.stats.flips||0)+1;
@@ -38423,10 +38402,10 @@ const shares=clamp(rs.shares||0,0,100);
 if(rs.owner==='me')return fail('본인 소유 구역입니다 — 지분 합의매각 대상이 아닙니다 (구역 매각을 이용하세요)');
 if(!(shares>0))return fail('보유 지분이 없습니다 — 먼저 지분 경매로 지분을 확보하세요');
 if(!p.pol)p.pol={};
-{const lkSs=Math.ceil(((p.pol.shareLockUntil||0)-s.clock)/DAY_MIN);if(lkSs>0)return fail('지분 합의매각 락 — 낙찰 후 90일 경과 필요 (D-'+lkSs+')');} /* [B185-R1] 낙찰 지분 90일 매각 금지 락 */
-{const cdSs=Math.ceil(((p.pol.shareSellAt||0)-s.clock)/DAY_MIN);if(cdSs>0)return fail('지분 합의매각 쿨다운 '+cdSs+'일 (90일 1회)');} /* [B185-R1] 합의매각 90일 쿨다운 */
+{const lkSs=Math.ceil(((p.pol.shareLockUntil||0)-s.clock)/DAY_MIN);if(lkSs>0)return fail('지분 합의매각 락 — 낙찰 후 90일 경과 필요 (D-'+lkSs+')');}                                  
+{const cdSs=Math.ceil(((p.pol.shareSellAt||0)-s.clock)/DAY_MIN);if(cdSs>0)return fail('지분 합의매각 쿨다운 '+cdSs+'일 (90일 1회)');}                             
 const mult=regionPriceMult(s,reg)||1;
-const price=Math.round(priceOf(s,reg.priceEok*1e8)*mult*(shares/100)*0.65); /* [B178] 지분 합의매각 대금 물가지수 1회 반영 · [B185-R1] 배율 1.10→0.65 (30% 회수 0.195× < 낙찰 0.21× → 왕복 차익 ≤ 0) */
+const price=Math.round(priceOf(s,reg.priceEok*1e8)*mult*(shares/100)*0.65);                                                                                                   
 cashDelta(p,+(price));p.lifetime.earned+=price;
 ledgerAdd(s,'경매','공유물분할청구소송·지분 합의매각 — '+reg.fullName+' 지분 '+shares+'% (시세 ×0.65 강제분할 할인)',price,false,[{k:'경매',t:reg.fullName+' 지분 '+shares+'% 매각 대금 (공유자·매수인 지급)',a:price}]);
 rs.shares=0;p.pol.shareLockUntil=0;p.pol.shareSellAt=s.clock+90*DAY_MIN;
@@ -38493,13 +38472,13 @@ const reg=W.REGIONS[regionId||p.regionId]||W.REGIONS[p.regionId];const rs=s.regi
 const left=Math.ceil(((p.ap.lastAt||0)-s.clock)/DAY_MIN);if(left>0)return fail('감정 업무 쿨다운 '+left+'일');
 p.ap.lastAt=s.clock+15*DAY_MIN;
 if(kind==='table'){
-const est=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*(0.9+rnd()*0.25)); /* [B178] 탁상감정 추정시세 물가지수 1회 반영 */
+const est=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)*(0.9+rnd()*0.25));                                  
 p.ap.lastEst={regionId:reg.id,est:est,at:s.clock};
 pushFeed(s,'탁상감정(저비용 즉시 가늠) — '+reg.fullName+' 추정 시세 '+fmtWonX(est)+' (대출·경매·세무엔 정식감정 필요)','info');
 return ok({est:est});
 }
 if(kind==='formal'){
-const fee=Math.round(priceOf(s,reg.priceEok*1e8)*(0.001+rnd()*0.002));cashDelta(p,+(fee)); /* [B176] 감정료 물가지수 반영 */p.lifetime.earned+=fee;
+const fee=Math.round(priceOf(s,reg.priceEok*1e8)*(0.001+rnd()*0.002));cashDelta(p,+(fee));                         p.lifetime.earned+=fee;
 addStat(p,'knowledge',0.2);
 pushFeed(s,'정식감정(수수료 0.1~0.3% · 법적 효력) — '+reg.fullName+' 감정서 발급, 수수료 '+fmtWonX(fee)+'','money');
 return ok({fee:fee});
@@ -38508,7 +38487,7 @@ if(kind==='comp3'){
 const owned=SIMOwnedByMe(s,reg.id);
 if(!owned)return fail('내 구역(토지)에서만 보상평가를 받을 수 있습니다');
 const picks=['내 추천 법인(우호)','사업시행자 추천 법인','지자체 추천 법인'];
-const avg=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg)); /* [B178] 보상평가 3인 평균 보상금 물가지수 1회 반영 */
+const avg=Math.round(priceOf(s,reg.priceEok*1e8)*regionPriceMult(s,reg));                                       
 const boost=post==='comp'?0.30:0.20;
 const comp=Math.round(avg*(1+boost));const gain=Math.round(comp*0.15);
 cashDelta(p,+(gain));p.lifetime.earned+=gain;rs.support=clamp(rs.support+4,0,100);
@@ -38522,17 +38501,17 @@ pushFeed(s,'공시지가 이의신청('+(up?'상향':'하향')+') — '+reg.full
 return ok();
 }
 if(kind==='inflate'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
-if(ageOf(s)<19)return fail('미성년자는 대출을 받을 수 없습니다 (만 19세 이상)');
-const loanAmt=Math.round(priceOf(s,reg.priceEok*1e8)*0.9); /* [B176] 과대평가 대출 물가지수 반영 */cashDelta(p,+(loanAmt));p.lifetime.earned+=loanAmt;
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
+if(ageOf(s)<19)return fail('미성년자는 대출을 받을 수 없습니다 (성인)');
+const loanAmt=Math.round(priceOf(s,reg.priceEok*1e8)*0.9);                             cashDelta(p,+(loanAmt));p.lifetime.earned+=loanAmt;
 if(!Array.isArray(p.loans))p.loans=[];p.loans.push({principal:loanAmt,rate:0.05,at:s.clock,tier:2});
 p.corruptionRisk=clamp(p.corruptionRisk+22,0,100);p.lifetime.crimes++;
 pushFeed(s,'과대평가(부풀리기) 대출 — 시세 50억 수준 건물을 90억으로 감정받아 은행 대출 한도 뻥튀기 '+fmtWonX(loanAmt)+' (적발 시 국토부 자격정지·배임 구속)','warn');
 return ok({loan:loanAmt});
 }
 if(kind==='under'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
-const saved=Math.round(priceOf(s,reg.priceEok*1e8)*0.06); /* [B176] 과소평가 절세 물가지수 반영 */cashDelta(p,+(saved));p.lifetime.earned+=saved;
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
+const saved=Math.round(priceOf(s,reg.priceEok*1e8)*0.06);                             cashDelta(p,+(saved));p.lifetime.earned+=saved;
 p.corruptionRisk=clamp(p.corruptionRisk+14,0,100);p.lifetime.crimes++;
 pushFeed(s,'과소평가 절세 — 상속·증여 재산 감정가를 낮춰 세금 회피 '+fmtWonX(saved)+' (국세청 평가심의위 재감정·가산세 추징 리스크)','warn');
 return ok({saved:saved});
@@ -38553,8 +38532,8 @@ if(kind==='auction'){const fee=Math.round(priceOf(s,2500000));cashDelta(p,+(fee)
 if(kind==='family'){const fee=Math.round(priceOf(s,2200000));cashDelta(p,+(fee));p.lifetime.earned+=fee;pushFeed(s,'상속등기·공탁·성년후견 수임 수수료 '+fmtWonX(fee)+'','money');return ok({fee:fee});}
 if(kind==='lend'){return licenseLend('scrivener_lic');}
 if(kind==='fakeMortgage'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
-if(ageOf(s)<19)return fail('미성년자는 대출을 받을 수 없습니다 (만 19세 이상)');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
+if(ageOf(s)<19)return fail('미성년자는 대출을 받을 수 없습니다 (성인)');
 const loanAmt=Math.round(priceOf(s,150000000+rnd()*150000000));cashDelta(p,+(loanAmt));p.lifetime.earned+=loanAmt;if(!Array.isArray(p.loans))p.loans=[];p.loans.push({principal:loanAmt,rate:0.08,at:s.clock,tier:3});
 p.corruptionRisk=clamp(p.corruptionRisk+24,0,100);p.lifetime.crimes++;
 pushFeed(s,'허위 근저당·등기 서류 조작(작업대출 연계) — '+fmtWonX(loanAmt)+' 대출 (적발 시 자격 박탈·구속)','warn');
@@ -38574,7 +38553,7 @@ if(kind==='rights'){const fee=Math.round(priceOf(s,6000000)*mult);cashDelta(p,+(
 if(kind==='pm'){const fee=Math.round(priceOf(s,4000000)*mult);cashDelta(p,+(fee));p.lifetime.earned+=fee;pushFeed(s,'빌딩 자산관리(PM) — 임대료 수금·공실 관리 월 수수료 '+fmtWonX(fee)+'','money');return ok({fee:fee});}
 if(kind==='global'){if(grade!=='global')return fail('글로벌 상업용 부동산 컨설팅 등급이 필요합니다');const fee=Math.round(priceOf(s,25000000));cashDelta(p,+(fee));p.lifetime.earned+=fee;pushFeed(s,'글로벌 상업용 부동산 컨설팅 — 초대형 오피스·물류센터 LM·리츠 매각 자문 수수료 '+fmtWonX(fee)+'','money');return ok({fee:fee});}
 if(kind==='jeonse'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const gain=Math.round(priceOf(s,300000000+rnd()*300000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.crimes++;
 const caught=rnd()<0.22;
 if(caught){imprisonPlayer(s,{days:400,reason:'무자본 갭투자·전세사기',severity:'high'});p.corruptionRisk=clamp(p.corruptionRisk+30,0,100);pushFeed(s,'무자본 갭투자·빌라왕 전세사기 적발! HUG 보증사고·경찰 특별단속 구속 — 보증금 편취 반환','bad');}
@@ -38582,7 +38561,7 @@ else pushFeed(s,'빌라왕 전세사기(깡통전세 브로커) — 감정가 �
 return ok({gain:gain,caught:caught});
 }
 if(kind==='land'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const gain=Math.round(priceOf(s,80000000+rnd()*120000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.crimes++;
 const caught=rnd()<0.25;
 if(caught){p.corruptionRisk=clamp(p.corruptionRisk+30,0,100);cashDelta(p,-(gain*2));pushFeed(s,'기획부동산 적발 — 맹지 지분 쪼개기 허위 포장, 10배 폭리 반환·사기 고발','bad');}
@@ -38590,7 +38569,7 @@ else pushFeed(s,'기획부동산 — 개발 불가 임야를 "GTX 정차 확정"
 return ok({gain:gain,caught:caught});
 }
 if(kind==='updown'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const saved=Math.round(priceOf(s,40000000));cashDelta(p,+(saved));p.lifetime.earned+=saved;p.corruptionRisk=clamp(p.corruptionRisk+12,0,100);p.lifetime.crimes++;
 pushFeed(s,'업/다운계약서 — 양도·취득세 탈루 '+fmtWonX(saved)+' 절감 (국세청·지자체 과태료[취득가 5%] + 등록 취소 리스크)','warn');
 return ok({saved:saved});
@@ -38600,7 +38579,7 @@ return fail('공인중개사 업무 오류');
 }
 function licenseLend(certId){
 const s=S(),p=s.player;const e=ensureExt(s);
-if(!s.settings.adultMode)return fail('면허·자격증 대여는 성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!hasCert(p,certId))return fail('대여할 자격증이 없습니다');
 if(p.pro.licenseLend&&p.pro.licenseLend.cert===certId)return fail('이미 대여 중입니다 ('+p.pro.licenseLend.label+')');
 const label=(L.CERT_MAP[certId]||{}).name||certId;
@@ -38618,12 +38597,12 @@ const left=Math.ceil(((p.pro.lastAt||0)-s.clock)/DAY_MIN);if(left>0)return fail(
 if(kind==='bugBounty'){
 if(!hasCert(p,'hack_white')&&!hasCert(p,'infosec'))return fail('화이트해커·정보보안기사 자격이 필요합니다');
 p.pro.lastAt=s.clock+14*DAY_MIN;advanceMinutes(300);
-const gain=Math.round((priceOf(s,3000000)+rnd()*priceOf(s,20000000))*(1+p.stats.knowledge/200)); /* [B193-R16a] 버그바운티 포상금 물가연동 */cashDelta(p,+(gain));p.lifetime.earned+=gain;addStat(p,'knowledge',0.3);
+const gain=Math.round((priceOf(s,3000000)+rnd()*priceOf(s,20000000))*(1+p.stats.knowledge/200));                                 cashDelta(p,+(gain));p.lifetime.earned+=gain;addStat(p,'knowledge',0.3);
 pushFeed(s,'화이트해커 버그바운티 — 대기업·통신사 보안 취약점 신고 포상금 '+fmtWonX(gain)+'','money');
 return ok({gain:gain});
 }
 if(kind==='hackAttack'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!hasCert(p,'hack_white')&&!hasCert(p,'infosec'))return fail('해킹 실력(정보보안 자격)이 필요합니다');
 p.pro.lastAt=s.clock+30*DAY_MIN;p.lifetime.crimes++;
 const gain=Math.round(50000000+rnd()*150000000);p.darkCash=(p.darkCash||0)+gain;
@@ -38648,7 +38627,7 @@ if(kind==='chuna'){const fee=Math.round(priceOf(s,6000000));cashDelta(p,+(fee));
 if(kind==='diet'){const fee=Math.round(priceOf(s,12000000));cashDelta(p,+(fee));p.lifetime.earned+=fee;pushFeed(s,'비급여 다이어트한약·공진단 판매 수입 '+fmtWonX(fee)+'','money');return ok({fee:fee});}
 if(kind==='jabo'){const fee=Math.round(priceOf(s,20000000));cashDelta(p,+(fee));p.lifetime.earned+=fee;p.corruptionRisk=clamp(p.corruptionRisk+5,0,100);pushFeed(s,'교통사고 자보(자동차보험) 입원 패키지 수입 '+fmtWonX(fee)+'','money');return ok({fee:fee});}
 if(kind==='siu'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const gain=Math.round(priceOf(s,60000000));cashDelta(p,+(gain));p.lifetime.earned+=gain;p.lifetime.crimes++;p.corruptionRisk=clamp(p.corruptionRisk+18,0,100);
 if(rnd()<0.30){cashDelta(p,-(gain*2));pushFeed(s,'한방 다크 — 경상환자 장기 허위입원·한약 과잉청구 적발! 보험사 SIU·심평원 현지조사 — 부당청구 2배 환수','bad');}
 else pushFeed(s,'한방 다크 — 경상환자 장기 허위입원·한약 과잉청구 '+fmtWonX(gain)+' (SIU·심평원 현지조사 리스크)','warn');
@@ -38660,14 +38639,14 @@ if(jid==='customs_agent'){
 if(kind==='clear'||kind==='fta'){const fee=Math.round(priceOf(s,kind==='fta'?15000000:9000000)*(1+p.job.rankIdx*0.2));cashDelta(p,+(fee));p.lifetime.earned+=fee;p.pol.tariffCutUntil=s.clock+60*DAY_MIN;pushFeed(s,'관세사 업무 — '+(kind==='fta'?'FTA 원산지검증·관세 절감 컨설팅':'수출입 통관 대행(비용·관세 -20%)')+' 수수료 '+fmtWonX(fee)+'','money');return ok({fee:fee});}
 if(kind==='appeal'){const fee=Math.round(priceOf(s,12000000));cashDelta(p,+(fee));p.lifetime.earned+=fee;pushFeed(s,'관세심사·불복소송 대리 수수료 '+fmtWonX(fee)+'','money');return ok({fee:fee});}
 if(kind==='under'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const gain=Math.round(priceOf(s,80000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.crimes++;
 if(rnd()<0.25){p.corruptionRisk=clamp(p.corruptionRisk+25,0,100);imprisonPlayer(s,{days:120,reason:'수입물품 언더밸류 — 관세 포탈',severity:'high'});pushFeed(s,'수입물품 언더밸류(저가신고 관세 포탈) 적발! 관세청 세관조사국 압수수색','bad');}
 else pushFeed(s,'관세사 다크 — 수입물품 언더밸류 저가신고 관세 포탈 '+fmtWonX(gain)+' (세관조사국 압수수색 리스크)','warn');
 return ok({gain:gain});
 }
 if(kind==='origin'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const gain=Math.round(priceOf(s,50000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.crimes++;p.corruptionRisk=clamp(p.corruptionRisk+15,0,100);
 pushFeed(s,'원산지 라벨갈이(국산 둔갑 조달청 납품) — '+fmtWonX(gain)+' (관세청 세관조사국·조달청 단속 리스크)','warn');return ok({gain:gain});
 }
@@ -38685,7 +38664,7 @@ const fee=Math.round(priceOf(s,kind==='redev'?30000000:12000000)*(1+p.job.rankId
 pushFeed(s,'건축사 '+(kind==='design'?'설계·세움터 인허가 날인':kind==='supervise'?'감리 보고서':'재개발 정비사업 설계 수주')+' 수수료 '+fmtWonX(fee)+'','money');return ok({fee:fee});
 }
 if(kind==='poorSupervise'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const gain=Math.round(priceOf(s,50000000));cashDelta(p,+(gain));p.lifetime.earned+=gain;p.lifetime.crimes++;p.corruptionRisk=clamp(p.corruptionRisk+20,0,100);
 if(rnd()<0.22){p.corruptionRisk=clamp(p.corruptionRisk+30,0,100);imprisonPlayer(s,{days:500,reason:'부실감리 사용승인 — 붕괴 사고·중대재해처벌법',severity:'high'});pushFeed(s,'부실감리 사용승인 도장 적발! 붕괴 사고 — 건축사 면허 취소·중대재해처벌법 구속','bad');}
 else pushFeed(s,'부실감리 눈감아주고 사용승인(준공) 도장 — 수수료 '+fmtWonX(gain)+' (붕괴 사고 시 면허 취소·구속 리스크)','warn');
@@ -38883,7 +38862,7 @@ f.lastAt=s.clock+60*DAY_MIN;f.vips++;p.pol.favor=clamp(p.pol.favor+6,0,100);
 pushFeed(s,'「'+f.name+'」 VIP 사교 네트워킹 — 정치인·고위 관료 초청 (당내 인지도↑ · 로비 네트워크)','good');return ok();
 }
 if(kind==='equity'){
-if(!s.settings.adultMode)return fail('성인 모드 전용 고위험 절세입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!f.certified)return fail('공익법인 지정 후 가능');
 const maxRate=f.auditAt?0.20:0.05;
 f.lastAt=s.clock+90*DAY_MIN;f.equity++;
@@ -38900,13 +38879,13 @@ cashDelta(p,-(cost));p.lifetime.spent+=cost;f.compliant=100;f.auditAt=s.clock;
 pushFeed(s,'「'+f.name+'」 홈택스 결산 공시·빅4 외부감사 통과 — 성실공익법인 지정 (지분 10~20% 비과세 출연 확장 · 운용소득 80% 공익사용·총수 일가 이사 1/5 준수)','good');return ok();
 }
 if(kind==='salary'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 f.lastAt=s.clock+30*DAY_MIN;
 const pay=12000000;cashDelta(p,+(pay));p.lifetime.earned+=pay;f.salaryPaid+=pay;p.corruptionRisk=clamp(p.corruptionRisk+8,0,100);
 pushFeed(s,'가족 이사장 고액 보수·법인차 제공 — 월 '+fmtWonX(pay)+' (국세청 공익법인 사후관리·상증세 추징 줄타기)','warn');return ok({pay:pay});
 }
 if(kind==='fakeReceipt'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const amt=Math.min(Math.floor(+arg2||50000000),300000000);const saved=Math.round(amt*0.30);
 cashDelta(p,+(saved));p.lifetime.earned+=saved;f.lastAt=s.clock+60*DAY_MIN;p.corruptionRisk=clamp(p.corruptionRisk+18,0,100);p.lifetime.crimes++;
 if(rnd()<0.22){const fine=Math.round(amt*0.4+saved);cashDelta(p,-(fine));pushFeed(s,'가짜 기부금 영수증 적발! 국세청 표본조사 — 가산세 40%+조세포탈 '+fmtWonX(fine)+' 추징','bad');}
@@ -38919,7 +38898,7 @@ function escapePrep(){
 const s=S(),p=s.player;
 if(!isImprisoned(s))return fail('수감 중이 아닙니다');
 const pr=syncPrison(s);if(!pr)return fail('수감 상태 오류');
-if(!s.settings.adultMode)return fail('탈옥은 성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(pr.solitaryUntil>s.clock)return fail('독방 징벌 중입니다');
 if(s.clock-(pr.escPrepAt||0)<DAY_MIN)return fail('탈옥 준비는 하루 한 번 가능');
 pr.escPrepAt=s.clock;pr.escPrep=Math.min(3,(pr.escPrep||0)+1);
@@ -38929,7 +38908,7 @@ return ok({prep:pr.escPrep});
 }
 function escape(route){
 const s=S(),p=s.player;const e=ensureExt(s);
-if(!s.settings.adultMode)return fail('탈옥은 성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!isImprisoned(s))return fail('수감 중이 아닙니다');
 const pr=syncPrison(s);if(!pr)return fail('수감 상태 오류');
 if(pr.solitaryUntil>s.clock)return fail('독방 징벌 중입니다');
@@ -38985,9 +38964,9 @@ p.flags.wanted=true;
 }
 function wantedAct(kind,arg){
 const s=S(),p=s.player;const e=ensureExt(s);
-if(!s.settings.adultMode)return fail('성인 모드(19세) 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(dlcOverseasLocked(s)&&(kind==='hawala'||kind==='smuggle'||kind==='coldwallet'||kind==='coldOut'))return fail(DLC_OVERSEAS_MSG);
-if(kind==='coldOut'){/* [B210] F5 — 콜드월렛 출금(현금 회수) 경로 신설: 예치한 coldCash를 현금으로 되돌린다 */
+if(kind==='coldOut'){                                                               
 const have=Math.max(0,Math.round((e.wanted&&e.wanted.coldCash)||p.pol.coldCash||0));if(have<=0)return fail('콜드월렛 잔액이 없습니다');
 const want=Math.floor(Math.abs(+arg||0));const out=Math.min(have,want>0?want:have);if(out<=0)return fail('금액 오류');
 if(e.wanted)e.wanted.coldCash=have-out;p.pol.coldCash=have-out;cashDelta(p,+(out));p.lifetime.earned+=out;
@@ -39100,7 +39079,7 @@ pushNews(s,{tag:'[속보]',cat:'society',headline:'지명수배자 '+p.name+', �
 }
 function exileAct(kind,arg){
 const s=S(),p=s.player;const e=ensureExt(s);const x=e.exile;
-if(!s.settings.adultMode)return fail('성인 모드(19세) 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(dlcOverseasLocked(s)&&kind!=='return')return fail(DLC_OVERSEAS_MSG);
 if(!x)return fail('해외 도피(밀항) 상태가 아닙니다');
 const cname=W.COUNTRY_MAP[x.countryId]?W.COUNTRY_MAP[x.countryId].name:x.countryId;
@@ -39167,7 +39146,7 @@ else if(tot>0&&m0>=Math.max(1,Math.floor(tot/2)+1))out.push({countryId:cid,mine:
 });
 return out;
 }
-/* [B231] 외교·통상 권한 현실화 — ① 공식 대통령 · ② 행정부 1차관 이상(국무총리·장관·1차관) · ③ 내 라인 대통령(막후 presidential) · ④ 과반 점령한 해외 국가(cid!=='kr')에 군정총독(country delegate) 파견. 단순 과반 점령(nationControlInfo)만으로는 열리지 않음 */
+                                                                                                                                                                                              
 function b231ProxyPresident(s){
 try{
 const pp=s&&s.proxyPol;if(!pp)return null;const now=(s&&s.clock)||0;
@@ -39256,7 +39235,7 @@ if((kind==='fta'||kind==='sanction')&&!hasTradeAuthority(s)){
 return fail('대통령 · 행정부 1차관 이상 · 내 라인 대통령(또는 군정총독 파견 해외 점령지)만 '+(kind==='fta'?'무역협정(FTA)을 체결':'경제 제재를 발동')+'할 수 있습니다');
 }
 const rel=diploRel(s,cid);
-/* [B231] 외교 활동 쿨타임 3일 통일 — 밀거래(tradeSanctioned) 30일만 B210 F2 돈복사 차단 유지 */
+                                                                          
 const left=Math.ceil(((p.pol.diploAt||0)-s.clock)/DAY_MIN);if(left>0)return fail('외교 활동 쿨다운 '+left+'일');
 if(kind==='summit'){const cost=priceOf(s,50000000);if(p.cash<cost)return fail('정상회담 비용 부족 (5,000만원)');if(rel>=4)return fail('이미 혈맹/동맹 관계');cashDelta(p,-(cost));p.lifetime.spent+=cost;diploSetRel(s,cid,rel+1);p.pol.diploAt=s.clock+3*DAY_MIN;pushFeed(s,'정상회담 — '+country.name+' 외교등급 상승 ('+diploLevel(s,cid).name+')','good');return ok();}
 if(kind==='fta'){if(e.diplo.sanctions&&e.diplo.sanctions.indexOf(cid)>=0)return fail('경제 제재 중인 국가와는 FTA를 체결할 수 없습니다 — 제재 해제 후 재시도');if(rel<3)return fail('FTA 체결에는 우호 관계(레벨 3) 이상 필요');if(e.diplo.fta.indexOf(cid)>=0)return fail('이미 FTA 체결국');const cost=priceOf(s,200000000);if(p.cash<cost)return fail('FTA 협상 비용 부족 (2억원)');cashDelta(p,-(cost));p.lifetime.spent+=cost;e.diplo.fta.push(cid);p.pol.diploAt=s.clock+3*DAY_MIN;pushNews(s,{tag:'[외교]',cat:'diplomacy',headline:'한·'+country.name+' FTA 협정 체결 — 관세 철폐',body:'특정 산업 관세 0% · 교역·투자 확대',kind:'good'});return ok();}
@@ -39286,7 +39265,7 @@ pushFeed(s,'해외 투자이민(황금비자) 취득 — '+country.name+' 시민
 if(kind==='tradeSanctioned'){
 if(!e.diplo.sanctions.length)return fail('제재 대상국이 없습니다');
 const t=e.diplo.sanctions[0];const gain=Math.round(200000000+rnd()*300000000);cashDelta(p,+(gain));p.lifetime.earned+=gain;p.corruptionRisk=clamp(p.corruptionRisk+12,0,100);
-p.pol.diploAt=s.clock+30*DAY_MIN; /* [B210] F2 — 밀거래 외교 쿨다운 30일(무제한 반복 돈복사 차단) */
+p.pol.diploAt=s.clock+30*DAY_MIN;                                                
 if(rnd()<0.3){e.diplo.swiftBannedUntil=s.clock+180*DAY_MIN;pushFeed(s,'세컨더리 보이콧 적발! 미국·EU 달러 결제망(SWIFT) 퇴출·수출 전면 금지 (180일 매출 타격)','bad');}
 else pushFeed(s,'제재 대상국('+(W.COUNTRY_MAP[t]?W.COUNTRY_MAP[t].name:t)+')과 밀거래 — '+fmtWonX(gain)+' (SWIFT 퇴출·수출 금지 리스크)','warn');
 return ok({gain:gain});
@@ -39304,12 +39283,12 @@ let sum=0;keys.forEach(function(k){const lv=diploLevel(s,k);sum+=e.diplo.fta.ind
 return sum/keys.length;
 }
 function lawCrimeDef(id){return L.LAWCODE_CRIMES.find(function(x){return x.id===id;});}
-function lawCalcSentence(crimeId,mitIds,aggIds){const s=S();/* [B192-R7] 벌금 과표 물가연동 */
+function lawCalcSentence(crimeId,mitIds,aggIds){const s=S();                          
 const c=lawCrimeDef(crimeId);if(!c)return null;
 const mit=(mitIds||[]).reduce(function(a,id){const m=L.LAWCODE_MITIGATIONS.find(function(x){return x.id===id;});return a+(m?m.rate:0);},0);
 const agg=(aggIds||[]).reduce(function(a,id){const m=L.LAWCODE_AGGRAVATIONS.find(function(x){return x.id===id;});return a+(m?m.rate:0);},0);
 const factor=clamp(1+agg-mit,0.1,3);
-const days=Math.round(c.baseDays*factor*(1+clamp(assemblyPolicyNum(s,'sentenceStrict'),0,1))); /* [B199-legi] 양형 기준 강화 */
+const days=Math.round(c.baseDays*factor*(1+clamp(assemblyPolicyNum(s,'sentenceStrict'),0,1)));                           
 const fine=Math.round(priceOf(s,c.baseFine)*factor);
 const probation=days>0&&days<=1095&&mit>=0.2;
 return{crime:c,days:days,fine:fine,probation:probation,mit:mit,agg:agg,factor:factor};
@@ -39319,12 +39298,12 @@ const s=S(),p=s.player;const e=ensureExt(s);
 if(kind==='sentence')return lawSentenceApply(arg,arg2);
 if(kind==='warrant'){
 const power=prisonDefensePower(s);const chance=clamp(0.15+power*0.10+p.stats.politics*0.001+(p.flags.surrendered?0.1:0),0.05,0.9);
-const _pw210=(p.crime&&p.crime.pendingWarrant&&p.crime.pendingWarrant.crimeId)?p.crime.pendingWarrant:null; /* [B210] F1 — 청구된 구속영장(pendingWarrant) 소비 */
+const _pw210=(p.crime&&p.crime.pendingWarrant&&p.crime.pendingWarrant.crimeId)?p.crime.pendingWarrant:null;                                              
 advanceMinutes(360);p.legal.defenses++;
 let _dis210=false;
 if(rnd()<chance){pushFeed(s,'구속영장 실질심사 기각 — 도주·증거인멸 우려 없음, 불구속 재판 (방어력 '+power+' · 기각률 '+Math.round(chance*100)+'%)','good');p.pol.noWarrant=true;_dis210=true;}
 else pushFeed(s,'구속영장 실질심사 구속 — 영장전담판사가 도주·증거인멸 우려를 인정 (방어력 '+power+')','bad');
-/* [B210] F1 — 실질심사(기각·구속) 어느 쪽도 양형·수감·전과로 이어지지 않던 절차 단절 수정: 대기 중인 혐의를 양형 확정으로 넘긴다 */
+                                                                                     
 if(_pw210){try{delete p.crime.pendingWarrant;}catch(ePw210){}const _sj210=lawSentenceApply(_pw210.crimeId);return ok({dismissed:_dis210,chance:chance,sentence:_sj210});}
 return ok({dismissed:_dis210,chance:chance});
 }
@@ -39387,7 +39366,7 @@ pushFeed(s,'이혼('+mode+') — 유책배우자 위자료 '+fmtWonX(alimony)+' 
 return ok({split:split});
 }
 if(kind==='hideAsset'){
-if(!s.settings.adultMode)return fail('성인 모드 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!p.love.married)return fail('결혼 상태가 아닙니다');
 const moved=Math.round(p.cash*0.4);p.darkCash=(p.darkCash||0)+moved;cashDelta(p,-(moved));p.flags.hideAsset=true;p.lifetime.crimes++;
 if(rnd()<0.3){p.flags.hideAsset=false;p.corruptionRisk=clamp(p.corruptionRisk+15,0,100);pushFeed(s,'이혼 전 페이퍼컴퍼니·차명 재산 빼돌리기 발각! 재산분할 재심 + 사해행위 취소 소송','bad');}
@@ -39431,7 +39410,7 @@ else pushFeed(s,'행정소송 기각 — 추징금·영업정지 유지 (방어�
 return ok();
 }
 if(kind==='forensic'){
-if(!s.settings.adultMode)return fail('성인 모드 전용 고위험 대응입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const left=Math.ceil(((p.pol.forensicAt||0)-s.clock)/DAY_MIN);if(left>0)return fail('포렌식 대응 쿨다운 '+left+'일');
 p.pol.forensicAt=s.clock+90*DAY_MIN;p.lifetime.crimes++;
 if(rnd()<clamp(0.35+prisonDefensePower(s)*0.05,0.1,0.8)){p.corruptionRisk=clamp(p.corruptionRisk*0.5,0,100);p.tax.exposedUntil=0;pushFeed(s,'포렌식 증거인멸 성공 — 영장 범위 밖 자료 차단·로그 삭제 (성공 시 무혐의 가능)','warn');}
@@ -39442,7 +39421,7 @@ if(kind==='leniency'){
 if(!p.tax.risk&&!p.corruptionRisk)return fail('자진신고할 위법 사항이 없습니다');
 const left=Math.ceil(((p.pol.leniencyAt||0)-s.clock)/DAY_MIN);if(left>0)return fail('리니언시 쿨다운 '+left+'일');
 p.pol.leniencyAt=s.clock+365*DAY_MIN;
-const reward=Math.round(priceOf(s,20000000+(p.tax.risk||0)*100000000+p.corruptionRisk*500000)); /* [B193-R16b] 리니언시 포상금 물가연동 */
+const reward=Math.round(priceOf(s,20000000+(p.tax.risk||0)*100000000+p.corruptionRisk*500000));                                
 p.tax.risk=0;p.corruptionRisk=0;p.tax.exposedUntil=0;p.tax.evade=false;p.tax.ledgerEvaded=0;p.tax.cashEvaded=0;p.tax.liquorEvaded=0;
 cashDelta(p,+(reward));p.lifetime.earned+=reward;p.integrity=clamp(p.integrity+20,0,100);
 pushFeed(s,'리니언시 자진신고 — 담합·비리 적발 전 공정위·검찰에 먼저 신고: 과징금·형량 100% 면제 + 포상금 '+fmtWonX(reward)+' (경쟁사·보스만 처벌)','good');
@@ -39523,7 +39502,7 @@ function extDaily(s,d){
 const p=s.player;const e=ensureExt(s);
 const age=extAge(s);
 if(p.tierId==='orphan'&&p.orphan&&age>=18&&!p.orphan.seedPaid)orphanAgingOut(s);
-if(p.tierId==='orphan'&&p.orphan&&age>=19&&age<21&&s.settings.adultMode
+if(p.tierId==='orphan'&&p.orphan&&age>=19&&age<21&&false
 &&!p.orphan.temptDone&&!(Array.isArray(s.pending)&&s.pending.some(function(e0){return e0&&e0.defId==='orphan_temptation';}))
 &&rnd()<0.012){
 p.orphan.temptDone=true;p.orphan.temptAt=s.clock;
@@ -39568,7 +39547,7 @@ if(pt)pushFeed(s,'정당 국고보조금 배정 — 「'+pt.name+'」 '+fmtWonX(
 }
 const off=p.pol.office;
 if(off&&s.clock<=off.until){
-const pay=Math.round((off.type==='presidential'?16500000:(off.type==='general'||off.type==='by')?7800000:6500000)*priceIndexOf(s)); /* [B203-E22] 선출직 월급 π 연동 */
+const pay=Math.round((off.type==='presidential'?16500000:(off.type==='general'||off.type==='by')?7800000:6500000)*priceIndexOf(s));                             
 cashDelta(p,+(pay));p.lifetime.earned+=pay;
 ledgerItem(s,'급여','선출직 월급 (국회·정부 지급)',pay);
 }
@@ -39587,7 +39566,7 @@ const costN=Math.round(3000000+rnd()*4000000);
 const netN=grossN-costN;
 npe.total=(npe.total||0)+Math.max(0,netN);
 cashDelta(p,+(netN));if(netN>=0)p.lifetime.earned+=netN;else p.lifetime.spent+=-netN;
-/* [B194-N1] fmtWon → fmtWonX (engine-sim 미정의 식별자 제거 — NPE 운영 중 monthStart ReferenceError 삼킴으로 x3Month·x4Month·familyMonthly 누락되던 버그) */
+                                                                                                                                        
 ledgerItem(s,'투자','NPE 특허 합의금·로열티 회수 '+fmtWonX(grossN)+' − 집행비 '+fmtWonX(costN)+' (순 '+fmtWonX(netN)+')',netN);
 if(rnd()<0.015){
 const fineN=Math.round(100000000+rnd()*200000000);
@@ -39657,8 +39636,7 @@ choices:[
 {label:'고금리 사채 손을 댄다 (+500만원 · 위험)',run:function(){
 const s=S();const p=s.player;
 if(p.orphan)p.orphan.temptDone=true;
-if(ageOf(s)<19){pushFeed(s,'미성년자는 불법 사채를 이용할 수 없습니다 (만 19세 이상)','warn');return;}
-if(!(s.settings&&s.settings.adultMode))return;
+if(ageOf(s)<19){pushFeed(s,'미성년자는 불법 사채를 이용할 수 없습니다 (성인)','warn');return;}
 if(!Array.isArray(p.loans))p.loans=[];
 const _sharkN=p.loans.filter(function(l0){return l0&&(l0.shark===true||Number(l0.rate)>=1);}).length;
 if(_sharkN>0||(p.orphan&&p.orphan.temptLoanTaken)){pushFeed(s,'이미 불법 사채를 쓴 이력이 있어 추가 사채는 거절당했습니다','warn');return;}
@@ -40060,10 +40038,10 @@ let err=checkUsable(src,'out')||checkUsable(dst,'in');
 if(err)return fail(err);
 const srcBal=src.type==='cash'?p.cash:src.acct.wallet.balance;
 if(srcBal<amount)return fail('잔액 부족 — '+fmtWonX(amount-Math.max(0,srcBal))+' 부족');
-/* [B196-199-NONFACE-FREE] 비대면 계좌 1일 이체한도 제한 해제 — 잔액 부족·영업정지 체크만 유지 */
+                                                                      
 if(src.type==='cash')cashDelta(p,-(amount));else src.acct.wallet.balance=Math.round(src.acct.wallet.balance-amount);
 if(dst.type==='cash')cashDelta(p,+(amount));else dst.acct.wallet.balance=Math.round(dst.acct.wallet.balance+amount);
-const transferDelta=(dst.type==='cash'?amount:0)-(src.type==='cash'?amount:0); /* [MERGED-FIX] 224 치환과 로컬 변수명 충돌 방지 */
+const transferDelta=(dst.type==='cash'?amount:0)-(src.type==='cash'?amount:0);                                        
 ledgerAdd(s,'금융','계좌이체 — '+src.name+' → '+dst.name+' ('+fmtWonX(amount)+')',transferDelta,transferDelta===0,[{k:'금융',t:'계좌이체 '+src.name+' → '+dst.name+(transferDelta===0?' (내부이체 · 잔액 변동 없음)':''),a:transferDelta}]);
 return ok({msg:fmtWonX(amount)+' 이체 완료 — '+src.name+' → '+dst.name});
 }
@@ -40170,7 +40148,7 @@ if(F.gold&&F.gold.grams>0){const g=finGoldPricePerG(s);if(g>0)v+=Math.round(F.go
 (Array.isArray(F.ins)?F.ins:[]).forEach(function(x){if(x&&x.status==='active'&&x.kind!=='pension')v+=Math.max(0,x.surrenderValue||0);});
 (Array.isArray(F.trusts)?F.trusts:[]).forEach(function(t){if(t&&t.status==='active')v+=Math.max(0,t.balance||0);});
 (Array.isArray(F.ipoHold)?F.ipoHold:[]).forEach(function(h3){if(h3&&h3.shares>0)v+=Math.max(0,Math.round(h3.shares*(h3.price||h3.listPrice||0)));});
-if(F.exchange&&Array.isArray(F.exchange.staking)){const _csB197=(s.x4&&s.x4.stock&&s.x4.stock.coins)||[];F.exchange.staking.forEach(function(st){if(!st||st.status!=='active'||!(st.qty>0))return;const c=_csB197.find(function(x){return x.id===st.coinId;});if(c&&c.price>0)v+=st.qty*c.price;});} /* [B197-F2a] 거래소 스테이킹 코인 평가액 포함(승계·자산평가 누락 방지) */
+if(F.exchange&&Array.isArray(F.exchange.staking)){const _csB197=(s.x4&&s.x4.stock&&s.x4.stock.coins)||[];F.exchange.staking.forEach(function(st){if(!st||st.status!=='active'||!(st.qty>0))return;const c=_csB197.find(function(x){return x.id===st.coinId;});if(c&&c.price>0)v+=st.qty*c.price;});}                                                   
 }else if(p.bankAcct&&typeof p.bankAcct.balance==='number'&&isFinite(p.bankAcct.balance)){
 v+=Math.max(0,p.bankAcct.balance);
 }
@@ -40227,7 +40205,7 @@ return Math.max(0,Math.round(v));
 function finProtectionSummary(s){
 if(!s||!s.player)return[];
 ensureFin(s);
-const limit=priceOf(s,(L.FIN2_TAX&&L.FIN2_TAX.protectionLimit)||50000000); /* [B193-R5a] 예금자보호 한도 물가연동 */
+const limit=priceOf(s,(L.FIN2_TAX&&L.FIN2_TAX.protectionLimit)||50000000);                               
 const rows=[];
 const seen={};
 (L.FIN2_ROSTER||[]).forEach(function(inst){
@@ -40313,7 +40291,7 @@ return true;
 function finSettleInsolvency(s,instId){
 ensureFin(s);const p=s.player;const F=p.fin;const inst=finInst(instId)||{id:instId};
 const key=inst.protectKey||instId;
-const limit=priceOf(s,(L.FIN2_TAX&&L.FIN2_TAX.protectionLimit)||50000000); /* [B193-R5a] 예금자보호 한도 물가연동 */
+const limit=priceOf(s,(L.FIN2_TAX&&L.FIN2_TAX.protectionLimit)||50000000);                               
 const covered=finProtectionUsed(s,key);
 const paid=Math.min(covered,limit);
 const lostOver=Math.max(0,covered-limit);
@@ -40362,7 +40340,7 @@ const name=fin2PickName((h>>>3),[months>=24?'장기 고금리 정기예금':'이
 const total=60+(h%140);
 return Object.assign(base,{
 name:name,headline:'연 '+rate.toFixed(2)+'% · '+months+'개월',rate:rate,termMonths:months,
-min:1000000,max:Math.min(Math.round(2000000000*pi),priceOf(s,5000000000))/* [B193-R5b] 예금 50억 하드캡 물가연동 */,
+min:1000000,max:Math.min(Math.round(2000000000*pi),priceOf(s,5000000000))                                ,
 quota:{total:total,left:total},sellRate:fin2Round2(0.03+(((h>>>8)%100)/1000)),
 tags:(promo>0?['특판']:['이달의 상품']).concat(['한정']),
 conditions:['만기일시지급식 단리','중도해지 시 약정이율의 50% 재계산'],
@@ -40378,9 +40356,9 @@ const prefMax=fin2Round2(0.30+((h>>>11)%50)/100);
 const rate=fin2Round2(baseRateO+prefMax+(isYouth?0.10:0));
 const name=isYouth?fin2PickName(h>>>3,['청년도약계좌','청년 특판 적금']):fin2PickName((h>>>3)%4,['정기적금 특판','알뜰 적금','차곡차곡 적금','스마트 적금']);
 const total=isYouth?(40+(h%50)):(80+(h%180));
-const capM=priceOf(s,isYouth?(TT.youthMonthlyCap||700000):500000); /* [B193-R5c] 적금·청년 월 납입한도 물가연동 */
+const capM=priceOf(s,isYouth?(TT.youthMonthlyCap||700000):500000);                                   
 return Object.assign(base,{
-name:name,headline:'연 '+rate.toFixed(2)+'% (우대 포함) · 월 최대 '+(Math.round(capM/10000)).toLocaleString('ko-KR')+'만'+' · '+months+'개월', /* [B193-R5d] 월 최대 표시 물가연동 */rate:rate,baseRate:baseRateO,
+name:name,headline:'연 '+rate.toFixed(2)+'% (우대 포함) · 월 최대 '+(Math.round(capM/10000)).toLocaleString('ko-KR')+'만'+' · '+months+'개월',                              rate:rate,baseRate:baseRateO,
 termMonths:months,min:10000,max:capM,maxMonthly:capM,
 quota:{total:total,left:total},sellRate:fin2Round2(isYouth?(0.02+(((h>>>8)%40)/1000)):(0.03+(((h>>>8)%100)/1000))),
 tags:(isYouth?['청년']:['특판']).concat(['한정']),
@@ -40397,7 +40375,7 @@ const name=isIrp?fin2PickName(hh,['IRP 이전 캐시백 특판','IRP 첫 납입 
 const total=40+(h%60);
 return Object.assign(base,{
 name:name,headline:isIrp?('IRP 이전·첫 납입 캐시백 최대 '+fmtWonX(cashback)+' · 세액공제 16.5%'):('연금저축 첫 납입 '+Math.round(bonusPct*100)+'% 추가 적립 · 세액공제 16.5%'),
-rate:0,termMonths:0,min:10000,max:priceOf(s,9000000)/* [B193-R5f] IRP·연금저축 900만 물가연동 */,quota:{total:total,left:total},sellRate:fin2Round2(0.02+(((h>>>8)%30)/1000)),
+rate:0,termMonths:0,min:10000,max:priceOf(s,9000000)                                   ,quota:{total:total,left:total},sellRate:fin2Round2(0.02+(((h>>>8)%30)/1000)),
 tags:[(d.m===12||d.m===1||d.m===11)?'연말 특판':'절세'].concat(['한정']),
 conditions:['연금저축 연 600만 · 연금저축+IRP 합산 900만 세액공제','55세 이후 연금소득세 5.5%(70세 4.4% · 80세 3.3%)','중도해지 시 기타소득세 16.5%'],
 cashback:cashback,bonusPct:bonusPct
@@ -40408,7 +40386,7 @@ const name=fin2PickName(h>>3,['ISA 판매보수 0% 특판','ISA 수수료 무료
 const total=30+(h%50);
 return Object.assign(base,{
 name:name,headline:'판매보수 0% · 수수료 무료 · 비과세 200만(서민형 400만) · 3년 의무',rate:0,termMonths:0,
-min:100000,max:priceOf(s,20000000)/* [B193-R5g] ISA 2,000만 물가연동 */,quota:{total:total,left:total},sellRate:fin2Round2(0.02+(((h>>>8)%30)/1000)),
+min:100000,max:priceOf(s,20000000)                                ,quota:{total:total,left:total},sellRate:fin2Round2(0.02+(((h>>>8)%30)/1000)),
 tags:['절세','한정'],conditions:['연 2,000만 · 총 1억 납입한도','의무유지 3년 미만 해지 시 세제혜택 회수','초과 수익 9.9% 분리과세']
 });
 }
@@ -40553,7 +40531,7 @@ if(age<adultAge||age>(TT.youthAgeMax||34))return fail('만 '+adultAge+'~'+(TT.yo
 const inc=monthlyIncomeEstimate(s)*12;
 if(inc>Math.round((TT.youthIncomeCap||75000000)*priceIndexOf(s)))return fail('연소득 7,500만원 이하만 가입할 수 있습니다');
 }
-const capM=o.maxMonthly||priceOf(s,isYouth?(TT.youthMonthlyCap||700000):500000); /* [B193-R5e] */
+const capM=o.maxMonthly||priceOf(s,isYouth?(TT.youthMonthlyCap||700000):500000);                 
 if(amount<10000)return fail('월 최소 1만원 이상 납입하세요');
 if(amount>capM)return fail('월 납입한도 초과 — 최대 '+fmtWonX(capM));
 const prefs=finSavingsPrefsOf(s,inst,true);
@@ -40606,7 +40584,7 @@ const inst=finInst(dep.instId)||{};
 const demandRate=finDemandRate(s,inst);
 const penRate=(L.FIN2_TAX&&L.FIN2_TAX.earlyPenaltyRate)||0.5;
 const earlyRate=fin2Round2(Math.min(dep.rate*penRate,demandRate+0.3));
-const _elapsedDays175=(dep.openedAt!=null&&isFinite(dep.openedAt))?Math.max(0,((s.clock||0)-dep.openedAt)/DAY_MIN):0; /* [B175] 중도해지 이자 = 실제 경과일 비례(openedAt 없으면 0) */
+const _elapsedDays175=(dep.openedAt!=null&&isFinite(dep.openedAt))?Math.max(0,((s.clock||0)-dep.openedAt)/DAY_MIN):0;                                                 
 const _elapsedMonths175=Math.min((+dep.months||0),Math.max(0,_elapsedDays175/30.44));
 const gross=Math.round(dep.principal*earlyRate/100*_elapsedMonths175/12);
 const t=finIncomeTax(s,gross,dep.taxType==='mutual'?'mutual':'interest',{balance:dep.principal});
@@ -40619,7 +40597,7 @@ ledgerAdd(s,'금융',finName(dep.instId)+' 「'+dep.name+'」 중도해지 — �
 pushFeed(s,'🏦 '+finName(dep.instId)+' 「'+dep.name+'」 중도해지 — '+fmtWonX(payout)+' 입금 (만기 대비 이자 −'+fmtWonX(Math.max(0,fullGross-gross))+')','warn');
 return ok({msg:'예금 중도해지 완료 — '+fmtWonX(payout)+' 입금',payout:payout,gross:gross,tax:t.withheld,lost:Math.max(0,fullGross-gross)});
 }
-function finDepositBreakQuote(s,id){ /* [B184-P2] 정기예금 중도해지 예상 수령액·만기 대비 손실 순수 견적(175 B1 경과일 비례 공식과 동일 · 상태/세금 누적 변경 없음) */
+function finDepositBreakQuote(s,id){                                                                                       
 ensureFin(s);const p=s.player;
 const dep=(p.fin.deposits||[]).find(function(x){return x&&x.id===id;});
 if(!dep)return{ok:false,msg:'예금 상품 없음'};
@@ -40966,7 +40944,7 @@ if(a.kind!=='bank'&&a.kind!=='savings'&&a.kind!=='mutual')return;
 if(!(a.wallet&&a.wallet.balance>0))return;
 const inst=finInst(a.instId);if(!inst)return;
 const rate=finDemandRate(s,inst);
-/* [B165] 내 은행(b125:) 입출금 이자 — 자기자본 인정 상한(×28) 이내 예치금 + 실제 지급 가능액(eq−최소유보) 한도로만 적립(창조 0) */
+                                                                                           
 let accBase165=a.wallet.balance,own165=null;
 if(typeof a.instId==='string'&&a.instId.indexOf('b125:')===0){
 try{
@@ -40986,7 +40964,7 @@ accBase165=recog165;
 let gross=Math.round(accBase165*rate/100/12);
 if(!(gross>0))return;
 if(own165){
-/* 지급 가능액 한도: 세후 이자가 avail 을 넘으면 gross 를 낮춰 적립(초과분 미지급) */
+                                                          
 const tr165=(L.FIN2_TAX&&typeof L.FIN2_TAX.interestRate==='number')?L.FIN2_TAX.interestRate:0.154;
 const netF165=function(g){return g>0?(g-Math.round(g*tr165)):0;};
 if(netF165(gross)>own165.avail){let g165=Math.floor(own165.avail/(1-tr165));if(g165>gross)g165=gross;while(g165>0&&netF165(g165)>own165.avail)g165--;if(g165<0)g165=0;gross=g165;}
@@ -41020,7 +40998,7 @@ if(F&&typeof F==='object'){base.primaryBankId=F.primaryBankId||'kb';base.primary
 return base;
 }
 function finHeirExchangeSweep(old){
-/* [B197-F2b] 승계 직전 — 거래소 원화 예수금 → 은행 예금 환급액 산정 · 스테이킹 코인 → old.coins 원복 */
+                                                                           
 const out={refund:0,coins:0};
 if(!old||typeof old!=='object')return out;
 const F=old.fin;if(!F||typeof F!=='object')return out;
@@ -41137,8 +41115,8 @@ const id='co:'+instId+':'+qk+':'+t.id;
 if(m.cardOffers.some(function(o){return o&&o.id===id;}))continue;
 const isAljit=(t.tier==='알짜');
 const closeAt=isAljit?((s.clock||0)+(90+((h>>>7)%60))*DAY_MIN):0;
-m.cardOffers.push({id:id,instId:instId,templateId:t.id,name:t.name,kind:t.kind,tier:t.tier,annualFee:priceOf(s,t.annualFee),prevSpend:t.prevSpend, /* [B193-R13b] 카드 연회비 물가연동 */
-cats:Object.assign({},t.cats||{}),cap:t.cap?priceOf(s,t.cap):0,miles:t.miles||0, /* [B193-R13c] 캐시백 월 상한 물가연동 */benefit:t.benefit,openAt:s.clock||0,closeAt:closeAt,status:'open',closeNotified:false});
+m.cardOffers.push({id:id,instId:instId,templateId:t.id,name:t.name,kind:t.kind,tier:t.tier,annualFee:priceOf(s,t.annualFee),prevSpend:t.prevSpend,                              
+cats:Object.assign({},t.cats||{}),cap:t.cap?priceOf(s,t.cap):0,miles:t.miles||0,                                benefit:t.benefit,openAt:s.clock||0,closeAt:closeAt,status:'open',closeNotified:false});
 m.feed.unshift({at:s.clock||0,ym:ym,kind:'open',instId:instId,offerId:id,text:'💳 '+finName(instId)+' 「'+t.name+'」 신규 카드 출시 — '+t.benefit});
 }
 });
@@ -41159,7 +41137,7 @@ return act.find(function(c){return c.id===F.primaryCardId;})||act[0];
 }
 function fin2CardLimitFor(s,o){
 const p=s.player;const pi=priceIndexOf(s);
-if(o.kind==='check')return priceOf(s,3000000); /* [B193-R13a] 체크카드 한도 물가연동 */
+if(o.kind==='check')return priceOf(s,3000000);                               
 const inc=Math.max(0,monthlyIncomeEstimate(s))*2;
 const sc=Math.max(0,p.creditScore||0)*20000;
 return Math.max(500000,Math.min(Math.round(30000000*pi),Math.round(inc+sc)));
@@ -41231,7 +41209,7 @@ ledgerAdd(s,'금융',finName(co.instId)+' 「'+co.name+'」 연회비 '+fmtWonX(
 const limit=fin2CardLimitFor(s,co);
 if(!Array.isArray(F.cards))F.cards=[];
 const card={id:fin2NextId(s,'card'),offerId:co.id,instId:co.instId,name:co.name,kind:co.kind,tier:co.tier,
-limit:limit,annualFee:annualFee,prevSpend:co.prevSpend,cats:Object.assign({},co.cats||{}),cap:co.cap||priceOf(s,TT.cardCashbackDefaultCap||30000), /* [B193-R13d] 기본 캐시백 상한 물가연동 */
+limit:limit,annualFee:annualFee,prevSpend:co.prevSpend,cats:Object.assign({},co.cats||{}),cap:co.cap||priceOf(s,TT.cardCashbackDefaultCap||30000),                                 
 miles:co.miles||0,milesEarned:0,benefit:co.benefit||'',
 billDay:14+((co.instId.length*7+(F.cards||[]).length)%14),linkedAcctId:linkedAcct?linkedAcct.id:null,
 issuedAt:s.clock||0,nextFeeAt:(s.clock||0)+YEAR_MIN,status:'active',
@@ -41273,7 +41251,7 @@ if(spend>0&&spend>=threshold){
 if((card.miles||0)>0)milesAdd=Math.floor(spend/1000*card.miles);
 let cb=0;
 Object.keys(card.cats||{}).forEach(function(cat){const pct=+card.cats[cat]||0;if(pct>0)cb+=Math.floor((cr.byCat[cat]||0)*pct/100);});
-cashback=Math.max(0,Math.min(card.cap||priceOf(s,30000),cb)); /* [B193-R13e] */
+cashback=Math.max(0,Math.min(card.cap||priceOf(s,30000),cb));                  
 }
 const rev=card.revolving||(card.revolving={on:false,balance:0,rate:16.5,revRate:0.15,accrued:0});
 let revPaid=0,revCarry=0,revNote='';
@@ -41331,7 +41309,7 @@ if(!c||c.status!=='active')return fail('카드 없음');
 amount=Math.floor(+amount||0);months=Math.floor(+(months||6));
 if([2,3,6,12].indexOf(months)<0)months=6;
 if(amount<100000)return fail('할부 최소 금액은 10만원입니다');
-const _outst211=(c.installments||[]).reduce(function(a,it){return a+((it&&(it.left||0)>0)?Math.round((it.total||0)*(it.left||0)/Math.max(1,it.months||1)):0);},0); /* [B211-F5] 진행 중 할부 잔여 상환액을 카드 한도에 반영 */
+const _outst211=(c.installments||[]).reduce(function(a,it){return a+((it&&(it.left||0)>0)?Math.round((it.total||0)*(it.left||0)/Math.max(1,it.months||1)):0);},0);                                          
 if(_outst211+amount>(c.limit||0))return fail('카드 할부 한도 초과 — 카드 한도 '+fmtWonX(c.limit||0)+' · 진행 중 할부 잔여 '+fmtWonX(_outst211)+' (가능 '+fmtWonX(Math.max(0,(c.limit||0)-_outst211))+')');
 const rate=((L.FIN2_TAX&&L.FIN2_TAX.installmentRate)||0.12)*100;
 const total=Math.round(amount*(1+rate/100*months/12));
@@ -41351,7 +41329,7 @@ return sc>=900?13.0:(sc>=800?14.5:(sc>=700?16.0:(sc>=600?17.5:19.0)));
 function fin2CardDebt(s,card){
 let v=0;
 (s.player.fin.cardLoans||[]).forEach(function(l){if(l&&l.status==='active'&&l.cardId===card.id)v+=Math.max(0,l.principal||0);});
-/* [B211-F5] 할부 잔여 상환액도 카드 채무에 산입(현금서비스·카드론 한도와 중복 사용 차단) */
+                                                            
 if(card&&Array.isArray(card.installments))card.installments.forEach(function(it){if(it&&(it.left||0)>0)v+=Math.round((it.total||0)*(it.left||0)/Math.max(1,it.months||1));});
 return v;
 }
@@ -41361,7 +41339,7 @@ const c=(F.cards||[]).find(function(x){return x&&x.id===cardId;});
 if(!c||c.status!=='active')return fail('카드 없음');
 if(c.kind!=='credit')return fail('현금서비스는 신용카드만 이용할 수 있습니다');
 amount=Math.floor(+amount||0);
-if(amount<priceOf(s,100000))return fail('현금서비스 최소 10만원'); /* [B205-E10] */
+if(amount<priceOf(s,100000))return fail('현금서비스 최소 10만원');                 
 const cap=Math.min(priceOf(s,5000000),Math.round((c.limit||0)*0.30));
 const used=fin2CardDebt(s,c);
 if(used+amount>cap)return fail('현금서비스 한도 초과 — 카드 한도의 30% ('+fmtWonX(cap)+' · 사용 중 '+fmtWonX(used)+')');
@@ -41383,7 +41361,7 @@ if(!c||c.status!=='active')return fail('카드 없음');
 if(c.kind!=='credit')return fail('카드론은 신용카드만 이용할 수 있습니다');
 amount=Math.floor(+amount||0);months=Math.floor(+(months||36));
 if([12,24,36,48,60].indexOf(months)<0)months=36;
-if(amount<priceOf(s,1000000))return fail('카드론 최소 100만원'); /* [B205-E11] */
+if(amount<priceOf(s,1000000))return fail('카드론 최소 100만원');                 
 const cap=Math.round((c.limit||0)*0.50);
 const used=fin2CardDebt(s,c);
 if(used+amount>cap)return fail('카드론 한도 초과 — 카드 한도의 50% ('+fmtWonX(cap)+' · 사용 중 '+fmtWonX(used)+')');
@@ -41441,7 +41419,7 @@ pushFeed(s,'🛡️ '+finName(instId)+' 「'+prod.name+'」 가입 — 월 '+fmt
 return ok({msg:prod.name+' 가입 완료 — 월 '+fmtWonX(monthly)+' · 보장 '+fmtWonX(ins.cover),id:ins.id,monthly:monthly,cover:ins.cover});
 }
 let monthly=Math.floor(+opts.monthly||300000);
-const minM=priceOf(s,prod.minMonthly||100000),maxM=priceOf(s,prod.maxMonthly||1000000); /* [B193-R5k] 연금·방카 월 납입한도 물가연동 */
+const minM=priceOf(s,prod.minMonthly||100000),maxM=priceOf(s,prod.maxMonthly||1000000);                                   
 if(monthly<minM)return fail('월 납입액은 최소 '+fmtWonX(minM)+'입니다');
 if(monthly>maxM)return fail('월 납입액 한도 초과 — 최대 '+fmtWonX(maxM));
 if(p.cash<monthly)return fail('현금 부족 ('+fmtWonX(monthly)+')');
@@ -41596,7 +41574,7 @@ let note='지급심사 통과';
 const hh=finHealthOf(s,ins.instId);
 if(hh&&hh.state==='suspend'){pay=Math.round(pay*0.8);note='보험사 영업정지 — 지급 지연·80% 감액 지급';}
 else if(hh&&hh.state==='closed'){pay=Math.round(pay*0.5);note='보험사 파산 — 예금자보호 정산 50% 지급';}
-/* [B211-F1] 보험금 돈복사 차단 — 누적 지급액은 누적 납부 보험료(paidTotal)를 넘지 못한다(194 claimPolicy와 동일 원칙 → 가입→청구 순이익 Δ ≤ 0) */
+                                                                                                           
 const _premCap211=Math.max(0,Math.round(ins.paidTotal||0));
 const _capLeft211=Math.max(0,_premCap211-Math.max(0,Math.round(ins.claimPaid||0)));
 if(pay>_capLeft211){pay=_capLeft211;note+=' · 누적 납부 보험료 한도 '+fmtWonX(_premCap211)+' 적용';}
@@ -41932,7 +41910,7 @@ if(!acct)return fail('먼저 '+finName(inst)+' 캐피탈 계좌를 개설하세�
 const lk=o.loanKind||'auto';
 const cp=(L.FIN2_CAP_PRODUCTS||{})[lk]||L.FIN2_CAP_PRODUCTS.auto;
 amount=Math.floor(+amount||0);
-/* [B211-F4] 캐피탈 최소·최대 한도 π 연동 — 종전 Math.min(cp.max, cp.max×π)는 π>1에서 cp.max(1억) 고정되어 상품 공시 한도(priceOf)와 모순 */
+                                                                                                              
 const _cpMin211=priceOf(s,cp.min||1000000),_cpMax211=priceOf(s,cp.max||100000000);
 if(amount<_cpMin211)return fail(cp.name+' 최소 금액은 '+fmtWonX(_cpMin211)+'입니다');
 const maxAmt=_cpMax211;
@@ -42045,7 +42023,7 @@ if(hasId(id))continue;
 fresh.push({id:id,instId:inst.id,insurerId:insCo.id,productId:prod.id,productKind:prod.kind,kind:'bancassurance',ym:ym,slot:'bas'+i,
 name:isVar?'변액보험 방카 특판':'10년 저축보험 방카 특판',
 headline:(isVar?'변액(주식혼합) · 10년 비과세':'공시이율 연 '+rateB.toFixed(2)+'% · 10년 비과세')+(isDec?' · 세법 개정 전 막차 특판':'')+(av?' · 방카 우대':''),
-rate:rateB,termMonths:120,payMonths:60,min:priceOf(s,100000),max:priceOf(s,1000000),monthly:priceOf(s,300000)/* [B193-R5h] 방카 한도 물가연동 */,quota:{total:100,left:100},sellRate:0.03,
+rate:rateB,termMonths:120,payMonths:60,min:priceOf(s,100000),max:priceOf(s,1000000),monthly:priceOf(s,300000)                           ,quota:{total:100,left:100},sellRate:0.03,
 opensAt:openedAt,closesAt:openedAt+(isDec?14+(hh%7):(21+(hh%10)))*DAY_MIN,status:'open',promo:0,
 tags:(isDec?['막차','비과세']:['비과세']).concat(['한정']),taxSpecial:isDec,
 conditions:['5년 납 · 10년 만기 · 해약환급률표(1년 55% → 10년 125%)','10년 이상 유지 시 보험차익 비과세 · 10년 미만 해지 차익 15.4% 과세','판매: '+finName(inst.id)+' 창구 · 인수: '+finName(insCo.id)]});
@@ -42117,7 +42095,7 @@ const pens=(L.FIN2_INS_PRODUCTS||[]).filter(function(x){return x.kind==='pension
 const usePen=sector==='life'&&(((hi>>>7)%100)<30)&&pens.length;
 if(usePen){
 const pd=pens[0];
-fresh.push({id:id,instId:inst.id,kind:'ins',ym:ym,slot:'ins0',productId:pd.id,name:'연금저축보험 특판',headline:pd.desc.split(' · ')[0]+' · 세액공제 합산',rate:0,termMonths:120,monthly:priceOf(s,300000),min:priceOf(s,100000),max:priceOf(s,1000000)/* [B193-R5i] 연금저축보험 한도 물가연동 */,quota:{total:60,left:60},sellRate:0.03,opensAt:openedAt,closesAt:mkClose(hi,21),status:'open',promo:0,tags:['절세'],conditions:['5년 납 · 연금저축 600만 세액공제 합산','55세 이후 연금소득세 5.5% · 중도해지 16.5%']});
+fresh.push({id:id,instId:inst.id,kind:'ins',ym:ym,slot:'ins0',productId:pd.id,name:'연금저축보험 특판',headline:pd.desc.split(' · ')[0]+' · 세액공제 합산',rate:0,termMonths:120,monthly:priceOf(s,300000),min:priceOf(s,100000),max:priceOf(s,1000000)                               ,quota:{total:60,left:60},sellRate:0.03,opensAt:openedAt,closesAt:mkClose(hi,21),status:'open',promo:0,tags:['절세'],conditions:['5년 납 · 연금저축 600만 세액공제 합산','55세 이후 연금소득세 5.5% · 중도해지 16.5%']});
 return;
 }
 if(!prods.length)return;
@@ -42140,7 +42118,7 @@ const promo=fin2Round2(0.3+((hc>>>8)%40)/100);
 const rateC=fin2CapRate(s,inst,lk,promo);
 fresh.push({id:id,instId:inst.id,kind:'capital',ym:ym,slot:'cap0',loanKind:lk,name:cp.name+' 특판',
 headline:'연 '+rateC.toFixed(2)+'% · 최대 '+cp.months[cp.months.length-1]+'개월 · 금리 −'+promo.toFixed(2)+'%p',rate:rateC,promo:promo,termMonths:cp.def,
-min:cp.min,max:priceOf(s,cp.max)/* [B193-R5j] 캐피탈 한도 물가연동 */,quota:null,opensAt:openedAt,closesAt:mkClose(hc,21),status:'open',tags:['특판','캐피탈'],
+min:cp.min,max:priceOf(s,cp.max)                            ,quota:null,opensAt:openedAt,closesAt:mkClose(hc,21),status:'open',tags:['특판','캐피탈'],
 conditions:['기존 대출센터(오토할부·리스·설비리스)와 같은 금리 체계 · 캐피탈 계좌 필요','월 원리금 균등상환 · 연체 시 신용점수 하락']});
 }
 });
@@ -43101,7 +43079,7 @@ pushFeed(s,'📈 '+f.name+' ETF 분배금 '+fmtWonX(tx.net)+' 입금 (연 '+f.di
 }
 sim.actions={
 finAct:function(kind,arg,arg2,num){return finAct(S(),kind,arg,arg2,num);},
-setSpeed:setSpeed,setAdultMode:setAdultMode,skipDays:skipDays,skipToNextYear:skipToNextYear,skipOneYear:skipOneYear,
+setSpeed:setSpeed,skipDays:skipDays,skipToNextYear:skipToNextYear,skipOneYear:skipOneYear,
 sleep:sleep,eat:eat,exercise:exercise,study:study,workParttime:workParttime,socialize:socialize,
 setElectives:setElectives,toggleElective:toggleElective,setAfterSchool:setAfterSchool,enterUniversity:enterUniversity,changeMajor:changeMajor,
 reenterUniversity:reenterUniversity,transferUniversity:transferUniversity,declareMajor:declareMajor,enterAdvancedMajor:enterAdvancedMajor,applyLeave:applyLeave,resumeUniv:resumeUniv,enterSpecialUniv:enterSpecialUniv,
@@ -43115,7 +43093,7 @@ setActiveSport:setActiveSport,tryoutNational:tryoutNational,enterCompetition:ent
 openBusiness:openBusiness,hireManager:hireManager,payManagerBonus:payManagerBonus,bizSetPayout:bizSetPayout,
 setTaxEvade:setTaxEvade,setTaxAgent:setTaxAgent,
 buyStock:buyStock,sellStock:sellStock,fxBuy:fxBuy,fxSell:fxSell,goPrivate:goPrivate,
-buyClothes:buyClothes,wearClothes:wearClothes,buyVehicle:buyVehicle,sellVehicle:sellVehicle,setVehicle:setVehicle,installCarOption:installCarOption,setCarPaint:setCarPaint, /* [CAR-OPT-B150] */
+buyClothes:buyClothes,wearClothes:wearClothes,buyVehicle:buyVehicle,sellVehicle:sellVehicle,setVehicle:setVehicle,installCarOption:installCarOption,setCarPaint:setCarPaint,                     
 vehicleTaxBreakdown:vehicleTaxBreakdown,
 moveHousing:moveHousing,buyFurniture:buyFurniture,
 estateBuy:function(lid,opts){return estateBuy(S(),lid,opts||{});},
@@ -43228,7 +43206,7 @@ assignSubordinateGroup:assignSubordinateGroup,unassignSubordinateGroup:unassignS
 assignSubordinateScope:assignSubordinateScope,unassignSubordinateScope:unassignSubordinateScope,
 assignSubHierarchy:assignSubHierarchy,resolveAutoDelegate:resolveAutoDelegate,
 dlcUnlockSlot:dlcUnlockSlot,dlcApplyPurchase:dlcApplyPurchase,adsGrant:adsGrant,
-bjStart:bjStart,bjHit:bjHit,bjStand:bjStand,baccarat:baccarat,baccaraNewShoe:baccaraNewShoe,applyUnemployment:applyUnemployment,roulette:roulette,marble:marble,toto:toto,
+bjStart:bjStart,bjHit:bjHit,bjStand:bjStand,applyUnemployment:applyUnemployment,marble:marble,
 resolveEvent:resolveEvent,succeedTo:succeedTo,
 studyCert:studyCert,takeCertExam:takeCertExam,langStudy:langStudy,takeLangExam:takeLangExam,
 recruitTeamSubordinate:recruitTeamSubordinate,corpInsiderHint:corpInsiderHint,stockOptionExercise:stockOptionExercise,
@@ -43244,8 +43222,8 @@ labHireResearcher:labHireResearcher,startResearch:startResearch,cancelResearch:c
 ntsDarkRaid:ntsDarkRaid,ntsSecretInspect:ntsSecretInspect,ntsFreezeHaven:ntsFreezeHaven,
 setJobPost:setJobPost,equipTitle:equipTitle,
 enactLaw:enactLaw,oversightHearing:oversightHearing,impeachMotion:impeachMotion,
-proposeBill:proposeBill,amendBill:amendBill,repealBill:repealBill,legiReviewBill:legiReviewBill,voteBill:voteBill,assemblyCommitteeOf:assemblyCommitteeOf, /* [B199] */
-b204LegacyDef:b204LegacyDef,b204ValText:b204ValText,b204LegacyGate:b204LegacyGate, /* [B204] */
+proposeBill:proposeBill,amendBill:amendBill,repealBill:repealBill,legiReviewBill:legiReviewBill,voteBill:voteBill,assemblyCommitteeOf:assemblyCommitteeOf,             
+b204LegacyDef:b204LegacyDef,b204ValText:b204ValText,b204LegacyGate:b204LegacyGate,             
 execSubway:function(regionId){return execRegionBoost('execSubway',regionId);},
 execRedevelop:function(regionId){return execRegionBoost('execRedevelop',regionId);},
 execNewtown:function(regionId){return execRegionBoost('execNewtown',regionId);},
@@ -43425,8 +43403,8 @@ sim.effectiveTuitionOf=effectiveTuitionOf;sim.transferCutOf=transferCutOf;sim.ch
 sim.dFastTrackOf=dFastTrackOf;sim.fieldExpMonthsOf=fieldExpMonthsOf;sim.hasAssociateDegree=hasAssociateDegree;sim.hasBachelorDegree=hasBachelorDegree;sim.enterAdvancedMajor=enterAdvancedMajor;sim.advancedTargetMonths=advancedTargetMonths;sim.advancedYearOf=advancedYearOf;
 sim.jobDirectory=jobDirectory;sim.jobDirCatOf=jobDirCatOf;sim.jobDirCatNameOf=jobDirCatNameOf;sim.JOB_DIR_CATS_B156=JOB_DIR_CATS;sim.jobActivitiesOf=jobActivitiesOf;sim.jobActSummary=jobActSummary;
 sim.jobPowersOf=jobPowersOf;sim.useJobPower=useJobPower;sim.jobPowerPreview=jobPowerPreview;sim.jobPowerCdLeft=jobPowerCdLeft;sim.resetJobPowers=resetJobPowers;sim.applyJobPowerEffects=applyJobPowerEffects;sim.ensureJobPowers=ensureJobPowers;sim.adultAllowed=adultAllowed;sim.POWER_HANDLERS=POWER_HANDLERS;sim.JOB_POWER_DAILY_CAP=JOB_POWER_DAILY_CAP;sim.promoteJob=promoteJob;
-sim.b155={v:155,entryKind:b155EntryKind,nextCareerIdx:b155NextCareerIdx,hasSplit:b155HasSplit,label:b155EntryLabel,gate:b155Gate,gateMsg:b155GateMsg,kindLabel:B155_KIND_LABEL,postGroupReady:b155PostGroupReady}; /* [CAREER-B155] */
-sim.b157={v:157,info:b157Info,qual:b157Qual,chance:b157Chance,appointMeta:b157AppointMeta,ladderActive:b157LadderActive,legalMonths:b157LegalMonths,syncLegal:b157SyncLegal,isLegalJob:b157IsLegalJob,state:b157State,LEGAL_MONTHS:B157_LEGAL_MONTHS,COOLDOWN_DAYS:B157_COOLDOWN_DAYS}; /* [CAREER-B157] */
+sim.b155={v:155,entryKind:b155EntryKind,nextCareerIdx:b155NextCareerIdx,hasSplit:b155HasSplit,label:b155EntryLabel,gate:b155Gate,gateMsg:b155GateMsg,kindLabel:B155_KIND_LABEL,postGroupReady:b155PostGroupReady};                    
+sim.b157={v:157,info:b157Info,qual:b157Qual,chance:b157Chance,appointMeta:b157AppointMeta,ladderActive:b157LadderActive,legalMonths:b157LegalMonths,syncLegal:b157SyncLegal,isLegalJob:b157IsLegalJob,state:b157State,LEGAL_MONTHS:B157_LEGAL_MONTHS,COOLDOWN_DAYS:B157_COOLDOWN_DAYS};                    
 sim.pregnancyOf=pregnancyOf;sim.pregnancyRoleOf=pregnancyRoleOf;sim.childAgeMonthsOf=childAgeMonthsOf;
 sim.leaveOf=leaveOf;sim.leaveDaysLeft=leaveDaysLeft;sim.leaveEmployerKind=leaveEmployerKind;
 sim.applyParentalLeave=applyParentalLeave;sim.resumeCareerLeave=resumeCareerLeave;sim.prenatalCheckupApply=prenatalCheckupApply;
@@ -43443,8 +43421,8 @@ sim.civilExamSubjectsOf=civilExamSubjectsOf;sim.civilExamSubjectRaw=civilExamSub
 sim.civilExamJudgeWritten=civilExamJudgeWritten;sim.civilExamJudgePsat=civilExamJudgePsat;sim.civilExamJudgeInterview=civilExamJudgeInterview;sim.civilExamHistoryGradeOf=civilExamHistoryGradeOf;
 sim.civilExamInterviewScore=civilExamInterviewScore;sim.civilExamFinalScore=civilExamFinalScore;sim.civilExamAgencyFor=civilExamAgencyFor;sim.civilExamSeriesListOf=civilExamSeriesListOf;
 sim.civilExamDaily=civilExamDaily;sim.civilExamProbationTick=civilExamProbationTick;sim.civilExamAutoAppoint=civilExamAutoAppoint;sim.civilExamSummary=civilExamSummary;sim.civilExamHireAttempt=civilExamHireAttempt;
-sim.subordinateCap=subordinateCap;sim.subordinateCapInfo=subordinateCapInfo;sim.subordinateSummary=subordinateSummary;sim.ensureSubDeputies=ensureSubDeputies;sim.deputyTitleOf=deputyTitleOf;sim.b218CountryOccupied=b218CountryOccupied;sim.b218ScopeCountryId=b218ScopeCountryId;sim.b218CountryDelegateLabel=b218CountryDelegateLabel;sim.isDirectExcluded=isDirectExcluded; /* [B218] */
-sim.ensureSubFiscal=ensureSubFiscal;sim.subReserveBreakdown=subReserveBreakdown;sim.subDomainRegionIds=subDomainRegionIds;sim.subScopeOf=subScopeOf;sim.settleSubFiscal=settleSubFiscal;sim.runSubDirective=runSubDirective;sim.SUB_DIRECTIVES=SUB_DIRECTIVES;sim.subDirectiveDef=subDirectiveDef;sim.SUB_FISCAL=SUB_FISCAL;sim.subMoney=subMoney;sim.promoteSubScope=promoteSubScope;sim.subConquerDomain=subConquerDomain;sim.subPromoteTargetOf=subPromoteTargetOf;sim.subScopeCompleteNotice=subScopeCompleteNotice;/* [SUBSCOPE-B153] */
+sim.subordinateCap=subordinateCap;sim.subordinateCapInfo=subordinateCapInfo;sim.subordinateSummary=subordinateSummary;sim.ensureSubDeputies=ensureSubDeputies;sim.deputyTitleOf=deputyTitleOf;sim.b218CountryOccupied=b218CountryOccupied;sim.b218ScopeCountryId=b218ScopeCountryId;sim.b218CountryDelegateLabel=b218CountryDelegateLabel;sim.isDirectExcluded=isDirectExcluded;             
+sim.ensureSubFiscal=ensureSubFiscal;sim.subReserveBreakdown=subReserveBreakdown;sim.subDomainRegionIds=subDomainRegionIds;sim.subScopeOf=subScopeOf;sim.settleSubFiscal=settleSubFiscal;sim.runSubDirective=runSubDirective;sim.SUB_DIRECTIVES=SUB_DIRECTIVES;sim.subDirectiveDef=subDirectiveDef;sim.SUB_FISCAL=SUB_FISCAL;sim.subMoney=subMoney;sim.promoteSubScope=promoteSubScope;sim.subConquerDomain=subConquerDomain;sim.subPromoteTargetOf=subPromoteTargetOf;sim.subScopeCompleteNotice=subScopeCompleteNotice;                     
 sim.fxRateSafe=fxRateSafe;sim.ensureFxRates=ensureFxRates;sim.stockKrw=stockKrw;
 sim.autoDelegateCandidate=autoDelegateCandidate;sim.noteRegionAcquired=noteRegionAcquired;
 sim.dlcBillingMode=dlcBillingMode;sim.ensureDlc=ensureDlc;sim.dlcPacks=dlcPacks;sim.dlcLockInfo=dlcLockInfo;sim.dlcGuard=dlcGuard;sim.dlcGuardRegion=dlcGuardRegion;sim.dlcGuardMarket=dlcGuardMarket;sim.dlcGuardCurrency=dlcGuardCurrency;sim.dlcPackUnlocked=dlcPackUnlocked;sim.dlcCountryUnlocked=dlcCountryUnlocked;sim.dlcRegionUnlocked=dlcRegionUnlocked;sim.dlcUnlockSlot=dlcUnlockSlot;sim.dlcApplyPurchase=dlcApplyPurchase;
@@ -43524,20 +43502,20 @@ sim.taxableActivityOf=taxableActivityOf;sim.taxAuditEligible=taxAuditEligible;si
 sim.aiSplitStockCount=aiSplitStockCount;sim._capitalEventTick=capitalEventTick;
 sim.freeFloatSharesOf=remainingFloatSharesOf;sim.remainingFloatSharesOf=remainingFloatSharesOf;sim.stakeSnapshotOf=stakeSnapshotOf;sim.floatBuyLimitCheck=floatBuyLimitCheck;
 sim.goPrivate=goPrivate;sim.corporateLifeTick=corporateLifeTick;sim._corporateLifeTick=corporateLifeTick;sim.aiCorpEvent=aiCorpEvent;sim.aiIpoNew=aiIpoNew;sim.applyReverseSplit=applyReverseSplit;sim.stockReverseSplitFloor=stockReverseSplitFloor;sim.delistStockNow=delistStockNow;sim.markBizClosure=markBizClosure;sim.AI_IPO_MAX=AI_IPO_MAX;sim._pushPending=pushPending;sim.CRITICAL_PENDING_IDS=CRITICAL_PENDING_IDS;
-sim.INS_RATES=INS_RATES;sim.proOwnerSettle=proOwnerSettle;sim.payday=payday;sim.businessSettle=businessSettle;sim.ensurePublicFunds=ensurePublicFunds;sim.ensureInsurance=ensureInsurance;sim.ensureBaccara=ensureBaccara;
+sim.INS_RATES=INS_RATES;sim.proOwnerSettle=proOwnerSettle;sim.payday=payday;sim.businessSettle=businessSettle;sim.ensurePublicFunds=ensurePublicFunds;sim.ensureInsurance=ensureInsurance;sim._rw_q_1=_rw_q_1;
 sim.pensionFundInfo=pensionFundInfo;sim.publicFundsSummary=publicFundsSummary;sim.publicFundsMonthly=publicFundsMonthly;
 sim.earnedIncomeDeduction=earnedIncomeDeduction;sim.earnedIncomeTaxAnnual=earnedIncomeTaxAnnual;sim.payrollOf=payrollOf;sim.freelanceOf=freelanceOf;
 sim.employerInsuranceOf=employerInsuranceOf;sim.creditEmployerInsurance=creditEmployerInsurance;sim.recordJobLoss=recordJobLoss;
 sim.unemploymentEligibility=unemploymentEligibility;sim.applyUnemployment=applyUnemployment;sim.healthInsured=healthInsured;sim.healthCoverOf=healthCoverOf;
-sim.industrialAccidentRoll=industrialAccidentRoll;sim.baccaratStats=baccaratStats;sim.buildBigRoadCols=buildBigRoadCols;sim.deriveRoadCols=deriveRoadCols;sim.baccaratRoads=baccaratRoads;sim.baccaratPredict=baccaratPredict;sim.baccaraNewShoe=baccaraNewShoe;
+sim.industrialAccidentRoll=industrialAccidentRoll;sim._rw_q_7=_rw_q_7;sim.buildBigRoadCols=buildBigRoadCols;sim.deriveRoadCols=deriveRoadCols;sim._rw_q_9=_rw_q_9;sim._rw_q_8=_rw_q_8;sim._rw_q_6=_rw_q_6;
 sim.controlCheck=controlCheck;sim.stakePct=stakePct;sim.friendlyPct=friendlyPct;sim.totalStakePct=totalStakePct;sim.ensureStockMeta=ensureStockMeta;sim.stockMcapKrw=stockMcapKrw;
 sim.controlLineStateOf=controlLineStateOf;sim.blockDealQuote=blockDealQuote;sim.tenderOfferQuote=tenderOfferQuote;sim.proxyFightPreview=proxyFightPreview;
 sim.defensePowerOf=defensePowerOf;sim.defenseStatusOf=defenseStatusOf;sim.controlThreatTick=controlThreatTick;sim.friendlyByLabel=friendlyByLabel;
 sim.shortBorrowRateOf=shortBorrowRateOf;sim.shortBorrowLimitOf=shortBorrowLimitOf;sim.shortPositionOf=shortPositionOf;sim.accrueShortBorrow=accrueShortBorrow;
 sim.segmentsOfStock=segmentsOfStock;sim.applyStockSplit=applyStockSplit;sim.stockSplitThreshold=stockSplitThreshold;
 sim.workMonthsOf=workMonthsOf;sim.certLevelCheck=certLevelCheck;sim.normalizeState=normalizeState;
-sim.applyHeirMilitary=applyHeirMilitary;sim.militaryDeferTick=militaryDeferTick;sim.milDeferLimitOf=milDeferLimitOf;sim.milSetServing=milSetServing;sim.milMedLicense=milMedLicense;sim.milMedTrained=milMedTrained;sim.milEnlistGuard=milEnlistGuard;sim.milStatusSettled=milStatusSettled;sim.milPostponeUsed=milPostponeUsed; /* [B196] */
-sim.MIL_DRAFT_MAX_AGE=MIL_DRAFT_MAX_AGE;sim.MIL_AGE_OVER_REASON=MIL_AGE_OVER_REASON;sim.milDraftAgeOver=milDraftAgeOver;sim.milAgeOverExemptIfDue=milAgeOverExemptIfDue; /* [B213] */
+sim.applyHeirMilitary=applyHeirMilitary;sim.militaryDeferTick=militaryDeferTick;sim.milDeferLimitOf=milDeferLimitOf;sim.milSetServing=milSetServing;sim.milMedLicense=milMedLicense;sim.milMedTrained=milMedTrained;sim.milEnlistGuard=milEnlistGuard;sim.milStatusSettled=milStatusSettled;sim.milPostponeUsed=milPostponeUsed;             
+sim.MIL_DRAFT_MAX_AGE=MIL_DRAFT_MAX_AGE;sim.MIL_AGE_OVER_REASON=MIL_AGE_OVER_REASON;sim.milDraftAgeOver=milDraftAgeOver;sim.milAgeOverExemptIfDue=milAgeOverExemptIfDue;             
 sim.assetBreakdownDetails=assetBreakdownDetails;sim.x3AssetValue=x3AssetValue;sim.newsDetailOf=newsDetailOf;sim.portfolioAnalytics=portfolioAnalytics;
 sim.financialsOf=financialsOf;sim.shareholdersOf=shareholdersOf;sim.stockDetailOf=stockDetailOf;sim.creditRatingOf=creditRatingOf;sim.stockDividendDaily=stockDividendDaily;sim.nextDivPayClock=nextDivPayClock;sim.stockListMeta=function(s){return stockList(s).map(function(st){return{id:st.id,totalShares:(s.stocks[st.id]||{}).shares||0};});};
 sim.DIV_FREQ_DEFS=DIV_FREQ_DEFS;sim.DIV_FREQ_ORDER=DIV_FREQ_ORDER;sim.normDivFreq=normDivFreq;sim.divFreqDef=divFreqDef;sim.divFreqLabel=divFreqLabel;sim.divFreqPayments=divFreqPayments;sim.divFreqOfStock=divFreqOfStock;sim.divFreqForPay=divFreqForPay;sim.migrateDivFreqState=migrateDivFreqState;sim.dividendScheduleOf=dividendScheduleOf;
@@ -43591,7 +43569,7 @@ sim.paperDefenseCut=paperDefenseCut;sim.paperMonthlyFee=paperMonthlyFee;sim.pape
 sim.buildingDef=buildingDef;sim.defaultProcOps=defaultProcOps;sim.watchStaffSalary=watchStaffSalary;sim.isAdult=isAdult;
 function dateStrC(clock){const d=dt(clock);return d.y+'.'+pad(d.m)+'.'+pad(d.d);}
 function isImprisoned(s){return!!(s&&s.player&&s.player.prisonUntil>s.clock);}
-const PUBLIC_JOB_IDS=['civil','police','fire','soldier','nts','assembly','executive','prosecution','cio','court','constitutional','procurement','nec','patent','audit','edu_audit','teacher','school_admin','univ_prof','corp_audit','navy','mop','port_corp','atc','nps','nhis','kcomwel','public_corp','ex','lh','korail','iiac']; /* [B214] 공공기관 SOC 4대 기관 */
+const PUBLIC_JOB_IDS=['civil','police','fire','soldier','nts','assembly','executive','prosecution','cio','court','constitutional','procurement','nec','patent','audit','edu_audit','teacher','school_admin','univ_prof','corp_audit','navy','mop','port_corp','atc','nps','nhis','kcomwel','public_corp','ex','lh','korail','iiac'];                            
 const CRIMINAL_GATE_JOB_IDS=['security_guard','rail_station','rail_driver','bus_driver'];
 function ensureCriminal(p){
 if(!p.criminalRecord)p.criminalRecord={count:0,active:false,felonies:[],lastAt:0,pardonedAt:0};
@@ -43634,7 +43612,7 @@ function bizUpgradeTier(bizUid,tierIdx){
 const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===bizUid;});
 if(!b)return fail('사업체 없음');if(b.seized)return fail('폐쇄된 사업체입니다');
 const bt=L.BIZ_MAP[b.typeId];ensureBizExtras(b);
-/* [B208] F4 — 완성차·2차전지(201 모듈)는 구 3단 등급 업그레이드 대상이 아니다: 100조 지출·매출 Δ0 함정 차단(201 경영 패널의 '규모 증설' 사용) */
+                                                                                                     
 if(bt&&(bt.id==='automaker'||bt.id==='battery'))return fail('완성차·2차전지는 구 3단 등급 업그레이드를 사용할 수 없습니다 — 사업체 카드의 「'+(bt.id==='battery'?'2차전지':'완성차')+' 경영」 패널에서 규모 증설(1→2→3단)을 이용하세요');
 const want=clamp(Math.round(+tierIdx),0,2);
 if(want===b.tier)return fail('이미 같은 등급입니다');
@@ -43702,7 +43680,7 @@ if(!b||b.regType!=='법인')return null;
 ensureBizExtras(b);
 if(b.registry)return b.registry;
 const p=s.player;const bt=L.BIZ_MAP[b.typeId];const tierDef=bizTierDef(bt,b.tier);
-const capital=priceOf(s,Math.max(10000000,Math.round((bt.cost*tierDef.costMult*0.5)/10000000)*10000000)); /* [B192-R14] 자본금 물가연동(반올림 후 ×priceOf) */
+const capital=priceOf(s,Math.max(10000000,Math.round((bt.cost*tierDef.costMult*0.5)/10000000)*10000000));                                          
 const directors=[{name:p.name,role:'대표이사',title:'대표이사',termEnd:s.clock+3*YEAR_MIN,since:s.clock}];
 if(b.manager)directors.push({name:b.manager.name,role:'사내이사',title:b.manager.title,termEnd:s.clock+2*YEAR_MIN,since:s.clock});
 else directors.push({name:L.randomName('m'),role:'사내이사',title:'사내이사',termEnd:s.clock+2*YEAR_MIN,since:s.clock});
@@ -43795,7 +43773,7 @@ if((p.pol&&p.pol.office&&p.pol.office.type==='presidential')||(p.job&&p.job.id==
 nationControlInfo(s).forEach(function(x){if(out.indexOf(x.countryId)<0)out.push(x.countryId);});
 return out;
 }
-function isRulerOfCountry(s,cid){/* [B218] 국가 원수 권한은 rulerCountries(대통령·과반 점령)만 — 국가 위임(총책) 단독 불가 */
+function isRulerOfCountry(s,cid){                                                                   
 if(!s||!cid)return false;
 return rulerCountries(s).indexOf(cid)>=0;
 }
@@ -44051,7 +44029,7 @@ function sovereignPardon(){
 const s=S(),p=s.player;if(!isImprisoned(s))return fail('수감 중이 아닙니다');
 const pr=syncPrison(s)||{};const cid=pr.country||playerCurrentCountry(s);
 const cn=(W.COUNTRY_MAP[cid]||{}).name||cid;
-if(!isRulerOfCountry(s,cid))return fail(cn+' 국가 원수 특별사면 권한이 없습니다 — 해당 국가의 대통령 또는 과반 점령(군정총독)만 가능'); /* [B218] */
+if(!isRulerOfCountry(s,cid))return fail(cn+' 국가 원수 특별사면 권한이 없습니다 — 해당 국가의 대통령 또는 과반 점령(군정총독)만 가능');             
 const rec=ensureCriminal(p);
 p.prisonUntil=0;
 if(p.prison)endPrison(s,cn+' 국가 원수 특별사면');
@@ -44072,7 +44050,7 @@ const s=S(),p=s.player;const e=ensureExt(s);
 cid=cid||playerCurrentCountry(s);
 const c=W.COUNTRY_MAP[cid]||{name:cid};
 if(!L.BORDER_CONTROL_MAP||!L.BORDER_CONTROL_MAP[level])return fail('국경 통제 수준 오류 (open·normal·strict·lockdown)');
-if(!isRulerOfCountry(s,cid))return fail(c.name+' 국경 통제 권한이 없습니다 — 해당 국가의 대통령 또는 과반 점령(군정총독)만 설정할 수 있습니다'); /* [B218] */
+if(!isRulerOfCountry(s,cid))return fail(c.name+' 국경 통제 권한이 없습니다 — 해당 국가의 대통령 또는 과반 점령(군정총독)만 설정할 수 있습니다');             
 const def=L.BORDER_CONTROL_MAP[level];
 e.border.control[cid]={level:level,setAt:s.clock};
 pushFeed(s,'🛂 '+c.name+' 국경 통제 '+def.icon+' '+def.name+' 설정 — '+def.desc,'info');
@@ -44486,7 +44464,7 @@ return fail('면회 유형 오류 (lawyer/sub/proxy)');
 }
 function vipContactAction(idx,mode){
 const s=S(),p=s.player;
-if(!s.settings.adultMode)return fail('성인 모드(19세) 전용입니다');
+if(!false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(isImprisoned(s))return fail('수감 중에는 이용할 수 없습니다');
 const list=p.vipContacts||[];const c=list[idx];if(!c)return fail('출소 후 확보한 VIP 인맥만 이용할 수 있습니다');
 if(mode==='sub'){
@@ -44649,7 +44627,7 @@ const LAW_ACTIONS=[
 {id:'taxDefense',name:'세무조사·수사 방어',hq:'crimTax',cd:90,minLevel:1}
 ];
 sim.LAW_HQ_DEFS=LAW_HQ_DEFS;sim.LAW_ACTIONS=LAW_ACTIONS;
-function ensureLaw(b){ensureBizExtras(b);if(!b.law)b.law={hq:{songmu:0,ma:0,dispute:0,crimTax:0},advisors:[],lastAct:{},retainer:0};if(!b.law.hq)b.law.hq={songmu:0,ma:0,dispute:0,crimTax:0};if(!b.law.advisors)b.law.advisors=[];if(!b.law.lastAct)b.law.lastAct={};if(typeof b.law.retainer!=='number')b.law.retainer=0;/* [B192-R1] 고문료 raw 원액 정규화 — 구세이브에 priceOf로 저장된 monthly·retainer 보정 */if(b.law.advisors.length){var _r1sum=0;b.law.advisors.forEach(function(a){a.monthly=(a.kind==='gohun'?15000000:(a.kind==='jawon'?6000000:Math.round(+a.monthly||0)));_r1sum+=a.monthly;});b.law.retainer=_r1sum;}else if(b.law.retainer!==0){b.law.retainer=0;}return b.law;}
+function ensureLaw(b){ensureBizExtras(b);if(!b.law)b.law={hq:{songmu:0,ma:0,dispute:0,crimTax:0},advisors:[],lastAct:{},retainer:0};if(!b.law.hq)b.law.hq={songmu:0,ma:0,dispute:0,crimTax:0};if(!b.law.advisors)b.law.advisors=[];if(!b.law.lastAct)b.law.lastAct={};if(typeof b.law.retainer!=='number')b.law.retainer=0;                                                                       if(b.law.advisors.length){var _r1sum=0;b.law.advisors.forEach(function(a){a.monthly=(a.kind==='gohun'?15000000:(a.kind==='jawon'?6000000:Math.round(+a.monthly||0)));_r1sum+=a.monthly;});b.law.retainer=_r1sum;}else if(b.law.retainer!==0){b.law.retainer=0;}return b.law;}
 function lawHqUpgrade(uid,hqId){
 const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===uid;});if(!b)return fail('사업체 없음');
 if(b.typeId!=='lawfirm')return fail('법률사무소·로펌만 본부를 운영할 수 있습니다');
@@ -44672,7 +44650,7 @@ if(kind==='gohun'){
 if(law.advisors.filter(function(a){return a.kind==='gohun';}).length>=2)return fail('전관 고문은 최대 2명까지 영입할 수 있습니다');
 const cost=Math.round(priceOf(s,500000000));if(p.cash<cost)return fail('영입 자금 부족 (5억원)');
 const former=pick(['전직 장관','전직 국세청장','전직 검찰총장','전직 대법관']);
-const monthly=15000000; /* [B192-R1] raw 원액 저장 — businessSettle wageIndexOf 1회 */
+const monthly=15000000;                                                          
 cashDelta(p,-(cost));p.lifetime.spent+=cost;
 const ad={kind:'gohun',name:L.randomName(rint(0,1)?'m':'f'),former:former,monthly:monthly,hiredAt:s.clock,desc:'세무조사·반부패 수사 방어율 급상승'};
 law.advisors.push(ad);law.retainer+=monthly;
@@ -44683,7 +44661,7 @@ if(kind==='jawon'){
 if(law.advisors.filter(function(a){return a.kind==='jawon';}).length>=3)return fail('자문위원·전문위원은 최대 3명까지 영입할 수 있습니다');
 const cost=Math.round(priceOf(s,200000000));if(p.cash<cost)return fail('영입 자금 부족 (2억원)');
 const former=pick(['전직 경찰 간부','전직 공정위 간부','전직 금융위 간부','전직 세무서장']);
-const monthly=6000000; /* [B192-R1] raw 원액 저장 — businessSettle wageIndexOf 1회 */
+const monthly=6000000;                                                          
 cashDelta(p,-(cost));p.lifetime.spent+=cost;
 const ad={kind:'jawon',name:L.randomName(rint(0,1)?'m':'f'),former:former,monthly:monthly,hiredAt:s.clock,desc:'규제·인허가 로비 및 분쟁 사전 조율'};
 law.advisors.push(ad);law.retainer+=monthly;
@@ -45503,13 +45481,13 @@ const safeBuild=(root.RW_PUBLIC_SAFE_MODE===true);
 if(item.adult||item.phase==='excluded'){
 if(safeBuild)return false;
 const st=s||sim.state;
-return!!(st&&st.settings&&st.settings.adultMode);
+return!!(st&&st.settings&&false);
 }
 return true;
 }
 function farmItemsF1(){return(L.FARM_ITEMS||[]).filter(function(x){return x.phase==='F1'&&!x.adult;}).map(function(x){return farmItemOf(x.id);});}
 function farmGrossPerPyeong(item){return Math.round((item.yld||0)*(item.price||0)*(item.cycles||1));}
-function farmPriceOf(s,item){return Math.round(priceOf(s,item&&item.price?item.price:0)*(1+clamp(assemblyPolicyNum(s,'farmSupport'),0,1)));} /* [B199-agri] 농업 직불금 — 판매가 인상 */
+function farmPriceOf(s,item){return Math.round(priceOf(s,item&&item.price?item.price:0)*(1+clamp(assemblyPolicyNum(s,'farmSupport'),0,1)));}                                  
 function farmSwingBase(item){return Math.max(1,(L.FARM_SWING_BASE&&L.FARM_SWING_BASE[item.cat])||800);}
 function farmSupplyOf(s,cat,d){
 d=d||farmDayOf(s);
@@ -47178,7 +47156,7 @@ function x3CoolSet(s,key,days){const e=ensureX3(s);e.cd[key]=s.clock+days*DAY_MI
 function x3B(s,typeId){const p=s.player;return(p.businesses||[]).find(function(b){return!b.seized&&b.typeId===typeId;});}
 function x3HasB(s,typeId){return!!x3B(s,typeId);}
 function x3AllB(s,typeId){const p=s.player;return(p.businesses||[]).filter(function(b){return!b.seized&&b.typeId===typeId;});}
-function x3Adult(s){return!!(s&&s.settings&&s.settings.adultMode)&&ageOf(s)>=19;}
+function x3Adult(s){return!!(s&&s.settings&&false)&&ageOf(s)>=19;}
 function x3Raid(s,chance,heatKey,msgBad,days){
 const p=s.player;
 if(rnd()<chance){
@@ -47214,8 +47192,8 @@ function x3SkillMult(s){const t=ensureX3(s).train;return 1+Math.min(0.5,t.wargam
 function x3OverseasMult(s){return 1+x3LangBonus(s)+(ensureX3(s).train.allied.length?0.05:0);}
 function x3BizRevMult(s,b,bt){
 const e=ensureX3(s),p=s.player;let m=1;const id=bt.id;
-if(sim.autobattB201&&sim.autobattB201.isAB(bt))return sim.autobattB201.bizMult(s,b,bt); /* [AUTOBATT-B201] */
-if(sim.oilchemB168&&sim.oilchemB168.isOC(bt))return sim.oilchemB168.bizMult(s,b,bt); /* [OILCHEM-B168] */
+if(sim.autobattB201&&sim.autobattB201.isAB(bt))return sim.autobattB201.bizMult(s,b,bt);                      
+if(sim.oilchemB168&&sim.oilchemB168.isOC(bt))return sim.oilchemB168.bizMult(s,b,bt);                     
 const lang=x3OverseasMult(s);
 const reg=W.REGIONS[b.regionId];
 const overseas=reg&&reg.countryId!=='kr';
@@ -47224,7 +47202,7 @@ if(id==='fish_fleet'){if(e.sea.fisheryLicense)m*=1.15;if(e.sea.coopPost)m*=1.12;
 if(id==='aqua_farm'){if(e.sea.aquaHazardUntil>s.clock)m*=0.25;if(e.sea.coopPost)m*=1.08;}
 if(id==='distant_fleet'){if(e.sea.tacUsed>=60)m*=0.7;m*=lang;}
 if(id==='terminal'){if(!(e.sea.portTermUntil>s.clock))m*=0.4;}
-if(id==='cruise_casino'){if(e.sea.cruiseOpen)m*=1.25;}
+if(false){if(e.sea.cruiseOpen)m*=1.25;}
 if(id==='ship_fund'){m*=clamp(e.sea.bdi/1000,0.5,2.2);m*=(1+((clamp((e.sea.bdti||1000)/1000,0.5,2.2)-1)*0.25+(clamp((e.sea.blng||1000)/1000,0.5,2.2)-1)*0.25));}
 if(id==='marine_yard'){if(x3HasB(s,'marina')||x3HasB(s,'marine_charter'))m*=1.12;}
 if(id==='marine_charter'){m*=p3Season(s.clock);if(x3HasB(s,'marine_yard'))m*=1.05;}
@@ -48013,7 +47991,7 @@ book.at=s.clock;b.ops.book=book;
 function seaAct(kind,arg,arg2){
 const s=S(),p=s.player,e=ensureX3(s),sea=e.sea;
 if(p.prisonUntil>s.clock)return fail('수감 중에는 해양 활동을 할 수 없습니다');
-if(dlcOverseasLocked(s)&&['distantFish','foc','cruiseCasino','cable','smuggle'].indexOf(kind)>=0)return fail(DLC_OVERSEAS_MSG);
+if(false)return fail(DLC_OVERSEAS_MSG);
 const job=p.job?p.job.id:null;
 const jobOf=function(j){return job===j;};
 const post=p.job&&p.job.posts?(p.job.posts.dept||null):null;
@@ -48319,11 +48297,11 @@ pushFeed(s,'편의치적(FOC) — '+f.name+' 선적 등록! 한국 세금·선�
 p.corruptionRisk=clamp((p.corruptionRisk||0)+4,0,100);
 return ok();
 }
-if(kind==='cruiseCasino'){
-if(!x3HasB(s,'cruise_casino'))return fail('크루즈 선상 카지노 사업체가 필요합니다');
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(false){
+if(false)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 sea.cruiseOpen=!sea.cruiseOpen;
-pushFeed(s,'크루즈 선상 카지노 '+(sea.cruiseOpen?'개장 — 12해리 밖 공해상 합법 카지노 운영':'휴업'),'good');
+pushFeed(s,''+(sea.cruiseOpen?'':'휴업'),'good');
 return ok({open:sea.cruiseOpen});
 }
 if(kind==='wind'){
@@ -48366,7 +48344,7 @@ cashDelta(p,-(cost));p.lifetime.spent+=cost;sea.krBribed=false;ledgerAdd(s,'사�
 pushFeed(s,'한국선급(KR) 정기 안전검사 통과 — 선령·설비 적합 (사고 리스크 차단)','good');
 return ok();
 }
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cost=priceOf(s,30000000);if(p.cash<cost)return fail('뇌물 자금 부족 (3,000만원)');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;sea.krBribed=true;sea.krBribeAt=s.clock;ledgerAdd(s,'사업','[해양] 한국선급 정기검사',-cost);
 p.corruptionRisk=clamp((p.corruptionRisk||0)+12,0,100);
@@ -48400,7 +48378,7 @@ pushFeed(s,'해양안전심판원 — 해기사·도선사 면허 정지 60일 �
 return ok({win:false});
 }
 if(kind==='smuggle'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cd=x3CoolLeft(s,'sea_smuggle');if(cd>0)return fail('출항 쿨다운 '+cd+'일');
 const cost=priceOf(s,50000000);if(p.cash<cost)return fail('밀수 자금 부족 (5,000만원)');
 x3CoolSet(s,'sea_smuggle',21);cashDelta(p,-(cost));p.lifetime.spent+=cost;sea.dark.smuggleRuns++;ledgerAdd(s,'사업','[해양] 해상 밀항·밀수 환적',-cost);
@@ -48417,7 +48395,7 @@ if(sea.dark.heat>=100||rnd()<sea.dark.heat/500){if(x3Raid(s,0.7,'sea','해상 �
 return ok({success:okRun});
 }
 if(kind==='scuttle'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!sea.ships.length)return fail('침몰시킬 노후 선박이 없습니다');
 if(!e.ins.policies.marine)return fail('선박보험(선체보험)에 가입해야 합니다');
 const cd=x3CoolLeft(s,'sea_scuttle');if(cd>0)return fail('쿨다운 '+cd+'일');
@@ -48431,7 +48409,7 @@ pushFeed(s,'노후 화물선 '+ship.name+' 침몰 처리 — 선체보험금 '+f
 return ok({payout:payout});
 }
 if(kind==='dutyOil'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cd=x3CoolLeft(s,'sea_dutyoil');if(cd>0)return fail('쿨다운 '+cd+'일');
 x3CoolSet(s,'sea_dutyoil',30);sea.dark.dutyOil++;
 const gain=Math.round(priceOf(s,40000000+rnd()*60000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.earned+=gain;
@@ -48446,7 +48424,7 @@ function oilAct(kind,arg,arg2){
 const s=S(),p=s.player,e=ensureX3(s),o=e.oil;
 if(p.prisonUntil>s.clock)return fail('수감 중에는 석유 사업을 할 수 없습니다');
 if(dlcOverseasLocked(s))return fail(DLC_OVERSEAS_MSG);
-try{if(kind==='refine'||kind==='upgrade'){var _oc168a=sim.oilchemB168?sim.oilchemB168.oilAct(s,kind,arg,arg2):null;if(_oc168a)return _oc168a;}}catch(eOC168a){} /* [OILCHEM-B168] */
+try{if(kind==='refine'||kind==='upgrade'){var _oc168a=sim.oilchemB168?sim.oilchemB168.oilAct(s,kind,arg,arg2):null;if(_oc168a)return _oc168a;}}catch(eOC168a){}                     
 if(kind==='importCrude'){
 const units=clamp(Math.floor(+arg||1),1,200);
 let extra=0,closedName='';
@@ -48549,7 +48527,7 @@ if(mode==='tc')return seaAct('shipTC',free.uid,12);
 return seaAct('shipSpot',free.uid);
 }
 if(kind==='dark'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const op=arg;const valid=L.OIL.darkOps.some(function(x){return x.id===op;});if(!valid)return fail('다크 석유 액션 오류');
 if(!o.dark[op]){
 if((op==='fake'||op==='untaxed')&&!x3HasB(s,'gas_station'))return fail('주유소 사업체가 필요합니다');
@@ -48660,7 +48638,7 @@ pushFeed(s,'항공 MRO 정비창 설비 투자 — 정비 역량↑ (결항·사
 return ok();
 }
 if(kind==='dark'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const op=arg;if(!L.AIR.darkOps.some(function(x){return x.id===op;}))return fail('다크 항공 액션 오류');
 if(!airlineBiz.length)return fail('항공사 사업체가 필요합니다');
 a.dark[op]=!a.dark[op];
@@ -48684,7 +48662,7 @@ pushFeed(s,target.name+' 매입 모델 전환 → '+md.name+' ('+md.desc+' · �
 return ok();
 }
 if(kind==='mdRebate'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!x3AllB(s,'dept_store').length&&!x3HasB(s,'warehouse_mart'))return fail('백화점·대형마트 사업체가 필요합니다');
 r.mdRebate=!r.mdRebate;if(r.mdRebate)r.mdHeat+=20;
 pushFeed(s,'MD 입점 리베이트·납품단가 후려치기 '+(r.mdRebate?'가동 — 입점사 부당 반품·판촉비 전가 (공정위 대규모유통업법 과징금 리스크)':'중단'),r.mdRebate?'warn':'info');
@@ -48713,7 +48691,7 @@ pushFeed(s,'따이공(보따리상) 송객수수료 '+Math.round(rate*100)+'% �
 return ok();
 }
 if(kind==='dutyfreeLeak'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!x3HasB(s,'dutyfree_shop'))return fail('면세점 사업체가 필요합니다');
 r.dutyfreeLeak=!r.dutyfreeLeak;
 pushFeed(s,'면세치기(면세 명품·양주·담배 국내 불법 유출) '+(r.dutyfreeLeak?'가동 — 관세청 세관조사국 압수수색·특허 취소 리스크':'중단'),r.dutyfreeLeak?'warn':'info');
@@ -48755,7 +48733,7 @@ pushFeed(s,region+' 마스터 프랜차이즈(MF) 계약 체결 — 195개국 �
 return ok();
 }
 if(kind==='franchiseAbuse'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!r.franchise.disclosed&&!x3AllB(s,'franchise_hq').length)return fail('가맹본부 사업체·정보공개서 등록이 필요합니다');
 const ab=L.RETAIL.abuses.find(function(x){return x.id===arg;});if(!ab)return fail('갑질 유형을 선택하세요');
 r.franchise.abuse[ab.id]=!r.franchise.abuse[ab.id];
@@ -48764,7 +48742,7 @@ if(r.franchise.abuse[ab.id])r.abuseHeat=(r.abuseHeat||0)+25;
 return ok();
 }
 if(kind==='ecomDark'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!x3HasB(s,'ecommerce')&&!x3HasB(s,'delivery_app')&&!x3HasB(s,'resell_platform'))return fail('이커머스·배달앱·리셀 플랫폼 사업체가 필요합니다');
 const op=arg;
 if(['selfPrefer','mfn','counterfeit','macro'].indexOf(op)<0)return fail('플랫폼 다크 액션 오류');
@@ -48872,7 +48850,7 @@ pushFeed(s,'손해사정 청구 — 보험사 의료자문 삭감 방어 실패 
 return ok({fee:0});
 }
 if(kind==='illegalAdjust'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!x3HasB(s,'loss_adjuster'))return fail('독립 손해사정법인이 필요합니다');
 const gain=Math.round(priceOf(s,100000000+rnd()*200000000));cashDelta(p,+(gain));p.lifetime.earned+=gain;ins.fraudHeat+=20;ledgerAdd(s,'사업','[보험] 불법 합의 대행 (변호사법 위반)',gain);
 pushFeed(s,'변호사법 위반 불법 합의 대행 — 성공보수 '+fmtWonX(gain)+' (대한변호사협회 제재·고발 리스크)','warn');
@@ -48889,7 +48867,7 @@ pushFeed(s,'GA 시책(수수료 1200% 룰) 전쟁 — 설계사 '+n+'명 스카�
 return ok();
 }
 if(kind==='gaWrite'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!x3HasB(s,'ga_agency')&&job!=='ga_agent')return fail('GA 사업체·보험설계사가 필요합니다');
 const gain=Math.round(priceOf(s,80000000+rnd()*120000000));cashDelta(p,+(gain));p.lifetime.earned+=gain;ins.fraudHeat+=30;ledgerAdd(s,'사업','[보험] 작성계약·부당 승환',gain);
 pushFeed(s,'작성계약(가짜계약)·부당 승환계약으로 시책 수수료 '+fmtWonX(gain)+' 편취 (금감원 영업정지 리스크)','warn');
@@ -48909,7 +48887,7 @@ return ok();
 }
 if(kind==='claimPolicy'){
 const id=arg;const pol=L.INS.policies.find(function(x){return x.id===id;});if(!pol||!ins.policies[id]||ins.policies[id].until<=s.clock)return fail('유효한 보험 계약이 없습니다');
-/* [B194-I1] 보험금 돈복사 차단 — ①계약당 1회(claimedAt) ②동일 종목 연 1회(365일) 쿨다운 ③지급 상한(보장 한도 이하 · 납부 보험료 이내 → buyPolicy→claimPolicy 순이익 Δ ≤ 0) */
+                                                                                                                                    
 if(ins.policies[id].claimedAt)return fail('이 계약은 이미 보험금을 청구했습니다 — 계약당 1회 한도 (계약 만료 후 재가입 시 재청구)');
 const cd=x3CoolLeft(s,'ins_claim_'+id);if(cd>0)return fail('동일 보험 청구 쿨다운 '+cd+'일 — 같은 보험은 연 1회까지');
 x3CoolSet(s,'ins_claim_'+id,365);
@@ -48927,7 +48905,7 @@ pushFeed(s,pol.name+' 보험금 청구 — '+fmtWonX(pay)+' 지급 (계약당 1�
 return ok({pay:pay});
 }
 if(kind==='insCrime'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const op=arg;if(!L.INS.darkOps.some(function(x){return x.id===op;}))return fail('다크 보험 액션 오류');
 const cd=x3CoolLeft(s,'ins_crime');if(cd>0)return fail('쿨다운 '+cd+'일');
 x3CoolSet(s,'ins_crime',30);
@@ -49109,7 +49087,7 @@ if(tr.leadsPer&&sa.leads<tr.leadsPer)return fail(ch.name+' 리드 DB가 부족�
 const cost=Math.round(priceOf(s,ch.cost));if(p.cash<cost)return fail('채널 비용 부족 ('+fmtWonX(cost)+')');
 const tierIdx=clamp(Math.round((arg2!=null&&arg2!==''?+arg2:+arg)||1)-1,0,2);
 const deal=Math.round(priceOf(s,[5000000,20000000,80000000][tierIdx]*tr.dealMult));
-const dealTxt=fmtWonX(deal); /* [B169] */
+const dealTxt=fmtWonX(deal);             
 x3CoolSet(s,'sales_pitch',1);cashDelta(p,-(cost));p.lifetime.spent+=cost;ledgerAdd(s,'사업','['+ch.name+'] '+tr.kind+' — '+tr.target+' (계약 목표 '+dealTxt+')',-cost,false,[{k:'사업',t:ch.name+' 채널 비용 — '+tr.costTo+' 지급',a:-cost}]);
 if(tr.leadsPer)sa.leads-=tr.leadsPer;
 const boot=sa.bootcampUntil>s.clock?0.25:0;
@@ -49170,7 +49148,7 @@ pushFeed(s,'합법 리드 DB '+n+'건 매입 — 타겟 콜센터 가동 (보유
 return ok();
 }
 if(kind==='dbIllegal'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cost=Math.round(priceOf(s,5000000));if(p.cash<cost)return fail('자금 부족 (500만원)');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;sa.leads+=300;sa.dbIllegalHeat+=25;ledgerAdd(s,'사업','[영업] 불법 유출 DB 300건 매입·스팸콜',-cost);
 pushFeed(s,'불법 유출 개인정보 DB 300건 매입·스팸 콜 — 개인정보보호법 위반 압수수색 리스크','warn');
@@ -49189,7 +49167,7 @@ else pushFeed(s,'영업사원 '+n+'명 영입 (조직 '+sa.org.members+'명)','i
 return ok();
 }
 if(kind==='orgEmbezzle'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(sa.org.members<5)return fail('하위 영업조직이 부족합니다');
 const gain=Math.round(priceOf(s,sa.org.members*2000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.earned+=gain;sa.org.embezzled+=gain;
 pushFeed(s,'팀원 수당 착복·허위 실적 작성 — '+fmtWonX(gain)+' (집단 퇴사·고소 리스크)','warn');
@@ -49198,7 +49176,7 @@ return ok();
 }
 if(kind==='mrdt'){
 if(sa.mrdt)return fail('이미 연도대상(MDRT)을 달성했습니다');
-if(sa.revenue<priceOf(s,1000000000))return fail('연간 실적 '+fmtWonX(priceOf(s,1000000000))+' 이상 필요 ('+fmtWonX(sa.revenue)+')'); /* [B174] 정적 리터럴 제거 — 화폐개혁 스케일 반영 */
+if(sa.revenue<priceOf(s,1000000000))return fail('연간 실적 '+fmtWonX(priceOf(s,1000000000))+' 이상 필요 ('+fmtWonX(sa.revenue)+')');                                     
 sa.mrdt=true;addStat(p,'charm',2);addStat(p,'business',2);
 const bonus=Math.round(priceOf(s,50000000));cashDelta(p,+(bonus));p.lifetime.earned+=bonus;ledgerAdd(s,'사업','[영업] 연도대상 MDRT 신청',bonus);
 pushFeed(s,'연도대상(MDRT·영업왕) 달성! 타사 억대 사이닝보너스 스카우트 제안 · 영구 영업 스탯/매력 보너스','good');
@@ -49234,7 +49212,7 @@ const n=rint(3,15);sa.mlmMembers+=n;const gain=Math.round(priceOf(s,n*1500000));
 pushFeed(s,'합법 다단계 판매원 '+n+'명 모집 — 유통 수익 '+fmtWonX(gain)+' (후원수당 35% 상한 준수)','money');return ok();
 }
 if(kind==='pyramid'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cd=x3CoolLeft(s,'sales_pyr');if(cd>0)return fail('쿨다운 '+cd+'일');
 x3CoolSet(s,'sales_pyr',30);
 const gain=Math.round(priceOf(s,300000000+rnd()*500000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.earned+=gain;sa.pyramid=true;
@@ -49253,7 +49231,7 @@ if(kind==='oem'){if(sa.oem&&!x3HasB(s,'fac_food')&&!x3HasB(s,'cosmetics')&&!x3Ha
 if(kind==='entertain'){
 const amt=Math.round(priceOf(s,clamp(+arg||1,1,10)*10000000));
 if(p.cash<amt)return fail('접대비 부족');
-cashDelta(p,-(amt));p.lifetime.spent+=amt;sa.entertain+=amt;ledgerAdd(s,'사업','[영업] 접대비 '+fmtWonX(amt),-amt,false,[{k:'사업',t:'기업업무추진비(접대비) '+fmtWonX(amt)+' — 거래처 접대 (음식점·유흥업소 지급)',a:-amt}]);
+cashDelta(p,-(amt));p.lifetime.spent+=amt;sa.entertain+=amt;ledgerAdd(s,'사업','[영업] 접대비 '+fmtWonX(amt),-amt,false,[]);
 const over=sa.entertain>priceOf(s,L.SALES.entertainLimit);
 pushFeed(s,'접대비(기업업무추진비) '+fmtWonX(amt)+' 집행 — B2B 수주율↑'+(over?' · 한도 초과분 법인세 비용 불인정 리스크':''),over?'warn':'info');
 return ok();
@@ -49272,7 +49250,7 @@ pushFeed(s,'매출채권 팩토링·어음할인 — 외상·어음 '+fmtWonX(am
 return ok({amount:amt,fee:fee,net:amt-fee});
 }
 if(kind==='backMargin'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const gain=Math.round(priceOf(s,50000000+rnd()*100000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.earned+=gain;sa.backMargin+=gain;
 pushFeed(s,'B2B 백마진 — 상대 구매팀장 리베이트로 수주 독점 '+fmtWonX(gain)+' (배임수재·공정위 적발 리스크)','warn');
 if(rnd()<0.18){pushFeed(s,'백마진 적발 — 배임수재 공범 입건·수주 취소','bad');p.corruptionRisk=clamp((p.corruptionRisk||0)+20,0,100);if(rnd()<0.4)imprisonPlayer(s,{days:120,reason:'B2B 백마진·배임수재',severity:'high'});sa.backMargin=0;}
@@ -49385,7 +49363,7 @@ pushFeed(s,a.name+' 공사대금 미지급 — 현장 점유·유치권 행사 (
 return ok();
 }
 if(kind==='dark'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const op=arg;if(!L.INTERIOR.darkOps.some(function(x){return x.id===op;}))return fail('인테리어 다크 액션 오류');
 const gain=Math.round(priceOf(s,60000000+rnd()*140000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.earned+=gain;it.darkHeat+=25;
 if(op==='dumpWaste')it.wasteIllegal=true;if(op==='foreignIllegal')it.foreignIllegal=true;
@@ -49448,7 +49426,7 @@ pil.ppa=!pil.ppa;
 pushFeed(s,'전력 직공급(PPA) '+(pil.ppa?'ON — 내 데이터센터·공장 전력 원가 -30%':'OFF'),'good');return ok();
 }
 if(kind==='wasteDark'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!x3HasB(s,'waste_plant'))return fail('산업 폐기물 매립·소각장 사업체가 필요합니다');
 pil.wasteIllegal=!pil.wasteIllegal;
 pushFeed(s,'지정폐기물 불법 매립·침출수 무단 방류 '+(pil.wasteIllegal?'가동 — 폭리 (환경부 영업정지·구속 리스크)':'중단'),pil.wasteIllegal?'warn':'info');
@@ -49458,7 +49436,7 @@ return ok();
 if(kind==='cyberOp'){
 if(!x3HasB(s,'security_ops'))return fail('사이버 보안 사업체가 필요합니다');
 if(arg==='black'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 pil.cyber='black';
 const gain=Math.round(priceOf(s,150000000+rnd()*250000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.earned+=gain;pil.cyberHeat+=30;
 pushFeed(s,'경쟁사 서버 DDoS·랜섬웨어·기업 기밀/DB 해킹 — '+fmtWonX(gain)+' (경찰 사이버수사대·국정원 추적)','warn');
@@ -49524,7 +49502,7 @@ const sd=(L.STORES||[]).find(function(x){return x.placeId===placeId&&!!x.dailyCh
 if(!sd)return fail('매장 오류');
 const item=dayItem(itemId);if(!item)return fail('상품 오류');
 if(sd.cats&&sd.cats.indexOf(item.cat)<0)return fail(sd.full+'에서 취급하지 않는 품목입니다');
-if(item.adult){const _adFail=requireAdult(s);if(_adFail)return fail('성인 모드(19세) 전용 상품입니다');if(!adultAllowed(s))return fail('성인 모드(19세) 전용 상품입니다');}
+if(item.adult){const _adFail=requireAdult(s);if(_adFail)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };if(!adultAllowed(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };}
 const r=dayBuy(s,item,1,sd.dailyChannel);
 if(!r.ok)return fail(r.msg);
 const dy=ensureX3(s).daily;
@@ -49537,7 +49515,7 @@ function dayAct(kind,arg,arg2){
 const s=S(),p=s.player,e=ensureX3(s),dy=e.daily;
 if(kind==='buy'){
 const item=dayItem(arg);if(!item)return fail('상품 오류');
-if(item.adult){const _adFail=requireAdult(s);if(_adFail)return fail('성인 모드(19세) 전용 상품입니다');}
+if(item.adult){const _adFail=requireAdult(s);if(_adFail)return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };}
 const qty=clamp(Math.floor(+arg2||1),1,20);
 const r=dayBuy(s,item,qty);
 if(!r.ok)return fail(r.msg);
@@ -49615,7 +49593,7 @@ if(!has('formula')&&rnd()<0.15){p.needs.stress=clamp(p.needs.stress+4,0,100);}
 if(!has('carseat')&&(p.vehicles.owned||[]).length>0&&rnd()<0.02){const fine=Math.round(priceOf(s,60000));cashFloorSub(p,(fine));pushFeed(s,'차량용 카시트 미설치 — 과태료 '+fmtWonX(fine)+'','bad');}
 }
 if(x3Adult(s)&&adultAllowed(s)&&!has('condom')&&p.needs.social>70&&rnd()<0.01)
-pushFeed(s,'생활용품 미보유 — 생활 위생 점검 안내 (성인 모드)','info');
+;
 if(dy.hygiene<30)addStat(p,'charm',-0.05);
 if(dy.teeth<30)addStat(p,'charm',-0.03);
 dy.charmBuff=Math.round((beautyOn?3:0)+(has('suit')?3:0)+(has('handwatch')?1:0)+(has('luxWatch')?3:0));
@@ -49644,7 +49622,7 @@ return ok({tier:t.tier});
 }
 if(kind==='course'){
 const c=L.TRAIN.courses.find(function(x){return x.id===arg;});if(!c)return fail('훈련 코스를 선택하세요');
-if(c.adult&&!x3Adult(s))return fail('첩보·암살 훈련은 성인 모드(19세) 전용입니다');
+if(c.adult&&!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cd=x3CoolLeft(s,'tr_course');if(cd>0)return fail('훈련 쿨다운 '+cd+'일');
 const intensive=arg2==='intensive';
 const baseCost=priceOf(s,5000000+t.tier*5000000);const cost=x3HasB(s,'shooting_range')?0:(intensive?baseCost*2:baseCost);
@@ -49810,7 +49788,7 @@ t.reserveDoneYear=yr;addStat(p,'martial',0.4);addStat(p,'health',0.2);
 pushFeed(s,'예비군(동원/동미참) 훈련 이수 — 소집 불참 과태료·형사고발 리스크 해소','good');return ok();
 }
 if(kind==='secretCamp'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!t.secretCamp){
 const cost=priceOf(s,L.TRAIN.secretCamp.cost);if(p.cash<cost)return fail('비밀 훈련소 건설비 부족 (5억원)');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;t.secretCamp=true;ledgerAdd(s,'사업','[훈련] 지하 비밀 훈련소',-cost);
@@ -49859,7 +49837,7 @@ cashDelta(p,-(cost));p.lifetime.spent+=cost;t.armLevel=lv;ledgerAdd(s,'사업','
 pushFeed(s,'합법 무장 등급 → '+def.name+' (전투력 ×'+def.power+')','good');return ok();
 }
 if(kind==='disguised'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 t.disguised=!t.disguised;
 pushFeed(s,'위장 경비업체 사병 군단 '+(t.disguised?'가동 — 외형은 시설관리/경비회사, 실체는 무장 사병 (집회 무력 저지·경쟁 세력 습격·하청 협박 · 불법 사병죄 리스크)':'해산'),t.disguised?'warn':'info');
 if(t.disguised)t.disguiseHeat=(t.disguiseHeat||0)+20;
@@ -49905,7 +49883,7 @@ const props=p.properties||[];
 const ev=props.find(function(x){return!x.evicted&&(x.source==='auction'||x.auction);})||props[props.length-1];
 if(!ev)return fail('명도할 경매 낙찰 부동산이 없습니다');
 if(arg==='illegal'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cost=priceOf(s,10000000);if(p.cash<cost)return fail('용역비 부족');
 cashDelta(p,-(cost));p.lifetime.spent+=cost;ev.evicted=true;t.morale=clamp(t.morale+3,0,100);ledgerAdd(s,'사업','[훈련] 경매 부동산 명도 (법원 집행관+합법 경비)',-cost);
 pushFeed(s,'불법 철거용역 강제 명도 완료 — 점유자 축출 (법적 다툼·불법행위 책임 리스크)','warn');
@@ -49922,7 +49900,7 @@ if(!x3HasB(s,'defense'))return fail('방산·드론 공장 사업체가 필요�
 const cd=x3CoolLeft(s,'tr_defexp');if(cd>0)return fail('쿨다운 '+cd+'일');
 x3CoolSet(s,'tr_defexp',120);
 if(arg==='sanctioned'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const gain=Math.round(priceOf(s,800000000+rnd()*700000000));cashDelta(p,+(gain));p.lifetime.earned+=gain;t.defHeat=(t.defHeat||0)+40;ledgerAdd(s,'사업','[훈련] 방사청 방산 수출 허가',gain);
 pushFeed(s,'제재국 무기 밀수출 — '+fmtWonX(gain)+' (미국 SWIFT 퇴출·국제수배 리스크)','warn');
 if(rnd()<0.35){ensureExt(s).wanted=ensureExt(s).wanted||{since:s.clock,heat:50,bounty:500000000,countryId:'kr',hideDays:0};pushNews(s,{tag:'[제재]',cat:'world',headline:'제재국 무기 밀수출 적발 — SWIFT 퇴출·국제수배',body:'방산 밀수출 네트워크가 적발됐다.',kind:'bad'});}
@@ -49934,7 +49912,7 @@ if(rnd()<clamp(0.45+p.stats.politics/280+x3LangBonus(s),0.1,0.9)){const gain=Mat
 pushFeed(s,'방산 수출 허가 심사 지연 — 수출 무산','warn');return ok({won:false});
 }
 if(kind==='defBribe'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!x3HasB(s,'defense'))return fail('방산 공장 사업체가 필요합니다');
 const cd=x3CoolLeft(s,'tr_defbribe');if(cd>0)return fail('쿨다운 '+cd+'일');
 const cost=priceOf(s,50000000);if(p.cash<cost)return fail('로비 자금 부족 (5,000만원)');
@@ -50344,7 +50322,7 @@ return{branch:null,billet:null,billetRank:-1,ships:[],fleets:[],ops:[],opLog:[],
 budget:0,budgetMonth:0,score:0,patrol:{},landing:{},lastDutyAt:0,built:{},lost:0,
 buffs:{},mineDef:{},escortUntil:0,bluewaterUntil:0,jointUntil:0};
 }
-let _navalBilletIn=false; /* [B210] F4 — ensureNaval↔navalBilletOf 상호 호출 무한 재귀(RangeError) 차단 */
+let _navalBilletIn=false;                                                                       
 function ensureNaval(s){
 if(!s)return null;
 if(!s.x3)s.x3={};
@@ -50368,7 +50346,7 @@ if(typeof n.billetRank!=='number')n.billetRank=-1;
 if(typeof n.escortUntil!=='number')n.escortUntil=0;
 if(typeof n.bluewaterUntil!=='number')n.bluewaterUntil=0;
 if(typeof n.jointUntil!=='number')n.jointUntil=0;
-if(!_navalBilletIn&&navalBranchOf(s)==='navy'&&s.player&&s.player.job&&s.player.job.id==='soldier'){_navalBilletIn=true;try{navalBilletOf(s);}catch(eNb0){}finally{_navalBilletIn=false;}} /* [B210] F4 재진입 가드 */
+if(!_navalBilletIn&&navalBranchOf(s)==='navy'&&s.player&&s.player.job&&s.player.job.id==='soldier'){_navalBilletIn=true;try{navalBilletOf(s);}catch(eNb0){}finally{_navalBilletIn=false;}}                       
 return n;
 }
 function navalBranchOf(s){
@@ -50414,7 +50392,7 @@ return def.posts.find(function(x){return x.id===p.job.post;})||null;
 function navalBilletOf(s){
 const def=_navalDef();if(!def)return{billet:null,next:null,allowed:[],rankIdx:-1,navy:false};
 const p=s&&s.player;if(!p)return{billet:null,next:null,allowed:[],rankIdx:-1,navy:false};
-let n;/* [B210] F4 — ensureNaval 호출 동안 재진입 가드(ensureNaval이 다시 navalBilletOf를 부르지 않는다) */_navalBilletIn=true;try{n=ensureNaval(s);}finally{_navalBilletIn=false;}
+let n;                                                                                  _navalBilletIn=true;try{n=ensureNaval(s);}finally{_navalBilletIn=false;}
 const rankIdx=navalRankIdx(s);
 const isNavy=navalBranchOf(s)==='navy';
 if(!isNavy||rankIdx<0)return{billet:null,next:null,allowed:[],rankIdx:rankIdx,navy:false};
@@ -50449,7 +50427,7 @@ let m=def.budgets[Math.max(0,Math.min(18,rankIdx))]||0;
 if(!m)return 0;
 try{
 let mult=1;
-try{const _db199=assemblyPolicyNum(s,'defBudget');if(_db199)mult*=(1+clamp(_db199,-0.3,0.5));}catch(eB199d){} /* [B199-def] 국방예산 증액 — 해·공군 예산 상한 */
+try{const _db199=assemblyPolicyNum(s,'defBudget');if(_db199)mult*=(1+clamp(_db199,-0.3,0.5));}catch(eB199d){}                                      
 if(p.pol&&p.pol.office&&p.pol.office.type==='presidential')mult=2.0;
 else if(p.pol&&p.pol.office&&(!p.pol.office.until||s.clock<=p.pol.office.until))mult=Math.max(mult,1.5);
 else if(p.job&&p.job.id==='executive'&&p.job.rankIdx>=8)mult=1.5;
@@ -51188,7 +51166,7 @@ let m=def.budgets[Math.max(0,Math.min(18,rankIdx))]||0;
 if(!m)return 0;
 try{
 let mult=1;
-try{const _db199=assemblyPolicyNum(s,'defBudget');if(_db199)mult*=(1+clamp(_db199,-0.3,0.5));}catch(eB199d){} /* [B199-def] 국방예산 증액 — 해·공군 예산 상한 */
+try{const _db199=assemblyPolicyNum(s,'defBudget');if(_db199)mult*=(1+clamp(_db199,-0.3,0.5));}catch(eB199d){}                                      
 if(p.pol&&p.pol.office&&p.pol.office.type==='presidential')mult=2.0;
 else if(p.pol&&p.pol.office&&(!p.pol.office.until||s.clock<=p.pol.office.until))mult=Math.max(mult,1.5);
 else if(p.job&&p.job.id==='executive'&&p.job.rankIdx>=8)mult=1.5;
@@ -52304,7 +52282,7 @@ if(p.military&&p.military.status==='serving')return{ok:false,why:'복무 중에�
 const catId=opts.specialist||opts.cat||null;
 const cat=rd?rd.specialistCats.find(function(c){return c.id===catId;}):null;
 if(!cat)return{ok:false,why:'전문사관 범주(군의·법무·군종·사이버·기상)를 선택하세요'};
-if(cat.req&&cat.req.minAge&&age<cat.req.minAge)return{ok:false,why:cat.name+' — 만 '+cat.req.minAge+'세 이상 필요'};
+if(cat.req&&cat.req.minAge&&age<cat.req.minAge)return{ok:false,why:cat.name+' — '+(cat.req.minAge===19?'성인':('만 '+cat.req.minAge+'세'))+' 이상 필요'};
 const rq=cat.req||{};
 let met=false;
 if(rq.certAny&&rq.certAny.some(function(cid){try{return hasCert(p,cid);}catch(eC){return false;}}))met=true;
@@ -52429,7 +52407,7 @@ if(p.edu.stage!=='univ')return;
 if(p.edu.leave&&p.edu.leave.active)return;
 if(p.military&&p.military.status==='serving')return;
 or.months=(or.months||0)+1;
-const amt=Math.round(300000*priceIndexOf(s)); /* [B203-E19] 학군장학금 π 연동 */
+const amt=Math.round(300000*priceIndexOf(s));                            
 cashDelta(p,+(amt));p.lifetime.earned+=amt;
 ledgerAdd(s,'급여','학군장학금',amt,false,[{k:'급여',t:'학군장학금 — 학군단 월 30만 ('+or.months+'/'+(or.need||24)+'개월)',a:amt}]);
 if(or.months===12||or.months===24)pushFeed(s,'🎖️ 학군단 과정 '+or.months+'/'+(or.need||24)+'개월 · 하계훈련 '+(or.summer||0)+'/2','info');
@@ -52439,7 +52417,7 @@ const p=s&&s.player;if(!p)return;
 const cm=p.commission;if(!cm||!cm.candidate||p.job)return;
 if(cm.route!=='ocs'&&cm.route!=='nco_comm')return;
 cm.candidateMonths=(cm.candidateMonths||0)+1;
-const amt=Math.round(1500000*priceIndexOf(s)); /* [B203-E20] 사관후보생 수당 π 연동 */
+const amt=Math.round(1500000*priceIndexOf(s));                               
 cashDelta(p,+(amt));p.lifetime.earned+=amt;
 ledgerAdd(s,'급여','사관후보생 수당',amt,false,[{k:'급여',t:'사관후보생 수당 — 월 150만 ('+cm.candidateMonths+'/'+(cm.candidateNeed||4)+'개월)',a:amt}]);
 if(cm.candidateMonths<(cm.candidateNeed||4))return;
@@ -52992,7 +52970,7 @@ pushFeed(s,def.name+' 입찰 탈락 — 보증금 70% 손실','warn');
 return ok({won:false});
 }
 if(kind==='sabotage'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const rid=arg||p.regionId;const rs=s.regions[rid];const reg=W.REGIONS[rid];if(!rs||!reg)return fail('대상 구역을 선택하세요');
 if(rs.owner==='me')return fail('내 구역은 공격 대상이 아닙니다');
 const cd=x3CoolLeft(s,'pow_sabotage');if(cd>0)return fail('쿨다운 '+cd+'일');
@@ -53008,7 +52986,7 @@ if(x3Raid(s,0.7,'pow','변전소 해킹·송전선 사보타주 (국가보안법
 return ok({gain:gain});
 }
 if(kind==='dark'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const op=arg;if(!L.POWER.darkOps.some(function(x){return x.id===op;}))return fail('다크 전력 액션 오류');
 pw.dark[op]=!pw.dark[op];
 const def=L.POWER.darkOps.find(function(x){return x.id===op;});
@@ -53265,7 +53243,7 @@ pushFeed(s,'천연가스 선물 헷징 비율 '+Math.round(ratio*100)+'% 설정 
 return ok();
 }
 if(kind==='dark'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const op=arg;if(!L.GAS.darkOps.some(function(x){return x.id===op;}))return fail('다크 가스 액션 오류');
 if(!gs.dark[op]){
 if(op==='pipelineTheft'&&!(x3HasB(s,'oil_depot')||x3HasB(s,'refinery')||x3HasB(s,'tanklorry')||x3HasB(s,'gas_station')))return fail('석유 인프라(저유소·정유·탱크로리·주유소) 사업체가 필요합니다');
@@ -53573,7 +53551,7 @@ pushFeed(s,'로봇 자동화 투자 — 노조 파업 타격 최소화 · 생산
 return ok();
 }
 if(kind==='subcontractSqueeze'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!autoB)return fail('완성차 메이커가 필요합니다');
 const gain=Math.round(priceOf(s,120000000));p.darkCash=(p.darkCash||0)+gain;p.lifetime.earned+=gain;au.defectHeat+=15;
 pushFeed(s,'2~3차 하청 단가 후려치기 — 부품 원가 절감 '+fmtWonX(gain)+' (공정위 하도급법 과징금 리스크)','warn');
@@ -53649,7 +53627,7 @@ const cd=x3CoolLeft(s,'auto_press');if(cd>0)return fail('쿨다운 '+cd+'일');
 const cost=priceOf(s,50000000);if(p.cash<cost)return fail('시승회·홍보비 부족 (5,000만원)');
 x3CoolSet(s,'auto_press',90);cashDelta(p,-(cost));p.lifetime.spent+=cost;au.pressAt=s.clock;ledgerAdd(s,'사업','[자동차] 신차 엠바고 시승회',-cost);
 if(arg==='dark'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 au.defectHeat+=30;pushFeed(s,'결함 폭로 유튜버 광고 중단·고소 압박 — 여론 침묵 확보 (언론 통제 적발·유튜버 역고발 리스크)','warn');
 if(rnd()<0.25){cashFloorSub(p,(priceOf(s,200000000)));pushFeed(s,'언론 통제 적발 — 소비자 불매운동·손해배상 폭탄','bad');}
 }else pushFeed(s,'신차 엠바고 시승회 — 시승기 호평 유도 (브랜드 신뢰·판매↑)','good');
@@ -53665,7 +53643,7 @@ pushFeed(s,'자발적 결함 리콜 — 신뢰 방어 (과징금·집단소송 �
 return ok();
 }
 if(kind==='hideDefect'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!autoB)return fail('완성차 메이커가 필요합니다');
 au.hiddenDefect=!au.hiddenDefect;
 pushFeed(s,'결함 은폐 '+(au.hiddenDefect?'ON — 단기 비용 절감 (강제 리콜·집단소송·과징금 리스크)':'OFF'),au.hiddenDefect?'warn':'info');
@@ -53673,7 +53651,7 @@ if(au.hiddenDefect)au.defectHeat=(au.defectHeat||0)+20;
 return ok();
 }
 if(kind==='dieselGate'){
-if(!x3Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x3Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!autoB)return fail('완성차 메이커가 필요합니다');
 if(!au.dieselGate){
 au.dieselGate=true;
@@ -53774,7 +53752,7 @@ const X4L=L.X4?L.X4.LIFE:null;
 const X4S=L.X4?L.X4.STOCK:null;
 const X4_SHORT_FEE_RATE=0.0015;
 const X4P=L.X4?L.X4.PRO:null;
-function x4Adult(s){return!!(s&&s.settings&&s.settings.adultMode);}
+function x4Adult(s){return!!(s&&s.settings&&false);}
 function x4CdLeft(s,key){const e=ensureX4(s);return Math.max(0,Math.ceil(((e.cd[key]||0)-s.clock)/DAY_MIN));}
 function x4CdSet(s,key,days){const e=ensureX4(s);e.cd[key]=s.clock+days*DAY_MIN;}
 function x4Luck(s){
@@ -54171,7 +54149,7 @@ if(!style)return fail('양육 철학 오류');
 const child=p.children[idx];if(!child)return fail('자녀가 없습니다');
 lf.parenting['c'+idx]=styleId;
 if(rnd()<style.heirChance){child.capable=true;child.scandal=false;pushFeed(s,child.name+' — '+style.name+' 양육: 유능한 후계자로 성장하고 있다.','good');}
-else if(rnd()<style.scandal){child.capable=false;child.scandal=true;lf.familyFame=Math.max(0,lf.familyFame-5);p.needs.stress=clamp(p.needs.stress+8,0,100);pushFeed(s,child.name+' — '+style.name+' 양육: '+(styleId==='free'?'재벌 2세 스캔들(도박·음주·갑질) 발생!':'자녀와 갈등이 깊어졌다.'),'bad');}
+else if(rnd()<style.scandal){child.capable=false;child.scandal=true;lf.familyFame=Math.max(0,lf.familyFame-5);p.needs.stress=clamp(p.needs.stress+8,0,100);pushFeed(s,child.name+' — '+style.name+' 양육: '+(styleId==='free'?'':'자녀와 갈등이 깊어졌다.'),'bad');}
 else{child.capable=false;pushFeed(s,child.name+' — '+style.name+' 양육: 평범하게 자라고 있다.','info');}
 return ok({style:style,child:child});
 }
@@ -54353,7 +54331,7 @@ const keptGene=e.global.genealogy.slice();
 const keptAch=Object.assign({},s.achievements||{});
 const keptTitles=(s.titles||[]).slice();
 if(achId&&!keptAch[achId])return fail('계승할 업적·칭호가 없습니다');
-const st0=createState({name:old.name,gender:old.gender,tierId:'dirt',countryId:old.countryId,groupId:old.groupId,regionId:old.regionId,adultMode:x4Adult(s)});
+const st0=createState({name:old.name,gender:old.gender,tierId:'dirt',countryId:old.countryId,groupId:old.groupId,regionId:old.regionId});
 ensureX4(st0);
 st0.x4.global=st0.x4.global||{};
 st0.x4.global.genealogy=keptGene;
@@ -54576,7 +54554,7 @@ const d=rec.delist;d.daysLeft--;
 const roll=rnd();
 let mult=roll<0.35?1+rnd()*2.0:roll<0.65?0.7+rnd()*0.5:0.15+rnd()*0.4;
 if(rnd()<0.06)mult=0;
-m.price=Math.max(1,round2(m.price*mult)); /* [NOLIMIT-B172] 가격 하한 1원 */
+m.price=Math.max(1,round2(m.price*mult));                              
 if(m.price<=1||d.daysLeft<=0){const dReason=(d&&d.reason)||'관리종목 정리매매 종료';rec.delist=null;delistStockNow(s,sd,m,dReason,{kind:'delistPeriod'});}
 else pushFeed(s,sd.name+' 정리매매 D-'+Math.max(0,d.daysLeft)+' ('+(d.reason||'관리종목')+') — 현재 '+Math.round(m.price).toLocaleString()+'원','warn');
 rec.prevClose=m.price;return;
@@ -54596,10 +54574,10 @@ else if(rec.forceStage===2)target=prev*(1.15+rnd()*0.3);
 else if(rec.forceStage===3)target=Math.min(target,prev*0.82);
 if(rnd()<0.28){rec.forceStage=rec.forceStage>=3?-1:rec.forceStage+1;rec.forceUpdatedAt=now;}
 }
-if(rec.spoofCrash){target=target*0.9;rec.spoofCrash=false;} /* [B179-C3] 직전 허수 붕괴(-10%)를 먼저 반영 — 재호출로 회피 불가 */
+if(rec.spoofCrash){target=target*0.9;rec.spoofCrash=false;}                                                   
 if(rec.spoofOpen){target=prev*(1+0.08+rnd()*0.08);rec.spoofOpen=false;rec.spoofCrash=true;}
 if(rec.pump>0){target=Math.max(target,prev*(1+rec.pump));rec.pump=0;}
-/* [NOLIMIT-B172] 가격제한폭(±30%) 밴드 클램프 · VI 발동 로직 제거 — 목표가를 그대로 반영(하한 1원·유한값만 보장) */
+                                                                                  
 const oldPrice=prev;
 let px=round2(target);
 if(!Number.isFinite(px)||px<1)px=1;
@@ -54614,7 +54592,7 @@ else if(upFlow&&rec.pump>0){ret=Math.abs(ret)+500;f=-200;ins=-150;}
 rec.flows={foreign:f,inst:ins,retail:ret};
 rec.squeezeDays=rec.squeezeDays||0;
 if(rec.shortQty&&m.shares)rec.shortQty=Math.max(0,Math.round(rec.shortQty*(1+(rnd()-0.5)*0.06)));
-if(rec.afterHours)rec.afterHours=null; /* [B179-C1] 다음 정규장 개장 시 시간외 단일가 세션 종료 — stale 시간외 가격 차익 차단 */
+if(rec.afterHours)rec.afterHours=null;                                                               
 sumChg+=chg;cnt++;
 rec.prevClose=px;
 });
@@ -54669,7 +54647,7 @@ if(c.pullbackDays===0)c.pullbackTotal=0;
 }
 }
 if(c.delistRisk>0&&rnd()<c.delistRisk){c.delistRisk=0;c.warned=true;pushFeed(s,c.name+' 유의종목 지정 — 상장폐지 위험 경고','warn');}
-if(c.warned&&rnd()<(Tc.delistAfterWarn||0.02)){c.listed=false;c.price=0;stk.coinRelistAt=now;pushFeed(s,c.name+' 상장폐지 빔 — 0원 휴지조각','bad');evaporateHoldingOnDelist(s,'coin',c.id,c.name);try{if(s.candles)delete s.candles['coin:'+c.id];}catch(eCnDel183){} /* [B183-COINC] 상장폐지 코인 캔들 즉시 삭제 — 세이브 누수 차단(재상장 시 새로 생성) */try{fin3OnCoinDelist(s,c);}catch(eD3){}}
+if(c.warned&&rnd()<(Tc.delistAfterWarn||0.02)){c.listed=false;c.price=0;stk.coinRelistAt=now;pushFeed(s,c.name+' 상장폐지 빔 — 0원 휴지조각','bad');evaporateHoldingOnDelist(s,'coin',c.id,c.name);try{if(s.candles)delete s.candles['coin:'+c.id];}catch(eCnDel183){}                                                             try{fin3OnCoinDelist(s,c);}catch(eD3){}}
 });
 if(typeof stk.coinNextNaturalAt!=='number')stk.coinNextNaturalAt=now+rint(COIN_NATURAL_CD_MIN,COIN_NATURAL_CD_MAX)*DAY_MIN;
 if(now>=stk.coinNextNaturalAt){
@@ -54699,17 +54677,17 @@ pushFeed(s,'🏦 '+sleep.name+' 거래소 재상장 — 상장 코인 최소 '+4
 function x4TrimAfterHours(s,id,kind){
 const rec=x4StRec(s,id),m=s.stocks[id];if(!m)return;
 const mult=kind==='good'?1.10:0.90;
-const _ahOld179=m.price;const _ahNew179=Math.max(1,round2(_ahOld179*mult)); /* [B179-C1] 공시 가격을 실제 기준가에 동기화(시간외=정규 동일가) */
+const _ahOld179=m.price;const _ahNew179=Math.max(1,round2(_ahOld179*mult));                                               
 rec.afterHours={price:_ahNew179,until:s.clock+DAY_MIN,kind:kind,headline:kind==='good'?'수주·실적 대형 호재 공시':'압수수색·유증·악재 공시'};
-m.prev=_ahOld179;m.price=_ahNew179;rec.open=_ahNew179;rec.prevClose=_ahNew179; /* [B179-C1] m.price/prevClose 연동 — 시간외↔정규 가격 불일치 0일 차익 차단 */
-try{syncUniShares(s,id,true);}catch(eAhU183){} /* [B183-A1-UNI] 유니버스 활성 종목 u.price 동기화 — 다음날 틱에서 ±10% 되돌림(배당락 소멸과 동일 뿌리) 차단 */
+m.prev=_ahOld179;m.price=_ahNew179;rec.open=_ahNew179;rec.prevClose=_ahNew179;                                                              
+try{syncUniShares(s,id,true);}catch(eAhU183){}                                                                                
 }
 function x4TradeBlock(s,id,side){
 const stk=ensureX4(s).stock;const rec=stk.st[id];const now=s.clock;
 if(now<stk.circuitUntil)return'서킷브레이커 발동 — 전 종목 거래정지 중입니다';
 if(!rec)return null;
 return null;
-} /* [NOLIMIT-B172] 가격제한폭 제거 — 잠김/차단 없음 */
+}                                         
 function settleShortOnDelist(s,id,name){
 const p=s&&s.player;if(!p)return 0;
 const stk=s.x4&&s.x4.stock;const ps=stk&&stk.pshort&&stk.pshort[id];if(!ps||!(ps.qty>0))return 0;
@@ -54829,15 +54807,15 @@ const s=S(),p=s.player,e=ensureX4(s),stk=e.stock,now=s.clock;
 const _x4gId=(kind==='cbIssue'||kind==='cbDump')?(stk.cbMna&&stk.cbMna.target):arg;
 if(typeof _x4gId==='string'&&_x4gId){const _x4sd=stockByIdIn(s,_x4gId);if(_x4sd){const _x4dg=dlcGuardMarket(s,_x4sd.market);if(_x4dg)return fail(_x4dg);}}
 }
-if(ageOf(s)<19&&['misuBuy','creditBuy','shortSell','buyToCover'].indexOf(kind)>=0)return fail('미성년자는 신용거래·미수·공매도 같은 레버리지 주식 거래를 할 수 없습니다 (만 19세 이상)');
+if(ageOf(s)<19&&['misuBuy','creditBuy','shortSell','buyToCover'].indexOf(kind)>=0)return fail('미성년자는 신용거래·미수·공매도 같은 레버리지 주식 거래를 할 수 없습니다 (성인)');
 if(kind==='themeNews'){
 const def=X4S.THEMES.find(function(t){return t.id===arg;})||x4PickFrom(X4S.THEMES);
 const cd=x4CdLeft(s,'themeNews');if(cd>0&&!arg2)return fail('테마 호재 쿨다운 '+cd+'일');
-const _thCost179=Math.max(1,Math.round(priceOf(s,30000000))); /* [B179-C2] 테마 보도 비용 */
+const _thCost179=Math.max(1,Math.round(priceOf(s,30000000)));                         
 if(p.cash<_thCost179)return fail('테마 보도 비용 부족 (필요 '+fmtWonX(_thCost179)+')');
 cashDelta(p,-(_thCost179));p.lifetime.spent+=_thCost179;
 ledgerAdd(s,'투자','RW NEWS 테마 보도 비용',-_thCost179,false,[{k:'투자',t:'RW NEWS 테마 호재 보도 — 지면·송출 비용',a:-_thCost179}]);
-stk.theme.active=def.id;stk.theme.stage=0;stk.theme.until=now+5*DAY_MIN;stk.theme.name=def.name; /* [B179-C2] 즉시 가격 대입 제거 — 다음날 시장 틱(테마 stage0)에서 반영 */
+stk.theme.active=def.id;stk.theme.stage=0;stk.theme.until=now+5*DAY_MIN;stk.theme.name=def.name;                                                       
 pushNews(s,{tag:'[테마]',cat:'kr',headline:def.headline+' — 「'+def.name+'」 테마 순환매 예고',body:def.body+' 다음 거래일 시장에서 대장주·2·3등주 순환매가 시작될 것으로 보인다.',kind:'good'});
 pushFeed(s,'RW NEWS 호재 보도 — 「'+def.name+'」 테마 예고 (다음 거래일 시장 반영 예정)','good');
 if(!arg2)x4CdSet(s,'themeNews',5);
@@ -54851,7 +54829,7 @@ const rec=x4StRec(s,id);const price=stockKrw(s,sd);
 const total=Math.round(price*qty);if(qty<1)return fail('수량 오류');
 {const fl=floatBuyLimitCheck(s,id,qty);if(fl)return fl;}
 if(p.cash<total)return fail('현금 부족');
-const fillProb=0.85; /* [NOLIMIT-B172] 가격제한폭 없음 → 시장가 매수 체결확률 */
+const fillProb=0.85;                                            
 if(rnd()<fillProb){
 cashDelta(p,-(total));p.lifetime.spent+=total;
 const h=p.stocks[id]||{qty:0,avgKrw:0};h.avgKrw=Math.round((h.avgKrw*h.qty+total)/(h.qty+qty));h.qty+=qty;p.stocks[id]=h;
@@ -54869,7 +54847,7 @@ if(!h||h.qty<qty||qty<1)return fail('보유 수량 부족');
 const sd=stockByIdIn(s,id);const m=s.stocks[id];if(!sd||!m)return fail('종목 없음');
 if(m.halted)return fail('거래정지 종목입니다');if(m.delisted)return fail('상장폐지 종목입니다');
 const rec=x4StRec(s,id);const price=stockKrw(s,sd);const total=Math.round(price*qty);
-const fillProb=0.85; /* [NOLIMIT-B172] 가격제한폭 없음 → 시장가 매도 체결확률 */
+const fillProb=0.85;                                            
 if(rnd()<fillProb){
 const avgCostS=Math.round((h.avgKrw||0)*qty);const gainS=total-avgCostS;
 const cgS=gainS>0?capitalGainsTax(s,'stock',gainS):{tax:0,base:0,rateTxt:''};
@@ -54882,7 +54860,7 @@ cgS.tax>0?{k:'세금',t:'주식 양도소득세 — 양도차익 '+fmtWonX(gainS
 ].filter(Boolean),netS));
 if(h.avgKrw)p.lifetime.stockProfit=(p.lifetime.stockProfit||0)+gainS;
 h.qty-=qty;if(h.qty<=0)delete p.stocks[id];
-try{recheckControlLine(s,id);}catch(eCtl179c){} /* [B179-C5] 매도 직후 경영권 유지선 재검사 */
+try{recheckControlLine(s,id);}catch(eCtl179c){}                                  
 settleMarginOnSell(s,id,qty,netS,sd.name);
 syncShareholders(s,id);
 pushFeed(s,sd.name+' 매도 체결 — '+qty+'주 @'+Math.round(price).toLocaleString()+(cgS.tax>0?' · 양도세 '+cgS.tax.toLocaleString()+'원 차감':''),'good');
@@ -54895,7 +54873,7 @@ if(kind==='misuBuy'){
 const id=arg,qty=Math.floor(+arg2||0);const sd=stockByIdIn(s,id);const m=s.stocks[id];if(!sd||!m)return fail('종목 없음');
 if(m.halted)return fail('거래정지 종목입니다');if(m.delisted)return fail('상장폐지 종목입니다');
 const blk=x4TradeBlock(s,id,'buy');if(blk)return fail(blk);
-const _pxMi172=sd.cur==='KRW'?m.price:m.price*fxRateSafe(s,sd.cur); /* [MKT-IMPACT-B172] */
+const _pxMi172=sd.cur==='KRW'?m.price:m.price*fxRateSafe(s,sd.cur);                        
 if(qty<1||Math.round(_pxMi172*qty)<100000)return fail('미수 매수 최소 10만원 이상');
 {const fl=floatBuyLimitCheck(s,id,qty);if(fl)return fl;}
 let _qMi172=null;try{if(sim.mktImpactB172)_qMi172=sim.mktImpactB172.quote(s,sd,qty,'buy');}catch(eMiQ172){}
@@ -54903,7 +54881,7 @@ const cost=Math.round((_qMi172?_qMi172.execKrw:_pxMi172)*qty);
 const own=Math.round(cost*0.5);const defer=cost-own;
 if(p.cash<own)return fail('증거금 부족 (필요 '+fmtWonX(own)+')');
 if(_qMi172){try{sim.mktImpactB172.commit(s,sd,qty,'buy');}catch(eMiC172){}}
-if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'buy',qty);}catch(eOFMi183){} /* [ORDERFLOW-B183-HOOK] [B183-B1-MISU] 미수 매수 173 반응 예약 */
+if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'buy',qty);}catch(eOFMi183){}                                                           
 cashDelta(p,-(own));p.lifetime.spent+=own;
 stk.margin.loan+=defer;
 stk.margin.misu=stk.margin.misu||[];
@@ -54918,7 +54896,7 @@ if(kind==='creditBuy'){
 const id=arg,qty=Math.floor(+arg2||0);const sd=stockByIdIn(s,id);const m=s.stocks[id];if(!sd||!m)return fail('종목 없음');
 if(m.halted)return fail('거래정지 종목입니다');if(m.delisted)return fail('상장폐지 종목입니다');
 if(x4TradeBlock(s,id,'buy'))return fail(x4TradeBlock(s,id,'buy'));
-const _pxCr172=sd.cur==='KRW'?m.price:m.price*fxRateSafe(s,sd.cur); /* [MKT-IMPACT-B172] */
+const _pxCr172=sd.cur==='KRW'?m.price:m.price*fxRateSafe(s,sd.cur);                        
 if(qty<1||Math.round(_pxCr172*qty)<100000)return fail('신용융자 최소 10만원 이상');
 {const fl=floatBuyLimitCheck(s,id,qty);if(fl)return fl;}
 let _qCr172=null;try{if(sim.mktImpactB172)_qCr172=sim.mktImpactB172.quote(s,sd,qty,'buy');}catch(eCrQ172){}
@@ -54928,7 +54906,7 @@ const maxLoan=Math.round(Math.max(10000000,netWorthNet(s)*0.5*b2LiquidityMul(s))
 if(stk.margin.loan+loan>maxLoan)return fail('신용융자 한도 초과 (최대 '+fmtWonX(maxLoan)+')');
 if(p.cash<own)return fail('자기증거금 부족 (필요 '+fmtWonX(own)+')');
 if(_qCr172){try{sim.mktImpactB172.commit(s,sd,qty,'buy');}catch(eCrC172){}}
-if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'buy',qty);}catch(eOFCr183){} /* [ORDERFLOW-B183-HOOK] [B183-B1-CREDIT] 신용 매수 173 반응 예약 */
+if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'buy',qty);}catch(eOFCr183){}                                                             
 cashDelta(p,-(own));p.lifetime.spent+=own;
 stk.margin.loan+=loan;
 stk.margin.positions[id]=stk.margin.positions[id]||{qty:0,avgKrw:0,debt:0};
@@ -54952,7 +54930,7 @@ if(x4TradeBlock(s,id,'sell'))return fail(x4TradeBlock(s,id,'sell'));
 if(qty<1)return fail('수량 오류');
 const cap=shortBorrowLimitOf(s,id);
 if(qty>cap)return fail('공매도 대차 한도 초과 — 유통물량 내 대차 가능 '+cap.toLocaleString('ko-KR')+'주 (요청 '+qty.toLocaleString('ko-KR')+'주)');
-let price=sd.cur==='KRW'?m.price:m.price*fxRateSafe(s,sd.cur); /* [MKT-IMPACT-B172] */
+let price=sd.cur==='KRW'?m.price:m.price*fxRateSafe(s,sd.cur);                        
 let _qSh172=null;try{if(sim.mktImpactB172)_qSh172=sim.mktImpactB172.quote(s,sd,qty,'sell');}catch(eShQ172){}
 const _pxSh172=_qSh172?_qSh172.execKrw:price;
 const notional=Math.round(_pxSh172*qty);
@@ -54960,7 +54938,7 @@ const margin=notional;
 const fee=Math.max(1,Math.round(notional*X4_SHORT_FEE_RATE));
 if(p.cash<margin+fee)return fail('공매도 증거금 부족 (증거금 '+fmtWonX(margin)+' + 수수료 '+fmtWonX(fee)+' 필요)');
 if(_qSh172){try{sim.mktImpactB172.commit(s,sd,qty,'sell');}catch(eShC172){}}
-if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'sell',qty);}catch(eOFSh183){} /* [ORDERFLOW-B183-HOOK] [B183-B1-SHORT] 공매도 173 반응 예약 */
+if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'sell',qty);}catch(eOFSh183){}                                                          
 price=_pxSh172;
 cashDelta(p,-((margin+fee)));p.lifetime.spent+=fee;
 const rec=x4StRec(s,id);rec.shortQty=(rec.shortQty||0)+qty;
@@ -54977,9 +54955,9 @@ return ok({proceeds:0,margin:margin,fee:fee,locked:margin+fee,borrowRate:ps.borr
 }
 if(kind==='buyToCover'){
 const id=arg,qty=Math.floor(+arg2||0);const ps=stk.pshort[id];if(!ps||ps.qty<qty||qty<1)return fail('공매도 잔고 부족');
-const sd=stockByIdIn(s,id),m=s.stocks[id];let price=sd.cur==='KRW'?m.price:m.price*fxRateSafe(s,sd.cur); /* [MKT-IMPACT-B172] */
+const sd=stockByIdIn(s,id),m=s.stocks[id];let price=sd.cur==='KRW'?m.price:m.price*fxRateSafe(s,sd.cur);                        
 try{if(sim.mktImpactB172){const _qBc172=sim.mktImpactB172.commit(s,sd,qty,'buy');if(_qBc172)price=_qBc172.execKrw;}}catch(eBc172){}
-if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'buy',qty);}catch(eOFBc183){} /* [ORDERFLOW-B183-HOOK] [B183-B1-COVER] 숏커버 173 반응 예약 */
+if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'buy',qty);}catch(eOFBc183){}                                                          
 const cost=Math.round(price*qty);
 const totalMargin=ps.margin!=null?ps.margin:Math.round((ps.avg||0)*ps.qty);
 const marginPart=ps.qty>qty?Math.round(totalMargin*qty/ps.qty):totalMargin;
@@ -55024,13 +55002,13 @@ const id=arg;const sd=stockByIdIn(s,id);const mSp179=s.stocks[id];if(!sd||!mSp17
 if(mSp179.halted||mSp179.delisted)return fail('거래정지·상장폐지 종목입니다');
 const cdSpG179=x4CdLeft(s,'spoofOpen');if(cdSpG179>0)return fail('허수 납시 쿨다운 '+cdSpG179+'일');
 const cdSpS179=x4CdLeft(s,'spoofOpen_'+id);if(cdSpS179>0)return fail('종목 허수 납시 쿨다운 '+cdSpS179+'일');
-const _spCost179=Math.max(1,Math.round(priceOf(s,Math.max(1,Math.round(mSp179.price*1000000))*0.00005))); /* [B179-C3] 허수 주문 100만 주 취소 수수료·증거금 비용 */
+const _spCost179=Math.max(1,Math.round(priceOf(s,Math.max(1,Math.round(mSp179.price*1000000))*0.00005)));                                           
 if(p.cash<_spCost179)return fail('허수 주문 증거금·수수료 부족 (필요 '+fmtWonX(_spCost179)+')');
 cashDelta(p,-(_spCost179));p.lifetime.spent+=_spCost179;
 ledgerAdd(s,'투자',sd.name+' 허수 주문 취소 수수료·증거금 비용',-_spCost179,false,[{k:'투자',t:sd.name+' 08:59 동시호가 허수 매수 100만 주 접수 후 취소 — 거래소·증권사 수수료 및 증거금 이자',a:-_spCost179}]);
 const rec=x4StRec(s,id);rec.spoofOpen=true;stk.manip.heat=clamp(stk.manip.heat+6,0,100);
-if(!Array.isArray(stk.manip.spoofIds))stk.manip.spoofIds=[];if(stk.manip.spoofIds.indexOf(id)<0)stk.manip.spoofIds.push(id); /* [B179-C3] 단속 시 거래정지 대상 */
-x4CdSet(s,'spoofOpen',14);x4CdSet(s,'spoofOpen_'+id,30); /* [B179-C3] 쿨다운 — 10일 연속 호출 불가 */
+if(!Array.isArray(stk.manip.spoofIds))stk.manip.spoofIds=[];if(stk.manip.spoofIds.indexOf(id)<0)stk.manip.spoofIds.push(id);                             
+x4CdSet(s,'spoofOpen',14);x4CdSet(s,'spoofOpen_'+id,30);                                   
 pushFeed(s,sd.name+' 08:59 동시호가 매수 잔량 100만 주 허수 낚시 준비 — 시초가 직전 취소! 개미 추격 매수 유도 (한국거래소 감시 리스크↑)','warn');
 return ok({heat:stk.manip.heat,cost:_spCost179});
 }
@@ -55039,14 +55017,14 @@ const id=arg;const sd=stockByIdIn(s,id);if(!sd)return fail('종목 없음');
 const cdGl=x4CdLeft(s,'afterHoursNews');if(cdGl>0)return fail('시간외 공시 쿨다운 '+cdGl+'일');
 const cdAHn=x4CdLeft(s,'afterHoursNews_'+id);if(cdAHn>0)return fail('종목 시간외 공시 쿨다운 '+cdAHn+'일');
 x4CdSet(s,'afterHoursNews',3);x4CdSet(s,'afterHoursNews_'+id,30);
-const side=(rnd()<0.5)?'good':'bad'; /* [B183-A1-RND] 해시 결정론 제거 — 실제 난수(rnd)로 호재/악재 결정(사전 호재 종목 선택 불가) */
+const side=(rnd()<0.5)?'good':'bad';                                                                     
 x4TrimAfterHours(s,id,side);
 const rec=x4StRec(s,id);
 pushNews(s,{tag:'[시간외]',cat:'kr',headline:sd.name+' 장 마감 후 공시 — '+rec.afterHours.headline+' (시간외 단일가 ±10%)',body:'시간외 단일가 매매에서 즉시 반영됐다.',kind:side==='good'?'good':'bad'});
 pushFeed(s,sd.name+' 시간외 단일가 '+(side==='good'?'+':'-')+'10% — '+Math.round(rec.afterHours.price).toLocaleString()+'원',side==='good'?'good':'bad');
 return ok({afterHours:rec.afterHours,side:side});
 }
-if(kind==='afterHoursBuy'||kind==='afterHoursSell'){ /* [B183-A1-EXEC] 시간외 단일가도 172 충격·슬리피지 + 173 반응 훅 경유 */
+if(kind==='afterHoursBuy'||kind==='afterHoursSell'){                                                        
 const id=arg,qty=Math.floor(+arg2||0);const rec=x4StRec(s,id);const sd=stockByIdIn(s,id);const mAH=s.stocks[id];
 if(!sd||!mAH)return fail('종목 없음');
 if(mAH.halted)return fail('거래정지 종목입니다');if(mAH.delisted)return fail('상장폐지 종목입니다');
@@ -55056,7 +55034,7 @@ const price=sd.cur==='KRW'?rec.afterHours.price:rec.afterHours.price*fxRateSafe(
 if(kind==='afterHoursBuy'){
 if(qty<1)return fail('현금/수량 오류');
 {const fl=floatBuyLimitCheck(s,id,qty);if(fl)return fl;}
-let _mktAHq=null;try{if(sim.mktImpactB172)_mktAHq=sim.mktImpactB172.quote(s,sd,qty,'buy');}catch(eAHq183){} /* [B183-A1-EXEC] 172 매수 충격 견적 */
+let _mktAHq=null;try{if(sim.mktImpactB172)_mktAHq=sim.mktImpactB172.quote(s,sd,qty,'buy');}catch(eAHq183){}                                  
 const _execAH=_mktAHq?_mktAHq.execKrw:price;
 const _notionalAH=Math.round(_execAH*qty);
 const _secAHa=finSecAcctOf(s);
@@ -55064,7 +55042,7 @@ const _feeAH=b2StockTradeFee(s,sd,_notionalAH,'buy',_secAHa&&_secAHa.fee?_secAHa
 const _payAH=_notionalAH+_feeAH.comm;
 if(p.cash<_payAH)return fail('현금/수량 오류');
 if(_mktAHq){try{sim.mktImpactB172.commit(s,sd,qty,'buy');}catch(eAHc183){}}
-if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'buy',qty);}catch(eAHo183){} /* [ORDERFLOW-B183-HOOK] */
+if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'buy',qty);}catch(eAHo183){}                            
 cashDelta(p,-(_payAH));p.lifetime.spent+=_payAH;const h=p.stocks[id]||{qty:0,avgKrw:0};h.avgKrw=Math.round((h.avgKrw*h.qty+_notionalAH)/(h.qty+qty));h.qty+=qty;p.stocks[id]=h;
 const _secNmAH=_secAHa?finName(_secAHa.instId):'증권사';
 const _commTxtAH=(_secAHa&&_secAHa.fee&&_secAHa.fee.stockComm!=null)?(_secAHa.fee.stockComm*100).toFixed(3):'0.015';
@@ -55074,11 +55052,11 @@ pushFeed(s,sd.name+' 시간외 단일가 매수 '+qty+'주 @'+Math.round(_execAH
 return ok({execPrice:Math.round(_execAH),price:Math.round(_execAH),impactPct:(_mktAHq?_mktAHq.impactPct:0),fee:_feeAH.comm,total:_payAH});
 }
 const h=p.stocks[id];if(!h||h.qty<qty||qty<1)return fail('보유 수량 부족');
-let _mktAHs=null;try{if(sim.mktImpactB172)_mktAHs=sim.mktImpactB172.quote(s,sd,qty,'sell');}catch(eAHsq183){} /* [B183-A1-EXEC] 172 매도 충격 견적 */
+let _mktAHs=null;try{if(sim.mktImpactB172)_mktAHs=sim.mktImpactB172.quote(s,sd,qty,'sell');}catch(eAHsq183){}                                  
 const _execAHs=_mktAHs?_mktAHs.execKrw:price;
 const total=Math.round(_execAHs*qty);
 if(_mktAHs){try{sim.mktImpactB172.commit(s,sd,qty,'sell');}catch(eAHsc183){}}
-if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'sell',qty);}catch(eAHso183){} /* [ORDERFLOW-B183-HOOK] */
+if(typeof root.RW_ORDERFLOW_B173!=='undefined'&&root.RW_ORDERFLOW_B173&&root.RW_ORDERFLOW_B173.postOrderAfter172)try{root.RW_ORDERFLOW_B173.postOrderAfter172(s,sd,'sell',qty);}catch(eAHso183){}                            
 const _secAHs=finSecAcctOf(s);
 const _feeAHs=b2StockTradeFee(s,sd,total,'sell',_secAHs&&_secAHs.fee?_secAHs.fee.stockComm:undefined);
 const avgCostAH=Math.round((h.avgKrw||0)*qty);const gainAH=total-avgCostAH;
@@ -55099,12 +55077,12 @@ h.qty-=qty;if(h.qty<=0)delete p.stocks[id];
 settleMarginOnSell(s,id,qty,netAH,sd.name);
 syncShareholders(s,id);
 rec.afterHours=null;
-try{recheckControlLine(s,id);}catch(eCtl179b){} /* [B179-C5] 시간외 매도 직후 경영권 유지선 재검사 */
+try{recheckControlLine(s,id);}catch(eCtl179b){}                                      
 pushFeed(s,sd.name+' 시간외 단일가 매도 '+qty+'주 @'+Math.round(_execAHs).toLocaleString()+(cgAH.tax>0?' · 양도세 '+cgAH.tax.toLocaleString()+'원 차감':'')+(_feeAHs.total>0?' · 수수료·거래세 '+_feeAHs.total.toLocaleString()+'원 차감':''),'good');
 return ok({execPrice:Math.round(_execAHs),price:Math.round(_execAHs),impactPct:(_mktAHs?_mktAHs.impactPct:0),fee:_feeAHs.comm,sellTax:_feeAHs.sellTax,tax:cgAH.tax,net:netAH});
 }
 if(kind==='manipWash'||kind==='manipSpoof'||kind==='manipNews'||kind==='manipDump'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용 작전 세력 기능입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const id=arg;const sd=stockByIdIn(s,id),m=s.stocks[id];if(!sd||!m)return fail('종목 없음');
 if(kind==='manipWash'||kind==='manipSpoof'||kind==='manipNews'){
 if(!(p.paper&&p.paper.comps&&p.paper.comps.length))return fail('페이퍼컴퍼니·차명계좌가 필요합니다');
@@ -55122,7 +55100,7 @@ if(qty<=0)return fail('던질 물량이 없습니다');
 const px=round2(stockKrw(s,sd)*1.1);const total=Math.round(px*qty);
 cashDelta(p,+(total));p.lifetime.earned+=total;if(h.avgKrw)p.lifetime.stockProfit=(p.lifetime.stockProfit||0)+(total-Math.round(h.avgKrw*qty));
 delete p.stocks[id];m.price=round2(m.price*0.85);
-try{recheckControlLine(s,id);}catch(eCtl179d){} /* [B179-C5] 전량 투하 직후 경영권 유지선 재검사 */
+try{recheckControlLine(s,id);}catch(eCtl179d){}                                     
 stk.manip.sack+=Math.round(total*0.3);stk.manip.heat=clamp(stk.manip.heat+20,0,100);
 pushFeed(s,sd.name+' 개미 설거지 — 고점 전량 매도 +'+fmtWonX(total)+' · 부당이득 누적 '+fmtWonX(stk.manip.sack)+' · 금감원 특사경 감시 열기 '+Math.round(stk.manip.heat),'warn');
 const raidChance=clamp(stk.manip.heat/180,0.05,0.75);
@@ -55138,7 +55116,7 @@ return ok({caught:true,penalty:penalty});
 return ok({caught:false,total:total});
 }
 if(kind==='cbAcquire'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용 무자본 M&A 기능입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!(p.paper&&p.paper.comps&&p.paper.comps.length))return fail('페이퍼컴퍼니가 필요합니다');
 const id=arg;const sd=stockByIdIn(s,id);if(!sd)return fail('종목 없음');
 if(stk.cbMna.stage>0)return fail('이미 진행 중인 무자본 M&A가 있습니다');
@@ -55148,7 +55126,7 @@ pushNews(s,{tag:'[M&A]',cat:'kr',headline:sd.name+' 경영권 인수 추진설 �
 return ok({stage:1,target:id});
 }
 if(kind==='cbIssue'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(stk.cbMna.stage!==1)return fail('무자본 M&A 인수 단계가 아닙니다');
 const id=stk.cbMna.target;const sd=stockByIdIn(s,id),m=s.stocks[id];if(!sd||!m)return fail('대상 종목 없음');
 stk.cbMna.stage=2;const rec=x4StRec(s,id);rec.pump=0.20;rec.theme=true;
@@ -55157,7 +55135,7 @@ pushFeed(s,'무자본 M&A 2단계 — '+sd.name+' CB/BW 대량 발행 + 테마 �
 return ok({stage:2});
 }
 if(kind==='cbDump'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(stk.cbMna.stage!==2)return fail('CB 발행 단계가 아닙니다');
 const id=stk.cbMna.target;const sd=stockByIdIn(s,id),m=s.stocks[id];
 const gain=Math.round(priceOf(s,800000000)*(0.8+rnd()*0.5));
@@ -55182,18 +55160,18 @@ const cc=controlCheck(s,id);
 if(!cc.controlled)return fail('경영권을 장악한 상장사만 무상증자를 결정할 수 있습니다');
 const _cdBi179=Math.max(0,Math.ceil((((m.lastBonusIssueAt||0)+365*DAY_MIN)-now)/DAY_MIN));
 if(_cdBi179>0)return fail('무상증자 쿨다운 '+_cdBi179+'일 — 발행 후 1년 뒤 다시 결정할 수 있습니다');
-const _biCost179=Math.max(1,Math.round(priceOf(s,50000000))); /* [B179-C4] 등기·발행 비용 */
+const _biCost179=Math.max(1,Math.round(priceOf(s,50000000)));                         
 if(p.cash<_biCost179)return fail('무상증자 등기·발행 비용 부족 (필요 '+fmtWonX(_biCost179)+')');
 cashDelta(p,-(_biCost179));p.lifetime.spent+=_biCost179;
 ledgerAdd(s,'투자',sd.name+' 무상증자 신주발행 등기·상장 비용',-_biCost179,false,[{k:'투자',t:sd.name+' 무상증자 신주 발행 등기·상장 대행 비용 (법무·등록)',a:-_biCost179}]);
-const _biOld179=m.shares||0;const _biNew179=Math.max(2,Math.round(_biOld179*1.1));const _biF179=_biNew179/Math.max(1,_biOld179); /* [B179-C4] 1주당 0.1주 무상증자 — 발행주식 +10% */
+const _biOld179=m.shares||0;const _biNew179=Math.max(2,Math.round(_biOld179*1.1));const _biF179=_biNew179/Math.max(1,_biOld179);                                          
 m.shares=_biNew179;m.totalShares=Math.max(_biNew179,Math.round((m.totalShares||_biOld179)*_biF179));
 if(m.treasuryShares)m.treasuryShares=Math.round(m.treasuryShares*_biF179);
-m.price=Math.max(1,round2(m.price/_biF179)); /* [B179-C4] 이론 권리락 — 시가총액 불변(주가만 +12% 펌프 금지) */
+m.price=Math.max(1,round2(m.price/_biF179));                                                 
 if(m.prev!=null)m.prev=round2(m.prev/_biF179);
 if(m.basePrice)m.basePrice=round2(m.basePrice/_biF179);
 if(m.ipoPrice)m.ipoPrice=round2(m.ipoPrice/_biF179);
-const hBi179=p.stocks[id];if(hBi179){hBi179.qty=Math.round((hBi179.qty||0)*_biF179);if(hBi179.avgKrw)hBi179.avgKrw=round2(hBi179.avgKrw/_biF179);} /* 주주 전원 신주 비례 배정 */
+const hBi179=p.stocks[id];if(hBi179){hBi179.qty=Math.round((hBi179.qty||0)*_biF179);if(hBi179.avgKrw)hBi179.avgKrw=round2(hBi179.avgKrw/_biF179);}                     
 if(p.job&&p.job.options&&p.job.options.stockId===id){p.job.options.qty=Math.max(1,Math.round(p.job.options.qty*_biF179));p.job.options.strike=round2(p.job.options.strike/_biF179);}
 try{
 const rec=x4StRec(s,id);if(rec.prevClose)rec.prevClose=round2(rec.prevClose/_biF179);if(rec.open)rec.open=round2(rec.open/_biF179);if(rec.shortQty)rec.shortQty=Math.round(rec.shortQty*_biF179);
@@ -55250,7 +55228,7 @@ const rec=x4StRec(s,id);
 if(rec.delist)return fail('이미 정리매매 중입니다');
 rec.delist={daysLeft:7,reason:'관리종목 지정·상장적격성 실질심사'};
 pushNews(s,{tag:'[관리종목]',cat:'kr',headline:sd.name+' 관리종목 지정 — 7일간 상장폐지 정리매매 (가격제한폭 없음)',body:'정리매매 기간 하루 +200% 기사회생 또는 0원 휴지조각으로 갈린다.',kind:'warn'});
-pushFeed(s,sd.name+' 상장폐지 정리매매 개시 (7일 · 가격제한폭 없음)','warn'); /* [B183-B2] */
+pushFeed(s,sd.name+' 상장폐지 정리매매 개시 (7일 · 가격제한폭 없음)','warn');                
 return ok({rec:rec.delist});
 }
 if(kind==='coinBuyQty'||kind==='coinSellQty'){
@@ -55363,7 +55341,7 @@ if(!stk.contest.active)return fail('참가 중인 투자대회가 없습니다')
 return x4FinishContest(s,false);
 }
 if(kind==='vipOpen'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용 VIP 리딩방입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(stk.vip.active)return fail('이미 VIP 리딩방을 운영 중입니다');
 const plan=X4S.VIP_PLANS.find(function(x){return x.id===arg;})||X4S.VIP_PLANS[0];
 stk.vip={active:true,plan:plan.id,members:plan.members,fee:plan.fee,dumped:0,heat:0,revenue:0};
@@ -55371,7 +55349,7 @@ pushFeed(s,plan.name+' 개설 — 회원 '+plan.members+'명 · 월 회비 '+fmt
 return ok({vip:stk.vip});
 }
 if(kind==='vipPump'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!stk.vip.active)return fail('VIP 리딩방이 없습니다');
 const id=arg;const sd=stockByIdIn(s,id),m=s.stocks[id];if(!sd||!m)return fail('종목 없음');
 const cd=x4CdLeft(s,'vipPump');if(cd>0)return fail('쿨다운 '+cd+'일');
@@ -55381,14 +55359,14 @@ x4CdSet(s,'vipPump',7);
 return ok();
 }
 if(kind==='vipDump'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 if(!stk.vip.active)return fail('VIP 리딩방이 없습니다');
 const id=arg;const sd=stockByIdIn(s,id),m=s.stocks[id];const h=p.stocks[id];
 const qty=h?h.qty:0;if(qty<=0)return fail('넘길 물량이 없습니다');
 const total=Math.round(round2((sd?stockKrw(s,sd):m.price)*1.05)*qty);cashDelta(p,+(total));p.lifetime.earned+=total;
 if(h.avgKrw)p.lifetime.stockProfit=(p.lifetime.stockProfit||0)+(total-Math.round(h.avgKrw*qty));
 delete p.stocks[id];m.price=round2(m.price*0.82);
-try{recheckControlLine(s,id);}catch(eCtl179e){} /* [B179-C5] 전량 떠넘기기 직후 경영권 유지선 재검사 */
+try{recheckControlLine(s,id);}catch(eCtl179e){}                                       
 stk.vip.dumped++;stk.vip.heat=clamp(stk.vip.heat+30,0,100);
 pushFeed(s,'VIP 리딩방 회원에게 '+sd.name+' 물량 전량 떠넘기기 +'+fmtWonX(total)+' — 유사수신·자본시장법 구속 리스크!','warn');
 if(rnd()<clamp(stk.vip.heat/200,0.05,0.8)){
@@ -55585,7 +55563,7 @@ pushNews(s,{tag:'[테마]',cat:'kr',headline:def.headline+' — 「'+def.name+'�
 }
 if(rnd()<0.02){
 const cands=stockList(s).filter(function(x){return x.market==='KR'&&x.x4&&!x4StRec(s,x.id).delist&&!s.stocks[x.id].halted;});
-if(cands.length){const sd=x4PickFrom(cands);x4StRec(s,sd.id).delist={daysLeft:7,reason:'관리종목 지정·상장적격성 실질심사'};pushNews(s,{tag:'[관리종목]',cat:'kr',headline:sd.name+' 관리종목 지정 — 7일 정리매매',body:'상장폐지 정리매매가 시작돼 가격제한폭 없이 매매된다.' /* [B183-B2] */,kind:'warn'});}
+if(cands.length){const sd=x4PickFrom(cands);x4StRec(s,sd.id).delist={daysLeft:7,reason:'관리종목 지정·상장적격성 실질심사'};pushNews(s,{tag:'[관리종목]',cat:'kr',headline:sd.name+' 관리종목 지정 — 7일 정리매매',body:'상장폐지 정리매매가 시작돼 가격제한폭 없이 매매된다.'                ,kind:'warn'});}
 }
 const krAll=stockList(s);const hotC=[];
 for(let hi0=0;hi0<krAll.length;hi0++){
@@ -55617,7 +55595,7 @@ if(stk.darkAudit.heat>0){stk.darkAudit.heat=Math.max(0,stk.darkAudit.heat-1);if(
 if(stk.illegalCollect.heat>0){stk.illegalCollect.heat=Math.max(0,stk.illegalCollect.heat-1);if(rnd()<stk.illegalCollect.heat/1800){const fine=Math.round(stk.illegalCollect.fee*2);cashFloorSub(p,(fine));p.lifetime.spent+=fine;imprisonPlayer(s,{days:240,reason:'채권의 공정한 추심에 관한 법률 위반 — 불법 추심',severity:'high'});stk.illegalCollect.heat=0;pushFeed(s,'불법 야간·협박 추심 적발! 채권추심법 위반 구속 240일 + '+fmtWonX(fine),'bad');}}
 if(stk.bribeEval.heat>0){stk.bribeEval.heat=Math.max(0,stk.bribeEval.heat-1);if(rnd()<stk.bribeEval.heat/1800){const fine=Math.round(stk.bribeEval.fee*3);cashFloorSub(p,(fine));p.lifetime.spent+=fine;imprisonPlayer(s,{days:400,reason:'뇌물 안전진단 등급 조작·중대재해처벌법 위반',severity:'high'});stk.bribeEval.heat=0;pushFeed(s,'뇌물 안전진단 등급 조작 적발! 붕괴 사고 — 중대재해·구속 400일 + '+fmtWonX(fine),'bad');pushNews(s,{tag:'[속보]',cat:'crash',headline:'안전진단 등급 조작 붕괴 사고 — 책임자 구속',body:'뇌물을 받고 D·E등급을 조작한 사실이 드러났다.',kind:'bad'});}}
 if(stk.manip.heat>0){
-if(rnd()<clamp(stk.manip.heat/360,0.01,0.5)){ /* [B179-C3] manip.heat 단속 확률 롤 — 허수 주문·시세조종 */
+if(rnd()<clamp(stk.manip.heat/360,0.01,0.5)){                                                
 const _raidFine179=Math.round(Math.max(priceOf(s,100000000),(stk.manip.sack||0)*3));
 cashFloorSub(p,(_raidFine179));p.lifetime.spent+=_raidFine179;
 imprisonPlayer(s,{days:540,reason:'자본시장법 위반 — 시세조종·허수 주문',severity:'critical'});
@@ -55696,7 +55674,7 @@ pushFeed(s,'세무·이전가격 고액 자문 수임 '+fmtWonX(fee),'good');
 x4CdSet(s,'big4_tax',25);return ok({fee:fee});
 }
 if(act==='poorAudit'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용 부실감사 기능입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const sd=stockByIdIn(s,a2);if(!sd||sd.market!=='KR')return fail('대상 상장 종목을 선택하세요');
 const cd=x4CdLeft(s,'big4_poor');if(cd>0)return fail('부실감사 쿨다운 '+cd+'일');
 const fee=x4FirmFee(s,1500000000);cashDelta(p,+(fee));p.lifetime.earned+=fee;
@@ -55749,7 +55727,7 @@ pushFeed(s,'재산조회·계좌/부동산 강제집행 연계 — 집행 수수
 x4CdSet(s,'debt_seize',30);return ok({fee:fee});
 }
 if(act==='illegalCollect'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용 불법 추심 기능입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cd=x4CdLeft(s,'debt_illegal');if(cd>0)return fail('불법 추심 쿨다운 '+cd+'일');
 const fee=x4FirmFee(s,120000000);cashDelta(p,+(fee));p.lifetime.earned+=fee;
 stk.illegalCollect.heat=clamp(stk.illegalCollect.heat+30,0,100);stk.illegalCollect.fee+=fee;
@@ -55770,7 +55748,7 @@ if(act==='safetyEval'||act==='bribeEval'){
 const rid=arg2||p.regionId;const reg=W.REGIONS[rid];if(!reg)return fail('대상 구역 오류');
 const rs=s.regions[rid];
 if(act==='bribeEval'){
-if(!x4Adult(s))return fail('성인 모드(19세) 전용 뇌물 등급 조작입니다');
+if(!x4Adult(s))return { ok: false, reason: 'public_disabled', msg: '이용할 수 없습니다' };
 const cd=x4CdLeft(s,'eng_bribe');if(cd>0)return fail('쿨다운 '+cd+'일');
 const fee=x4FirmFee(s,200000000);cashDelta(p,+(fee));p.lifetime.earned+=fee;
 stk.redev[rid]={grade:'E',approved:true,bribe:true,at:now};
@@ -56547,7 +56525,7 @@ function selfdevReqReasons(s,r){
 const p=s&&s.player;const out=[];
 if(!p||!r)return out;
 const minAge=r.minAge||19;
-if(ageOf(s)<minAge)out.push('만 '+minAge+'세 이상만 이용할 수 있습니다');
+if(ageOf(s)<minAge)out.push((minAge===19?'성인':('만 '+minAge+'세'))+' 이상만 이용할 수 있습니다');
 if(r.needEdu==='univ'){
 const deg=p.edu&&p.edu.degree;
 if(['univ','master','phd'].indexOf(deg)<0)out.push('대졸 이상만 이용할 수 있습니다');
@@ -56974,7 +56952,7 @@ sim.corpRegionGlow=corpRegionGlow;sim.stockHqRegionOf=stockHqRegionOf;
 sim.recommendNextAction=recommendNextAction;
 sim.familyMotto=familyMotto;sim.familyMottoFx=familyMottoFx;sim.successionPreview=successionPreview;
 sim.succeedTo=succeedTo;sim.ageYearsAt=ageYearsAt;
-sim.clanStateB200=clanStateB200;sim.clanHeadsB200=clanHeadsB200;sim.clanRelationB200=clanRelationB200;sim.clanMemberB200=clanMemberB200;sim.clanMonthlyB200=clanMonthlyB200;sim.clanRecordSuccessionB200=clanRecordSuccessionB200;sim.clanRecruitB200=clanRecruitB200;sim.clanSupportB200=clanSupportB200;sim.clanInteractB200=clanInteractB200;sim.clanSupportCostB200=clanSupportCostB200;sim.clanBetrayalMultB200=clanBetrayalMultB200;sim.clanAddChildB200=clanAddChildB200;sim.clanPruneB200=clanPruneB200;sim.CLAN_B200=CLAN_B200; /* [CLAN-B200-X] */
+sim.clanStateB200=clanStateB200;sim.clanHeadsB200=clanHeadsB200;sim.clanRelationB200=clanRelationB200;sim.clanMemberB200=clanMemberB200;sim.clanMonthlyB200=clanMonthlyB200;sim.clanRecordSuccessionB200=clanRecordSuccessionB200;sim.clanRecruitB200=clanRecruitB200;sim.clanSupportB200=clanSupportB200;sim.clanInteractB200=clanInteractB200;sim.clanSupportCostB200=clanSupportCostB200;sim.clanBetrayalMultB200=clanBetrayalMultB200;sim.clanAddChildB200=clanAddChildB200;sim.clanPruneB200=clanPruneB200;sim.CLAN_B200=CLAN_B200;                    
 sim.familyRoleDef=familyRoleDef;sim.familyRoster=familyRoster;sim.familyManorDef=familyManorDef;sim.familyRivalsSummary=familyRivalsSummary;
 sim.familyInflGain=familyInflGain;sim.activeFamilyAlerts=activeFamilyAlerts;sim.familyHouseOf=familyHouseOf;
 sim.familyMonthly=familyMonthly;sim.ensureFamilyAlerts=ensureFamilyAlerts;sim.familyAlertPush=familyAlertPush;
@@ -57953,7 +57931,7 @@ function geoAuthorityLabel(s){
 const p=s&&s.player;if(!p)return'';
 if(p.pol&&p.pol.office&&p.pol.office.type==='presidential')return'대통령';
 if(p.job&&p.job.id==='executive'&&p.job.rankIdx>=EXEC_RANK.PRESIDENT)return'대통령 (행정부 수반)';
-try{if(scopeDelegateOf(s,'country','kr'))return b218CountryDelegateLabel(s,'kr');}catch(e0){} /* [B218] */
+try{if(scopeDelegateOf(s,'country','kr'))return b218CountryDelegateLabel(s,'kr');}catch(e0){}             
 const n=nationControlInfo(s);
 if(n&&n.length){const c0=W.COUNTRY_MAP[n[0].countryId];return'국가 원수 · '+(c0?c0.name:n[0].countryId)+' 장악';}
 return'';
@@ -57969,7 +57947,7 @@ const p=s&&s.player;if(!p||!p.job||p.job.id!=='executive')return'';
 const gid=execRankGroupId(p.job.rankIdx);if(!gid)return'';
 const jp=jobPostOf(s,gid);return jp?jp.post.name:'';
 }
-function hasTradeAuthority(s){return hasDiploAuthority(s);} /* [B231] 외교·통상 권한 통일 — 단순 과반 점령(nationControlInfo)만으로는 열리지 않음 */
+function hasTradeAuthority(s){return hasDiploAuthority(s);}                                                                  
 function tradeAuthorityLabel(s){
 if(execVice1Plus(s)){
 const t=execPostTitle(s);if(t)return t;
@@ -58431,7 +58409,7 @@ msg+=' · [배당 80%+ 면세] 법인세 0원 · 절세 '+fmtWonX(txAgm.saved);
 try{recordCorpEvent(s,a.stockId,{kind:'dividend',kindLabel:'배당정책 변경 공시 · 배당 80%+ 법인세 면제',title:st.name+' 주주총회 — 배당 확대 가결 · 배당 80%+ 법인세 면제',summary:'배당성향 '+Math.round(m.payoutRatio*100)+'% · 법인세 0원 · 절세 '+fmtWonX(txAgm.saved),keyMatters:['배당성향: '+Math.round(m.payoutRatio*100)+'%','법인세: 0원 (배당 80%+ 면세)','절세액: '+fmtWonX(txAgm.saved)]});}catch(eRcAgm){}
 }
 }else if(choice==='pay'){
-const bonus=Math.round(Math.max(1000000*priceIndexOf(s),(fin?(fin.netProfit||0):0)*0.01)); /* [B203-E26] 대표이사 성과급 하한 π 연동 */
+const bonus=Math.round(Math.max(1000000*priceIndexOf(s),(fin?(fin.netProfit||0):0)*0.01));                                  
 cashDelta(p,+(bonus));p.lifetime.earned+=bonus;
 ledgerAdd(s,'급여','㈜'+st.name+' 대표이사 성과급 (임원 보수 안건)',bonus,false,[{k:'급여',t:'㈜'+st.name+' 임원 보수 안건 — 대표이사 성과급 (회사 지급)',a:bonus}]);
 c.trustBonus=clamp((c.trustBonus||0)-5,-60,60);
@@ -58777,7 +58755,7 @@ const cur=0;
 return{
 show:true,age:age,stepIndex:cur,steps:steps,
 line:'🎯 첫 목표: '+steps.map(function(st,i){return(i===cur?'▶':'')+st.label;}).join(' → ')+' · 지금은 '+steps[cur].label,
-guide:'식사·수면으로 건강을 챙기고 8세부터 학업 → 19세 취업·창업 → 주식·부동산 → 가문·영토 순서로 키웁니다'
+guide:'식사·수면으로 건강을 챙기고 8세부터 학업 → 성인 취업·창업 → 주식·부동산 → 가문·영토 순서로 키웁니다'
 };
 }
 function phase13Daily(s,d){
@@ -59031,7 +59009,7 @@ inhEst=donationPay>0?successionTaxEstimate(s,{discount:inheritDiscount,rivalPena
 }
 const poolAfterDonate=cashPool-donationPay;
 const inhTaxPaid=Math.min(poolAfterDonate,inhEst.taxAmt);
-const _trustFeeW=(willActive&&ensureFamily(s).trust&&ensureFamily(s).trust.on&&!(typeof fin3TrustFeeWaived==='function'&&fin3TrustFeeWaived(s)))?Math.max(0,Math.min(poolAfterDonate-inhTaxPaid,Math.round(inhEst.netEstate*0.005))):0; /* [B197-F1c] succeedTo 와 같은 검인 수수료 면제 판정 */
+const _trustFeeW=(willActive&&ensureFamily(s).trust&&ensureFamily(s).trust.on&&!(typeof fin3TrustFeeWaived==='function'&&fin3TrustFeeWaived(s)))?Math.max(0,Math.min(poolAfterDonate-inhTaxPaid,Math.round(inhEst.netEstate*0.005))):0;                                             
 const cashKeepTotal=poolAfterDonate-inhTaxPaid-_trustFeeW;
 const spouseAlive=!!(p.love&&p.love.married&&p.spouse);
 const otherKidsN=Math.max(0,((p.children||[]).length)-1);
@@ -59529,7 +59507,7 @@ const st=v.state;
 sim.state=st;
 const norm=normalizeState(st);
 try{sanitizeStateNumbers(norm,true);}catch(eSn){}
-if(!norm.settings)norm.settings={adultMode:false};
+if(!norm.settings)norm.settings={};
 if(!norm.time)norm.time={speed:1,secAccum:0};
 if(typeof norm.time.speed!=='number'||!isFinite(norm.time.speed))norm.time.speed=1;
 sim.state=norm;
@@ -59537,7 +59515,7 @@ sim.state.slot=n;sim.state.savedAt=Date.now();
 const wroteImp=writeSlot(n,sim.state);
 if(!wroteImp){sim.saveError=true;sim.state=prev;try{setActiveSlot(prevActive);}catch(eW0){}return fail('세이브 쓰기 실패 — 저장 공간이 부족합니다. 비어 있는 슬롯을 정리하세요');}
 setActiveSlot(n);
-try{if(!isSeasonState(sim.state))sim.setRng((typeof sim.state.rng==='number'&&isFinite(sim.state.rng))?(sim.state.rng>>>0):0);}catch(eRng2){} /* [B170] 저장된 RNG 상태 복원 */
+try{if(!isSeasonState(sim.state))sim.setRng((typeof sim.state.rng==='number'&&isFinite(sim.state.rng))?(sim.state.rng>>>0):0);}catch(eRng2){}                           
 sim.saveError=false;
 return ok({slot:n,meta:slotMetaOf(sim.state),name:sim.state.player.name});
 }catch(e){
@@ -59589,10 +59567,10 @@ if(!Array.isArray(_on.deferred))_on.deferred=[];
 if(!Array.isArray(s.analyticsQueue))s.analyticsQueue=[];
 if(!s.daily||typeof s.daily!=='object')s.daily={};
 if(!s.factions||typeof s.factions!=='object')s.factions={};
-try{const _bdX4=s.x4&&s.x4.stock&&s.x4.stock.board;if(Array.isArray(_bdX4)&&_bdX4.some(function(b){return b&&typeof b.text==='string'&&/VI\s*발동|단일가/.test(b.text);}))s.x4.stock.board=_bdX4.filter(function(b){return!(b&&typeof b.text==='string'&&/VI\s*발동|단일가/.test(b.text));});}catch(eBd193){} /* [B193-VI] 구세이브 종토방에 남은 제거된 VI·단일가 문구 자동 청소 */
+try{const _bdX4=s.x4&&s.x4.stock&&s.x4.stock.board;if(Array.isArray(_bdX4)&&_bdX4.some(function(b){return b&&typeof b.text==='string'&&/VI\s*발동|단일가/.test(b.text);}))s.x4.stock.board=_bdX4.filter(function(b){return!(b&&typeof b.text==='string'&&/VI\s*발동|단일가/.test(b.text));});}catch(eBd193){}                                                 
 if(!p.clothes||typeof p.clothes!=='object')p.clothes={owned:['basic'],wearing:'basic',pending:[]};
 if(!p.military||typeof p.military!=='object')p.military={status:'none',branch:null,startClock:null,endClock:null};
-/* [B196] 구세이브 호환 — 군필·면제·복무 중이면 연기 플래그 정리(재통지 방지) */
+                                                     
 try{if(['done','exempt','serving','served'].indexOf(p.military.status)>=0&&p.flags){p.flags.militaryDeferred=false;}}catch(eMilNorm){}
 if(!p.body||typeof p.body!=='object')p.body={heightCm:175,weightKg:68,intakeToday:0,burnToday:0,type:'표준'};
 if(!p.needs||typeof p.needs!=='object')p.needs={hunger:70,fatigue:75,stress:15,social:60};
@@ -59610,7 +59588,7 @@ if(typeof s.time.speed!=='number')s.time.speed=1;
 if(typeof s.time.secAccum!=='number')s.time.secAccum=0;
 try{ensureRealm(s);}catch(eRm){}
 migrateRegions(s);
-ensurePlayerExtras(p);ensureEduTier(p);ensureEduExtras(p);ensureStats(s);ensureGov(s);ensurePublicFunds(s);ensureBaccara(s);ensureInsurance(p);initFutures(s);ensureZoning(s);
+ensurePlayerExtras(p);ensureEduTier(p);ensureEduExtras(p);ensureStats(s);ensureGov(s);ensurePublicFunds(s);_rw_q_1(s);ensureInsurance(p);initFutures(s);ensureZoning(s);
 try{ensureConstruction(s);}catch(eConNorm){}
 try{ensureHousing(s);}catch(eHsNorm){}
 try{ensureFxRates(s);}catch(eFxNorm){}
@@ -59737,7 +59715,7 @@ if(p.org===undefined)p.org=null;
 ensureLiving(s);
 ensureExt(s);
 if(typeof ensureX4==='function')ensureX4(s);
-try{pruneDelistedCoinCandles(s);}catch(eCnPr183){} /* [B183-COINC] 구세이브 로드 시 비상장·폐지 코인 캔들 자동 정리 */
+try{pruneDelistedCoinCandles(s);}catch(eCnPr183){}                                                
 try{ensureFin(s);}catch(eFin0){}
 try{
 const ec=ensureEcon(s);
@@ -59761,7 +59739,7 @@ l.shark=true;_sharkSeen=true;return true;
 });
 if(_sharkCut>0&&Array.isArray(s.feed))pushFeed(s,'미성년·중복 단기대출 '+_sharkCut+'건 자동 정리 — 대출 기록 취소','info');
 }
-try{ensureLoanExtras(p);const _adN=!!(s.settings&&s.settings.adultMode);const _ageN=ageOf(s);if(Array.isArray(p.loans)){const _il=p.loans.filter(function(l){return l&&l.productId==='illegal_loan'&&(!_adN||_ageN<19);});if(_il.length){_il.forEach(function(l){try{illegalLoanToLegal(s,l,{interestFree:true,reason:'normalize'});}catch(eCvN){}});pushFeed(s,'성인 모드·연령 경계로 미등록 단기대출 '+_il.length+'건이 합법 무이자 분할상환 채무로 전환되었습니다 (원금 상환 의무 유지)','info');}}}catch(eLoanNm){}
+try{ensureLoanExtras(p);const _adN=!!(s.settings&&false);const _ageN=ageOf(s);if(Array.isArray(p.loans)){const _il=p.loans.filter(function(l){return l&&l.productId==='illegal_loan'&&(!_adN||_ageN<19);});if(_il.length){_il.forEach(function(l){try{illegalLoanToLegal(s,l,{interestFree:true,reason:'normalize'});}catch(eCvN){}});pushFeed(s,''+_il.length+'건이 합법 무이자 분할상환 채무로 전환되었습니다 (원금 상환 의무 유지)','info');}}}catch(eLoanNm){}
 const _droppedPending=sanitizePending(s);
 if(_droppedPending)console.warn('dropped broken pending events:',_droppedPending);
 if(s.player&&s.execViceVer==null){
@@ -59799,13 +59777,13 @@ const s=decodeSaveState(raw);if(!quickSaveValid(s)||s.ver!==1)return false;
 sim.state=s;
 sim.state=normalizeState(s);
 try{sanitizeStateNumbers(sim.state,true);}catch(eSn){}
-if(!sim.state.settings)sim.state.settings={adultMode:false};
+if(!sim.state.settings)sim.state.settings={};
 if(!sim.state.time)sim.state.time={speed:1,secAccum:0};
-if(!sim.state.casino)sim.state.casino=null;
+if(!sim.state._rw_q_0)sim.state._rw_q_0=null;
 if(!sim.state.nts)sim.state.nts={auditAt:0,seizeAt:0};
 if(!sim.state.flips)sim.state.flips=[];
 sim.state.slot=n;
-try{if(!isSeasonState(sim.state))sim.setRng((typeof sim.state.rng==='number'&&isFinite(sim.state.rng))?(sim.state.rng>>>0):0);}catch(eRng0){} /* [B170] 저장된 RNG 상태 복원 */
+try{if(!isSeasonState(sim.state))sim.setRng((typeof sim.state.rng==='number'&&isFinite(sim.state.rng))?(sim.state.rng>>>0):0);}catch(eRng0){}                           
 setActiveSlot(n);
 const _splitMigrated=!!sim.state._splitMigrated;delete sim.state._splitMigrated;
 if(_splitMigrated){try{if(!sim.state.savedAt)sim.state.savedAt=Date.now();writeSlot(n,sim.state);}catch(eMig){}}
@@ -59869,7 +59847,7 @@ sim.getActiveSlot=getActiveSlot;sim.setActiveSlot=setActiveSlot;
 sim.listSlots=listSlots;sim.firstEmptySlot=firstEmptySlot;sim.slotMetaOf=slotMetaOf;
 sim.SLOT_COUNT=SLOT_COUNT;sim.saveError=false;sim.SLOT_MEMO_MAX=SLOT_MEMO_MAX;sim.getSlotMemo=getSlotMemo;sim.setSlotMemo=setSlotMemo;
 sim.globalSearch=globalSearch;sim.SEARCH_MENUS=SEARCH_MENUS;sim.searchNormStr=searchNormStr;
-sim._encodeSaveState=encodeSaveState;sim._decodeSaveState=decodeSaveState;sim.pruneDelistedCoinCandles=pruneDelistedCoinCandles; /* [B183-COINC] */
+sim._encodeSaveState=encodeSaveState;sim._decodeSaveState=decodeSaveState;sim.pruneDelistedCoinCandles=pruneDelistedCoinCandles;                   
 sim._utf8Encode=utf8Encode;sim._utf8Decode=utf8Decode;sim._lzwEncode=lzwEncode;sim._lzwDecode=lzwDecode;
 sim.advanceMinutes=advanceMinutes;
 try{migrateLegacySave();}catch(e){}
@@ -60154,7 +60132,7 @@ sim.housingTenantDeposit=housingTenantDeposit;sim.housingOwnedValue=housingOwned
 sim.estatePortfolio=estatePortfolio;sim.housingHoldingTax=housingHoldingTax;sim.estateLoanQuote=estateLoanQuote;sim.estateMaxLoan=estateMaxLoan;
 sim.loanHouseList=loanHouseList;sim._H1_OK=true;
 sim._H3_OK=true;
-sim.ensurePremises=ensurePremises;sim.premiseKindOf=premiseKindOf;sim.premiseKindLabel=premiseKindLabel;sim.premiseListingsForRegion=premiseListingsForRegion;sim.premiseListings=premiseListings;sim.premiseListingByLid=premiseListingByLid;sim.premiseRecommend=premiseRecommend;sim.premiseLease=premiseLease;sim.premiseBuy=premiseBuy;sim.premiseRenovate=premiseRenovate;sim.premisePermit=premisePermit;sim.premiseEnd=premiseEnd;sim.premiseMonthly=premiseMonthly;sim.premiseDaily=premiseDaily;sim.premiseRevMult=premiseRevMult;sim.bizPremiseBucket=bizPremiseBucket;sim.bizPremiseBucketLabel=bizPremiseBucketLabel;sim.bizPremiseOptions=bizPremiseOptions;sim.closeBiz=closeBiz;sim.mgrAutoSettleTax=mgrAutoSettleTax;sim.bizManagerAutoOn=bizManagerAutoOn;sim.actions.closeBiz=closeBiz;sim.dismissClosedBiz=dismissClosedBiz;sim.actions.dismissClosedBiz=dismissClosedBiz; /* [B217] */
+sim.ensurePremises=ensurePremises;sim.premiseKindOf=premiseKindOf;sim.premiseKindLabel=premiseKindLabel;sim.premiseListingsForRegion=premiseListingsForRegion;sim.premiseListings=premiseListings;sim.premiseListingByLid=premiseListingByLid;sim.premiseRecommend=premiseRecommend;sim.premiseLease=premiseLease;sim.premiseBuy=premiseBuy;sim.premiseRenovate=premiseRenovate;sim.premisePermit=premisePermit;sim.premiseEnd=premiseEnd;sim.premiseMonthly=premiseMonthly;sim.premiseDaily=premiseDaily;sim.premiseRevMult=premiseRevMult;sim.bizPremiseBucket=bizPremiseBucket;sim.bizPremiseBucketLabel=bizPremiseBucketLabel;sim.bizPremiseOptions=bizPremiseOptions;sim.closeBiz=closeBiz;sim.mgrAutoSettleTax=mgrAutoSettleTax;sim.bizManagerAutoOn=bizManagerAutoOn;sim.actions.closeBiz=closeBiz;sim.dismissClosedBiz=dismissClosedBiz;sim.actions.dismissClosedBiz=dismissClosedBiz;             
 sim.plotAdjacency=plotAdjacency;sim.plotTouch=plotTouch;sim.plotMarketValueOf=plotMarketValueOf;sim.plotTenantCountOf=plotTenantCountOf;sim.plotBuyout=plotBuyout;sim.plotOfferNeighbor=plotOfferNeighbor;sim.plotEvictTenants=plotEvictTenants;sim.plotDemolish=plotDemolish;sim.plotSellBuilt=plotSellBuilt;sim.plotMerge=plotMerge;sim.plotMergeAuto=plotMergeAuto;sim.plotSplit=plotSplit;sim.plotSellPart=plotSellPart;sim.plotGift=plotGift;sim.plotRentOut=plotRentOut;sim.plotPreSale=plotPreSale;sim.plotZoneChange=plotZoneChange;sim.plotConstruct=plotConstruct;sim.plotConstructComplete=plotConstructComplete;sim.plotRecommend=plotRecommend;sim.plotExpropriate=plotExpropriate;sim.phase12H3Daily=phase12H3Daily;sim.plotAssetValueOf=plotAssetValueOf;
 sim._H2_OK=true;
 sim.cheongOpen=cheongOpen;sim.cheongDeposit=cheongDeposit;sim.cheongMonthlySet=cheongMonthlySet;sim.cheongAutoSet=cheongAutoSet;
@@ -61543,7 +61521,7 @@ sim.airForceCats=AF_CAT_KO;sim.airForcePilotStages=function(){const d=_airForceD
 sim.airForceTierOf=function(tier){const d=_airForceDef();return d?(d.units.find(function(c){return c.tier===+tier||c.cls===tier;})||null):null;};
 sim.AIRFORCE_CONV_KO=AIRFORCE_CONV_KO;
 try{sim._int={ensureX3:ensureX3,pushFeed:pushFeed,ledgerAdd:ledgerAdd,pSetCert:pSetCert,die:die,clamp:clamp,DAY_MIN:DAY_MIN,W:W,L:L,newUid:newUid,zHash:zHash,addStat:addStat,x3HasB:x3HasB,priceOf:priceOf,fmtWonX:fmtWonX};}catch(eArInt){}
-try{sim._int.EVENTS=EVENTS;sim._int.pushPending=pushPending;}catch(ePce215){} /* [B215] */
+try{sim._int.EVENTS=EVENTS;sim._int.pushPending=pushPending;}catch(ePce215){}             
 const RW_DAILY_BUS=(function(){
 var ops=[],byName={},memo=(typeof WeakMap==='function')?new WeakMap():null;
 var runs=0,errors=0,lastErrors=[],trace=[],runningState=null;
@@ -61599,7 +61577,7 @@ sim.dailyBus=api;sim.RW_DAILY_BUS=api;root.RW_DAILY_BUS=api;
 sim.electDailyTick=fn;
 return api;
 })();
-/* ===== [CAR-OPT-B150] engine-sim.js 내부 추가 함수 (출고 후 애프터마켓 옵션 장착 · 도색/래핑) ===== */
+                                                                                  
 function installCarOption(id, optId) {
   const s = S(), p = s && s.player;
   if (!p || !p.vehicles) return fail('상태 없음');
@@ -61613,7 +61591,7 @@ function installCarOption(id, optId) {
   CO.ensure(p);
   const cur = (p.vehicles.options[id] || []).slice();
   if (cur.indexOf(optId) >= 0) return fail('이미 장착된 옵션입니다');
-  const pr = CO.optionPriceFor(v, def, true); // 애프터마켓: 부품비 + 공임 8%
+  const pr = CO.optionPriceFor(v, def, true);                      
   const total = pr.price + pr.labor;
   if (p.cash < total) return fail('현금 부족 (옵션 ' + fmtWonX(pr.price) + ' + 공임 ' + fmtWonX(pr.labor) + ' = ' + fmtWonX(total) + ' 필요)');
   cashDelta(p,-(total)); p.lifetime.spent += total;
@@ -61651,8 +61629,8 @@ function setCarPaint(id, colorId, customHex) {
 sim.installCarOption = installCarOption;
 sim.setCarPaint = setCarPaint;
 
-/* [B198] 국회 국방위원회(def) 병역법 개정안 6종 — 독립 정책 객체 s.policy.military (196배치와 상태 분리, milPolicyOf)
- *  female_conscription / repeal_female_conscription / volunteer_army / restore_conscription / conscript_period_down / conscript_period_up */
+                                                                                           
+                                                                                                                                             
 var MIL_POLICY_LAW_IDS=['female_conscription','repeal_female_conscription','volunteer_army','restore_conscription','conscript_period_down','conscript_period_up'];
 var MIL_POLICY_ADJ_BRANCHES={active:1,public:1,navy:1,air:1,marine:1,army:1};
 var MIL_POLICY_MONTH_MIN=12,MIL_POLICY_MONTH_MAX=30,MIL_POLICY_DELTA_STEP=6,MIL_POLICY_DELTA_MIN=-12,MIL_POLICY_DELTA_MAX=12;
@@ -61746,7 +61724,7 @@ if(m.status&&m.status!=='none')return 0;
 if(!p.flags)p.flags={};
 var f=p.flags;
 var age=ageOf(s);if(!(age>=18))return 0;
-/* [B213] F2 만 36세 이상 미필 — 징병 검사·입영 통지 중단·연기 플래그 정리·연령 초과 면제 */
+                                                               
 if(milDraftAgeOver(age)){milAgeOverExemptIfDue(s,p);return 0;}
 if(typeof f.militaryDeferUntilClock==='number'&&f.militaryDeferUntilClock>0&&s.clock<f.militaryDeferUntilClock)return 0;
 var isF=p.gender==='f';
@@ -61860,7 +61838,7 @@ try{milPolicyDailyTick(s);}catch(eT198){}
 return true;
 }catch(eRev198){return false;}
 }
-function milPolicyCardInfo(s){ /* [B205-E12] 병역 정책 현황 카드 데이터 — 196(징병 현실화)+198(병역법 6종) 요약 · 읽기 전용(상태 변경 0) */
+function milPolicyCardInfo(s){                                                                               
 try{
 var p=s&&s.player;if(!p)return null;
 var mp=ensureMilPolicy(s);if(!mp)return null;
@@ -61872,7 +61850,7 @@ var m=p.military||{};var st=m.status||'none';
 var stLabel=st==='serving'?'복무 중':st==='done'?'군필':st==='exempt'?'면제':st==='served'?'복무 완료':'미필 (병역 미확정)';
 var brKo={active:'육군',army:'육군',navy:'해군',air:'공군',marine:'해병대',public:'공익요원(사회복무요원)',mo:'군의관',ph:'공보의',ind:'산업기능요원'};
 var stNote='';
-if(st==='serving'){stNote=(brKo[m.branch]||m.branch||'복무')+(m.officerRank?' '+m.officerRank:'')+(m.endClock&&s.clock<m.endClock?' · D-'+Math.max(0,Math.ceil((m.endClock-s.clock)/DAY_MIN /* [B209-F1] */)):'');}
+if(st==='serving'){stNote=(brKo[m.branch]||m.branch||'복무')+(m.officerRank?' '+m.officerRank:'')+(m.endClock&&s.clock<m.endClock?' · D-'+Math.max(0,Math.ceil((m.endClock-s.clock)/DAY_MIN                )):'');}
 else if(st==='exempt'&&m.exemptReason)stNote=String(m.exemptReason);
 else if(st==='done'&&m.branch&&brKo[m.branch])stNote=brKo[m.branch]+' 병역 완료';
 var f=p.flags||{};
@@ -61899,7 +61877,7 @@ countryName:km,isKR:KR,mode:mp.mode==='volunteer'?'volunteer':'conscript',female
 months:months,
 med:{license:medLic,trained:medTrained,rank:medTrained?'대위':'중위',months:36},
 status:st,statusLabel:stLabel,statusNote:stNote,
-defer:{active:!!f.militaryDeferred,untilAge:deferAge,untilClock:deferClock,untilDays:deferClock?Math.max(0,Math.ceil((deferClock-s.clock)/DAY_MIN /* [B209-F1] */)):0,studyLimitAge:limAge,studyEligible:studyEligible,usedDays:used.days,usedCount:used.count,maxDays:730,maxCount:5,canLimited:milPostponeCanUse(p),settled:milStatusSettled(p),age:age,conscriptTarget:KR&&milConscriptTarget(s,p)},
+defer:{active:!!f.militaryDeferred,untilAge:deferAge,untilClock:deferClock,untilDays:deferClock?Math.max(0,Math.ceil((deferClock-s.clock)/DAY_MIN                )):0,studyLimitAge:limAge,studyEligible:studyEligible,usedDays:used.days,usedCount:used.count,maxDays:730,maxCount:5,canLimited:milPostponeCanUse(p),settled:milStatusSettled(p),age:age,conscriptTarget:KR&&milConscriptTarget(s,p)},
 reasons:reasons,
 pendingNotice:pnd
 };
@@ -61907,7 +61885,7 @@ pendingNotice:pnd
 }
 function milPolicyInstall(){
 try{
-sim.milPolicyCardInfo=milPolicyCardInfo; /* [B205-E12] */
+sim.milPolicyCardInfo=milPolicyCardInfo;                 
 sim.ensureMilPolicy=ensureMilPolicy;sim.milPolicyOf=ensureMilPolicy;sim.milServiceMonths=milServiceMonths;
 sim.milConscriptTarget=milConscriptTarget;sim.milPolicyNoticeBlocked=milPolicyNoticeBlocked;
 sim.milPolicyDailyTick=milPolicyDailyTick;sim.milPolicyEnact=milPolicyEnact;sim.milPolicyRevert=milPolicyRevert;
@@ -61936,7 +61914,7 @@ o.label=c.label.replace(/(\d+)\s*개월/g,function(mo,n){var b=+n;if(b>=MIL_POLI
 var origRun=c.run;
 o.run=function(){
 var s2=S(),p2=s2&&s2.player;
-if(p2&&p2.military&&['done','exempt','serving','served'].indexOf(p2.military.status)>=0){try{if(s2&&Array.isArray(s2.pending))s2.pending=s2.pending.filter(function(e){return !e||e.defId!=='military_enlist';});}catch(eQ198_199){}return;} /* [B196+198-INTEG] settled 재입대 가드에서도 잔존 military_enlist 큐 제거(b196 D2 불변식 유지) */
+if(p2&&p2.military&&['done','exempt','serving','served'].indexOf(p2.military.status)>=0){try{if(s2&&Array.isArray(s2.pending))s2.pending=s2.pending.filter(function(e){return !e||e.defId!=='military_enlist';});}catch(eQ198_199){}return;}                                                                                 
 var ret=origRun.apply(this,arguments);
 try{milPolicyAfterEnlist(s2);}catch(eAfterRun198){}
 return ret;
@@ -61951,8 +61929,8 @@ ev.__b198Wrap=true;
 }
 }catch(eWrapOuter198){}
 }
-/* [B204] ===== 국회 법안 파이프라인 단일화 — 기존 LAWS 13종(199 이전 7 + 198 병역법 6)을 199 상임위 파이프라인으로 통합 =====
- * 즉시 시행 우회(enactLaw) 제거 → 발의 → 소관 상임위 → 법사위 체계·자구 심사 → 본회의 표결 → 공포·시행(위헌 원복 유지) */
+                                                                                             
+                                                                                   
 function b204LegacyDef(id){
 var meta=(L.B204_LEGACY_BILL_MAP&&L.B204_LEGACY_BILL_MAP[id])||null;
 if(!meta)return null;
@@ -61980,11 +61958,11 @@ function b204LegacyTargetCheck(def,target){
 if(!def||!def.target||def.target==='none')return '';
 if(!target)return '법안 대상을 선택하세요';
 if(def.target==='bizType'){if(!L.BIZ_MAP[target])return '대상 업종이 없습니다';return '';}
-if(def.target==='illegalBiz'){var bt=L.BIZ_MAP[target];if(!bt||!bt.illegal)return '지하 업종만 합법화할 수 있습니다 (인터넷 카지노·사설 토토 등)';return '';}
+if(def.target==='illegalBiz'){var bt=L.BIZ_MAP[target];if(!bt||!bt.illegal)return undefined;return '';}
 if(def.target==='region'){if(!W.REGIONS[target])return '대상 구역이 없습니다';return '';}
 return '';
 }
-function b204BillCooldown(s,lawId,target,def){ /* [B207] 같은 법안 반복 발의 스팸 방지 — 발의 후 7일 쿨다운 (7일 미만 차단 · 7일 경과 허용) */
+function b204BillCooldown(s,lawId,target,def){                                                                   
 try{
 var cdMin=7*DAY_MIN;
 var arr=assemblyBillsOf(s);
@@ -61998,7 +61976,7 @@ if(elapsed<cdMin){var rem=Math.ceil((cdMin-elapsed)/DAY_MIN);return '같은 법�
 }catch(eB207cd){}
 return '';
 }
-function b204LegacyNews(s,bill,def,detail){ /* [B207] 기존 법률 13종 가결 [속보] 뉴스 피드 복원 — effects 없음(지지율 이중 가산 0 · 순수 피드 로그) */
+function b204LegacyNews(s,bill,def,detail){                                                                             
 try{
 var tgt=(bill&&bill.target)?bill.target:null;
 var tail=(tgt&&W.REGIONS[tgt])?W.REGIONS[tgt].fullName+' 지가·세수 변동 (+3%)':(detail||'정책 변화');
@@ -62023,7 +62001,7 @@ return null;
 function b204LegacyGate(s,lawId,target,p){
 var g=ensureGov(s);
 if(lawId==='corp_tax_down'||lawId==='corp_tax_up'){var cd=g.corpTaxDelta||0;if(lawId==='corp_tax_down'&&cd<=-0.06+1e-9)return '이미 법인세 최저(−6%p)입니다 — 더 인하할 수 없습니다';if(lawId==='corp_tax_up'&&cd>=0.06-1e-9)return '이미 법인세 최고(+6%p)입니다 — 더 인상할 수 없습니다';return '';}
-if(lawId==='leisure_tax_down'||lawId==='leisure_tax_up'){var ld=g.leisureTaxDelta||0;if(lawId==='leisure_tax_down'&&ld<=-0.15+1e-9)return '이미 유흥세 최저(−15%p)입니다 — 더 인하할 수 없습니다';if(lawId==='leisure_tax_up'&&ld>=0.15-1e-9)return '이미 유흥세 최고(+15%p)입니다 — 더 인상할 수 없습니다';return '';}
+if(lawId==='leisure_tax_down'||lawId==='leisure_tax_up'){var ld=g.leisureTaxDelta||0;if(lawId==='leisure_tax_down'&&ld<=-0.15+1e-9)return undefined;if(lawId==='leisure_tax_up'&&ld>=0.15-1e-9)return undefined;return '';}
 if(lawId==='regulate_biz'){if(!target||!L.BIZ_MAP[target])return '대상 업종을 선택하세요';if(g.regulated&&g.regulated[target])return '이미 규제 중인 업종입니다';return '';}
 if(lawId==='legalize_biz'){if(!target||!L.BIZ_MAP[target])return '대상 업종을 선택하세요';if(g.legalized&&g.legalized[target])return '이미 합법화된 업종입니다';return '';}
 if(lawId==='greenbelt'){if(!target||!W.REGIONS[target])return '대상 구역을 선택하세요';if(g.greenbelt&&g.greenbelt[target])return '이미 그린벨트가 해제된 구역입니다';return '';}
@@ -62065,8 +62043,8 @@ const kindTax=(lawId==='corp_tax_down'||lawId==='corp_tax_up')?'corp':((lawId===
 const beforeDelta=kindTax==='corp'?(g.corpTaxDelta||0):(kindTax==='leisure'?(g.leisureTaxDelta||0):0);
 if(lawId==='corp_tax_down'){g.corpTaxDelta=Math.round(clamp(g.corpTaxDelta-0.02*power,-0.06,0.06)*1000)/1000;detail='법인세 누적 '+(g.corpTaxDelta>=0?'+':'')+Math.round(g.corpTaxDelta*100)+'%p';}
 else if(lawId==='corp_tax_up'){g.corpTaxDelta=Math.round(clamp(g.corpTaxDelta+0.02*power,-0.06,0.06)*1000)/1000;detail='법인세 누적 '+(g.corpTaxDelta>=0?'+':'')+Math.round(g.corpTaxDelta*100)+'%p';}
-else if(lawId==='leisure_tax_down'){g.leisureTaxDelta=Math.round(clamp(g.leisureTaxDelta-0.05*power,-0.15,0.15)*1000)/1000;detail='유흥세 누적 '+(g.leisureTaxDelta>=0?'+':'')+Math.round(g.leisureTaxDelta*100)+'%p';}
-else if(lawId==='leisure_tax_up'){g.leisureTaxDelta=Math.round(clamp(g.leisureTaxDelta+0.05*power,-0.15,0.15)*1000)/1000;detail='유흥세 누적 '+(g.leisureTaxDelta>=0?'+':'')+Math.round(g.leisureTaxDelta*100)+'%p';}
+else if(lawId==='leisure_tax_down'){g.leisureTaxDelta=Math.round(clamp(g.leisureTaxDelta-0.05*power,-0.15,0.15)*1000)/1000;detail=''+(g.leisureTaxDelta>=0?'+':'')+Math.round(g.leisureTaxDelta*100)+'%p';}
+else if(lawId==='leisure_tax_up'){g.leisureTaxDelta=Math.round(clamp(g.leisureTaxDelta+0.05*power,-0.15,0.15)*1000)/1000;detail=''+(g.leisureTaxDelta>=0?'+':'')+Math.round(g.leisureTaxDelta*100)+'%p';}
 else if(lawId==='regulate_biz'){if(!target||!L.BIZ_MAP[target])return {fail:'대상 업종을 선택하세요'};g.regulated[target]=true;delete g.legalized[target];detail=L.BIZ_MAP[target].name+' 규제 (매출 ×0.75 · 신규 개업 금지)';}
 else if(lawId==='legalize_biz'){if(!target||!L.BIZ_MAP[target])return {fail:'대상 업종을 선택하세요'};g.legalized[target]=true;delete g.regulated[target];detail=L.BIZ_MAP[target].name+' 합법화 (단속·탈세 리스크 제거 · 세율 15%)';}
 else if(lawId==='greenbelt'){if(!target||!W.REGIONS[target])return {fail:'대상 구역을 선택하세요'};g.greenbelt[target]=true;detail=W.REGIONS[target].fullName+' 그린벨트 해제 (지가 ×1.25 · 세수 ×1.3)';}
@@ -62123,7 +62101,7 @@ if(hit){hit.status='repealed';hit.repealedAt=s.clock;hit.repealedBy='헌법재�
 return hit;
 }catch(eSync204){return null;}
 }
-function enactLaw(lawId,targetId){ /* [B204] 즉시 시행 우회 제거 — 199 단일 파이프라인 경유 (발의→소관 상임위→법사위→본회의→공포·시행) */
+function enactLaw(lawId,targetId){                                                                     
 try{
 var s=S();
 if(!hasLegislativeAuthority(s))return fail('법안 발의는 국회의원 이상만 가능합니다');
@@ -62135,21 +62113,21 @@ return ok({law:lawId,detail:'법안 발의 완료 — 소관 상임위 → 법�
 }catch(eB204enwrap){return fail('법안 발의 처리 오류: '+((eB204enwrap&&eB204enwrap.message)||eB204enwrap));}
 }
 
-milPolicyInstall(); /* [B198] EVENTS.military_enlist.choices 래퍼 설치 (복무기간 monthsDelta·재입대 가드) */ /* [B208] F6 중복 호출 1줄 제거 */
+milPolicyInstall();                                                                                                        
 
-sim.cashDelta=cashDelta;sim.cashFloorSub=cashFloorSub;sim.cashEff=cashEff;sim.cashDust=cashDustOf;sim.CASH_EXACT_LIMIT=CASH_EXACT_LIMIT; /* [B224-CASH] */
+sim.cashDelta=cashDelta;sim.cashFloorSub=cashFloorSub;sim.cashEff=cashEff;sim.cashDust=cashDustOf;sim.CASH_EXACT_LIMIT=CASH_EXACT_LIMIT;                  
 root.RW_SIM=sim;
 if(typeof module!=='undefined'&&module.exports)module.exports=sim;
 })(typeof window!=='undefined'?window:globalThis);
 (function(root){'use strict';
-/* [FINGUARD-B147] b117 자금운용(은행·캐피탈·대부) 구세이브 정상화
- * 증상: BIS 0.0% · ROE 7119% · 매출 배수 ×45억.
- * 원인: f.eqAnchor(자기자본 고점)는 절대 내려가지 않고, 예수금 목표가 anchor×14×attr 로 고정된다.
- *       적자월에 eqNew=Math.max(1,eq+net) 로 자기자본이 붕괴해도 예수금·RWA 는 고점 기준으로 남아
- *       BIS→0%, ROE=net×12/eq→수천% 인 좀비은행이 된다(뱅크런 상태에서도 복구 불가).
- * 수정: 자기자본이 고점의 50% 아래로 무너지면(자본 재정렬) anchor←현재 eq, 예수금/차입금을
- *       현재 자기자본 비율(은행 ≤ 14×1.6×eq · 캐피탈/대부 ≤ 차입배율×eq)로 재산정하고
- *       뱅크런·경고 타이머를 초기화한다. 멱등(정상 상태에서는 아무 것도 하지 않음). */
+                                                
+                                         
+                                                                      
+                                                                        
+                                                               
+                                                            
+                                                             
+                                                        
 var sim=root.RW_SIM;if(!sim)return;
 function nz(v,d){return(typeof v==='number'&&isFinite(v))?v:d;}
 function finFixB147(s,b,ops,kind){
@@ -62196,4 +62174,4 @@ sim.finFixB147=finFixB147;sim.finFixB147All=finFixB147All;
 try{if(sim.dailyBus&&sim.dailyBus.register)sim.dailyBus.register('finFix147',77,function(s,d){sim.finFixB147All(s);});}catch(eReg){}
 })(typeof window!=='undefined'?window:globalThis);
 
-/* [B169] 구권 명목 억원/만원 하드코딩 메시지 전수 정리 — fmtWonX/h3Won 적용 */
+                                                          

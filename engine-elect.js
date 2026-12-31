@@ -135,7 +135,7 @@ pushFeed(s,'🎯 '+unitLabel(s,u)+' 공천 방식 — '+NOM_MAP[nmode].name+' ('
 if(kind==='pledge'){var pid=String(val||'');if(!PLEDGE_MAP[pid])return fail('공약 오류');u.myPledge=pid;if(u.election){u.election.candidates.forEach(function(c){if(c.side==='my')c.pledgeId=pid;});}
 else if(u.official&&u.official.side==='my'){u.official.pledgeId=pid;u.metrics.fulfillment=Math.max(0,r2((u.metrics.fulfillment||0)-25));pushFeed(s,'📜 '+unitLabel(s,u)+' 공약 변경 — '+PLEDGE_MAP[pid].name+' (이행도 재산정 '+Math.round(u.metrics.fulfillment)+'%)','info');}else pushFeed(s,'📜 '+unitLabel(s,u)+' 내 후보 공약 — '+PLEDGE_MAP[pid].name,'info');return ok({key:u.key,pledge:pid,msg:'공약 — '+PLEDGE_MAP[pid].name});}
 if(kind==='directive'){var did=String(val||'');if(!DIRECTIVE_MAP[did])return fail('정책 지침 오류');u.directive=did;pushFeed(s,'🧭 '+unitLabel(s,u)+' 정책 지침 — '+DIRECTIVE_MAP[did].name+' ('+DIRECTIVE_MAP[did].desc+')','info');return ok({key:u.key,directive:did,msg:'정책 지침 — '+DIRECTIVE_MAP[did].name});}
-if(kind==='fund'){var amt=Math.round(+val||0);if(FUND_STEPS.indexOf(amt)<0)return fail('지원금은 '+FUND_STEPS.map(function(x){return sim.fmtWonX(x);}).join(' / ')+' 중 선택'); /* [B174] */if(u.mode!=='elected'||!u.election)return fail('진행 중인 선거가 없습니다');if(u.election.fund>=FUND_CAP)return fail('지원금 상한('+sim.fmtWonX(FUND_CAP)+')에 도달했습니다'); /* [B174] */if(s.player.cash<amt)return fail('현금 부족 ('+sim.fmtWonX(amt)+' 필요)');var add=Math.min(amt,FUND_CAP-(u.election.fund||0));s.player.cash-=add;s.player.lifetime.spent+=add;u.election.fund=(u.election.fund||0)+add;ledgerAdd(s,'정치','지방선거 지원금 — '+unitLabel(s,u)+' (선거비)',-add,[{k:'정치',t:unitLabel(s,u)+' 후보 선거사무소·홍보 지원금',a:-add}]);pushFeed(s,'💵 '+unitLabel(s,u)+' 선거 지원금 '+sim.fmtWonX(add)+' 투입 (누적 '+sim.fmtWonX(u.election.fund)+')','money');return ok({key:u.key,fund:u.election.fund,msg:'지원금 '+sim.fmtWonX(add)+' 투입'});}
+if(kind==='fund'){var amt=Math.round(+val||0);if(FUND_STEPS.indexOf(amt)<0)return fail('지원금은 '+FUND_STEPS.map(function(x){return sim.fmtWonX(x);}).join(' / ')+' 중 선택');             if(u.mode!=='elected'||!u.election)return fail('진행 중인 선거가 없습니다');if(u.election.fund>=FUND_CAP)return fail('지원금 상한('+sim.fmtWonX(FUND_CAP)+')에 도달했습니다');             if(s.player.cash<amt)return fail('현금 부족 ('+sim.fmtWonX(amt)+' 필요)');var add=Math.min(amt,FUND_CAP-(u.election.fund||0));s.player.cash-=add;s.player.lifetime.spent+=add;u.election.fund=(u.election.fund||0)+add;ledgerAdd(s,'정치','지방선거 지원금 — '+unitLabel(s,u)+' (선거비)',-add,[{k:'정치',t:unitLabel(s,u)+' 후보 선거사무소·홍보 지원금',a:-add}]);pushFeed(s,'💵 '+unitLabel(s,u)+' 선거 지원금 '+sim.fmtWonX(add)+' 투입 (누적 '+sim.fmtWonX(u.election.fund)+')','money');return ok({key:u.key,fund:u.election.fund,msg:'지원금 '+sim.fmtWonX(add)+' 투입'});}
 if(kind==='audit')return auditUnit(s,el,u,nowClock);if(kind==='warn')return warnUnit(s,el,u,nowClock);if(kind==='dismiss')return dismissUnit(s,el,u,nowClock);if(kind==='appoint')return appointUnit(s,el,u,String(val||''),nowClock);if(kind==='snap'){if(u.mode!=='elected')return fail('임명제 구역입니다 — 선거제로 전환한 뒤 선거를 치를 수 있습니다');if(u.election){var r1x=resolveElection(s,el,u,nowClock);if(!r1x)return fail('개표할 선거가 없습니다');return ok({key:u.key,winner:r1x.winner.name,share:r1x.share,msg:'🗳️ 개표 완료 — '+r1x.winner.name+' ('+(r1x.winner.partyName||'무소속')+') 당선 '+r1(r1x.share*100)+'%'});}
 if(s.player.cash<SNAP_COST)return fail('선거 관리 비용 부족 ('+sim.fmtWonX(SNAP_COST)+')');s.player.cash-=SNAP_COST;s.player.lifetime.spent+=SNAP_COST;ledgerAdd(s,'정치','조기 지방선거 실시 비용 — '+unitLabel(s,u),-SNAP_COST,[{k:'정치',t:unitLabel(s,u)+' 조기선거 투표관리·개표 운영비',a:-SNAP_COST}]);scheduleElection(s,el,u,'snap',nowClock,nowClock);var r1y=resolveElection(s,el,u,nowClock);if(!r1y)return fail('선거 개최 실패');return ok({key:u.key,winner:r1y.winner.name,share:r1y.share,msg:'🗳️ 조기선거 — '+r1y.winner.name+' ('+(r1y.winner.partyName||'무소속')+') 당선 '+r1(r1y.share*100)+'%'});}
 if(kind==='press'){if(!isAdultOn(s))return fail('지금은 사용할 수 없는 선택입니다');if(u.mode!=='elected'||!u.election)return fail('진행 중인 선거가 없습니다');if(u.election.pressUsed)return fail('이번 선거 여론전은 이미 사용했습니다');if(s.player.cash<PRESS_COST)return fail('여론전 비용 부족 ('+sim.fmtWonX(PRESS_COST)+')');s.player.cash-=PRESS_COST;s.player.lifetime.spent+=PRESS_COST;ledgerAdd(s,'정치','선거 여론전·광고 — '+unitLabel(s,u),-PRESS_COST,[{k:'정치',t:unitLabel(s,u)+' 방송·온라인 여론전 집행',a:-PRESS_COST}]);u.election.pressUsed=true;pushFeed(s,'📣 '+unitLabel(s,u)+' 여론전 집행 — 내 후보 지지율↑ ('+sim.fmtWonX(PRESS_COST)+')','money');return ok({key:u.key,msg:'📣 여론전 집행 완료'});}
@@ -370,7 +370,7 @@ s.nextUid=(s.nextUid||1)+1;return'u'+s.nextUid;}
 function dtOf(clock){try{return sim.dt(clock);}catch(e){return{y:1970,m:1,d:1,dayKey:''};}}
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function wonBigE135(v){const a=Math.abs(v),sg=v<0?'-':'';const g=Math.round(a/1e16);if(g>=1e4){const h=Math.floor(g/1e4),r=g%1e4;return sg+h.toLocaleString('ko-KR')+'해'+(r?' '+r.toLocaleString('ko-KR')+'경':'')+'원';}const x=a/1e16;return sg+(x>=100?g:Math.round(x*10)/10).toLocaleString('ko-KR')+'경원';}
-function won(n){n=Math.round((+n||0)/((sim.currencyScaleNow)?sim.currencyScaleNow():1));var a=Math.abs(n),sg=n<0?'−':''; /* [B169] */if(a>=1e16)return sg+wonBigE135(a);if(a>=1e12)return sg+(Math.round(a/1e11)/10)+'조원';if(a>=1e8)return sg+(Math.round(a/1e7)/10)+'억원';if(a>=1e4)return sg+Math.round(a/1e4).toLocaleString('en-US')+'만원';return sg+a.toLocaleString('en-US')+'원';}
+function won(n){n=Math.round((+n||0)/((sim.currencyScaleNow)?sim.currencyScaleNow():1));var a=Math.abs(n),sg=n<0?'−':'';             if(a>=1e16)return sg+wonBigE135(a);if(a>=1e12)return sg+(Math.round(a/1e11)/10)+'조원';if(a>=1e8)return sg+(Math.round(a/1e7)/10)+'억원';if(a>=1e4)return sg+Math.round(a/1e4).toLocaleString('en-US')+'만원';return sg+a.toLocaleString('en-US')+'원';}
 function pct(v){return Math.round((+v||0)*100)+'%';}
 function ok(x){var o={ok:true};if(x)for(var k in x)if(Object.prototype.hasOwnProperty.call(x,k))o[k]=x[k];return o;}
 function fail(msg,extra){var o={ok:false,msg:msg};if(extra)for(var k in extra)if(Object.prototype.hasOwnProperty.call(extra,k))o[k]=extra[k];return o;}
@@ -903,14 +903,14 @@ function ensureF(s,b,bt,ops){bt=bt||btOf(b);ops=ops||opsOf(b);var kind=kindKeyOf
 f.eq=Math.max(1,nzv(f.eq,f.eqAnchor||1));f.eqAnchor=Math.max(f.eq,nzv(f.eqAnchor,f.eq));f.utilPct=cl(Math.round(nzv(f.utilPct,cfg.util0)/5)*5,10,90);f.alloc=copyAlloc(cfg,f.alloc);if(f.preset!=='custom'&&!cfg.presets[f.preset])f.preset='balanced';if(cfg.unit==='bank'){f.dep=Math.max(0,nzv(f.dep,tierCost(s,b,bt)*BK.levBase));f.depLv=cl(Math.round(nzv(f.depLv,1)),0,2);var lr=nzv(f.loanRate,nzv(ops.loanRate,5));f.loanRate=(lr===3||lr===5||lr===8)?lr:5;}else{f.debt=Math.max(0,nzv(f.debt,f.eq*cfg.lev[tierOf(b)]));}
 if(!Array.isArray(f.hist))f.hist=[];return f;}
 function extAvgOf(s,f){var now=nzv(s.clock,0);var w=nzv(f.extW,0),acc=nzv(f.extAcc,0);var dt=now-nzv(f.extSeenAt,now);if(dt<0)dt=0;var d=w+dt;if(!(d>0))return Math.max(0,nzv(f.extDep,0));var a=(acc+nzv(f.extDep,0)*dt)/d;return Math.max(0,Math.round(a));}
-function compute(s,b,bt,ops,f,ctx){ctx=ctx||{};var kind=ops.kind,cfg=CFG[kind];if(!cfg)return null;var apply=!!ctx.apply;var m=macroOf(s);var B=cl(nzv(m.baseRate,3.5),0.25,15);var ph=PH_PD[m.phase]?m.phase:'boom';var util=cl(Math.round(nzv(f.utilPct,cfg.util0)/5)*5,10,90);var alloc=f.alloc||cfg.presets.balanced;var eq=Math.max(1,nzv(f.eq,1));var anchor=Math.max(eq,nzv(f.eqAnchor,eq));var sal=r0(ctx.salary||0),eins=r0(ctx.employerIns||0);var effTax=ctx.taxRate!=null?cl(ctx.taxRate,0,0.9):0.12;var ret=cl(nzv(ctx.retain,cfg.retain),0,1);var noRetain=!!ctx.noRetain;var pool,active,reserve,aInt=0,aProv=0,aFee=0,aFund=0,aOther=0;var loans=0,rwa=0,hqla=0,outflow=0,lcr=999,nim=0,ldr=0,npl=0,lev=0,spread=0;var borrowRate=0,grade='',depNew=0,depRate=0,demandRate=0.1,cdRate=0,ls=0,loanRate=5,depLv=1;var bis=0,eqNew=eq,R=0,running=false,lcrPen=false,extNow=0,extUse=0,totDep=0;if(cfg.unit==='bank'){depNew=Math.max(0,nzv(f.dep,0));depLv=cl(Math.round(nzv(f.depLv,1)),0,2);loanRate=nzv(f.loanRate,nzv(ops.loanRate,5));if(loanRate!==3&&loanRate!==5&&loanRate!==8)loanRate=5;ls=loanRate-5;depRate=Math.max(0.1,B+BK.depLv[depLv]);cdRate=B+0.35;var bisPrev=nzv(f.bis,0)>0?f.bis:99,lcrPrev=nzv(f.lcr,0)>0?f.lcr:999;lcrPen=lcrPrev<80;running=bisPrev<6;var attr=cl((1+(depRate-B)*BK.depElas)*PH_DEP[ph]*cl(1-ls*0.04,0.7,1.1),0.55,1.6);var dTarget=anchor*BK.levBase*attr;if(bisPrev<8)dTarget*=0.80;if(lcrPen)dTarget*=0.85;depNew=Math.max(0,depNew+(dTarget-depNew)*0.25);if(running)depNew*=0.82;extNow=Math.max(0,nzv(f.extDep,0));extUse=(ctx&&ctx.settle)?extAvgOf(s,f):extNow;var extRawB163=extUse,extCapB163=Math.max(0,eq)*BK.levBase*2;if(extUse>extCapB163)extUse=extCapB163; /* [B163] 폭주 예치 상한: 자기자본×레버리지(14)×2 초과는 수신·조달원가 계산 제외 */totDep=depNew+extUse;pool=eq+totDep;active=pool*util/100;reserve=pool-active;var ks=BK.keys;for(var i=0;i<ks.length;i++){var k=ks[i];var A=active*nzv(alloc[k],0)/100;if(k==='cash'){aInt+=A*(B*0.5)/100;hqla+=A*BK.hqla.cash;continue;}
+function compute(s,b,bt,ops,f,ctx){ctx=ctx||{};var kind=ops.kind,cfg=CFG[kind];if(!cfg)return null;var apply=!!ctx.apply;var m=macroOf(s);var B=cl(nzv(m.baseRate,3.5),0.25,15);var ph=PH_PD[m.phase]?m.phase:'boom';var util=cl(Math.round(nzv(f.utilPct,cfg.util0)/5)*5,10,90);var alloc=f.alloc||cfg.presets.balanced;var eq=Math.max(1,nzv(f.eq,1));var anchor=Math.max(eq,nzv(f.eqAnchor,eq));var sal=r0(ctx.salary||0),eins=r0(ctx.employerIns||0);var effTax=ctx.taxRate!=null?cl(ctx.taxRate,0,0.9):0.12;var ret=cl(nzv(ctx.retain,cfg.retain),0,1);var noRetain=!!ctx.noRetain;var pool,active,reserve,aInt=0,aProv=0,aFee=0,aFund=0,aOther=0;var loans=0,rwa=0,hqla=0,outflow=0,lcr=999,nim=0,ldr=0,npl=0,lev=0,spread=0;var borrowRate=0,grade='',depNew=0,depRate=0,demandRate=0.1,cdRate=0,ls=0,loanRate=5,depLv=1;var bis=0,eqNew=eq,R=0,running=false,lcrPen=false,extNow=0,extUse=0,totDep=0;if(cfg.unit==='bank'){depNew=Math.max(0,nzv(f.dep,0));depLv=cl(Math.round(nzv(f.depLv,1)),0,2);loanRate=nzv(f.loanRate,nzv(ops.loanRate,5));if(loanRate!==3&&loanRate!==5&&loanRate!==8)loanRate=5;ls=loanRate-5;depRate=Math.max(0.1,B+BK.depLv[depLv]);cdRate=B+0.35;var bisPrev=nzv(f.bis,0)>0?f.bis:99,lcrPrev=nzv(f.lcr,0)>0?f.lcr:999;lcrPen=lcrPrev<80;running=bisPrev<6;var attr=cl((1+(depRate-B)*BK.depElas)*PH_DEP[ph]*cl(1-ls*0.04,0.7,1.1),0.55,1.6);var dTarget=anchor*BK.levBase*attr;if(bisPrev<8)dTarget*=0.80;if(lcrPen)dTarget*=0.85;depNew=Math.max(0,depNew+(dTarget-depNew)*0.25);if(running)depNew*=0.82;extNow=Math.max(0,nzv(f.extDep,0));extUse=(ctx&&ctx.settle)?extAvgOf(s,f):extNow;var extRawB163=extUse,extCapB163=Math.max(0,eq)*BK.levBase*2;if(extUse>extCapB163)extUse=extCapB163;                                                         totDep=depNew+extUse;pool=eq+totDep;active=pool*util/100;reserve=pool-active;var ks=BK.keys;for(var i=0;i<ks.length;i++){var k=ks[i];var A=active*nzv(alloc[k],0)/100;if(k==='cash'){aInt+=A*(B*0.5)/100;hqla+=A*BK.hqla.cash;continue;}
 var y=B+BK.ys[k]+(k==='pf'?ls*0.3:((k==='gov'||k==='cbond')?0:ls*0.85))+PH_NIM[ph]*((k==='gov'||k==='cbond')?0.2:1);aInt+=A*y/100;var pdA=BK.pd[k]*PH_PD[ph];if(ph==='recession')pdA*=BK.stress[k];pdA*=Math.max(0.55,1+ls*0.45);aProv+=A*pdA/100;rwa+=A*BK.rw[k];hqla+=A*BK.hqla[k];if(k!=='gov'&&k!=='cbond')loans+=A;}
 aInt+=reserve*(B*0.5)/100;hqla+=reserve;if(ph==='recession')rwa*=1.15;aFund=totDep*(BK.shares.demand*demandRate+BK.shares.time*depRate+BK.shares.cd*cdRate)/100;if(lcrPen)aFund+=totDep*0.008;var outRate=BK.shares.demand*BK.runOff.demand+BK.shares.time*BK.runOff.time+BK.shares.cd*BK.runOff.cd;outflow=totDep*outRate*PH_RUNOFF[ph]*(bisPrev<8?1.4:1)*(lcrPen?1.25:1);lcr=outflow>0?hqla/outflow*100:999;aFee=totDep*BK.feeRate/100;aOther=pool*BK.opexRate/100;nim=pool>0?(aInt-aFund)/pool*100:0;ldr=totDep>0?loans/totDep*100:0;npl=active>0?aProv/active*100:0;lev=pool/eq;}else{var levT=cfg.lev[tierOf(b)];var debt=Math.round(anchor*levT);depNew=debt;pool=eq+debt;active=pool*util/100;reserve=pool-active;grade='A';try{var cr=sim.bondB78&&sim.bondB78.bizCreditRating?sim.bondB78.bizCreditRating(s,b.uid):null;if(cr&&cr.grade&&SPREADS[cr.grade]!=null)grade=cr.grade;}catch(eCr){}
 var sp=SPREADS[grade]!=null?SPREADS[grade]:2.2;borrowRate=cfg.kind==='dark'?(B+cfg.fundSpread):(B+Math.min(3.0,sp*0.5)+0.25);var ks2=cfg.keys;for(var j=0;j<ks2.length;j++){var k2=ks2[j];var A2=active*nzv(alloc[k2],0)/100;if(k2==='cash'){aInt+=A2*(B*0.5)/100;continue;}
 var y2=cfg.kind==='dark'?cfg.ys[k2]:(B+cfg.ys[k2]);aInt+=A2*y2/100;var pd2=cfg.pd[k2]*PH_PD[ph];if(ph==='recession')pd2*=(cfg.stress[k2]||1);aProv+=A2*pd2/100;if(k2!=='secured')loans+=A2;else loans+=A2;}
 aInt+=reserve*(B*0.5)/100;aFund=debt*borrowRate/100;aFee=pool*cfg.feeRate/100;aOther=pool*cfg.opexRate/100;nim=pool>0?(aInt-aFund)/pool*100:0;npl=active>0?aProv/active*100:0;lev=pool/eq;spread=active>0?(aInt/active*100)-borrowRate:0;ldr=0;lcr=0;rwa=0;hqla=0;outflow=0;}
 var mInt=r0(aInt/12),mFee=r0(aFee/12),mFund=r0(aFund/12),mProv=r0(aProv/12),mOther=r0(aOther/12);var pre=mInt+mFee-mFund-mProv-mOther-sal-eins;var tax=r0(Math.max(0,pre)*effTax);var net=pre-tax;
-/* [B165] 자기자본 하한(147 재정렬 임계 anchor×0.5) — 적자·차감으로 eq 0/1 붕괴 금지(BIS·ROE 분모 보호) */
+                                                                                 
 var floorB165=Math.max(1,Math.ceil(Math.max(eq,anchor)*0.5));var flooredB165=false;
 if(net>0&&!noRetain&&ret>0){R=r0(net*ret);eqNew=eq+R;}
 else if(net<0){eqNew=Math.max(1,eq+net);if(cfg.unit==='bank'&&eqNew<floorB165){eqNew=floorB165;flooredB165=true;}}
@@ -981,7 +981,7 @@ function ensureMineOffers(s,activeInsts){var m=s.fin;if(!m||typeof m!=='object'|
 else if(sub==='securities')ensureSecOffers(s,inst,m);else if(sub==='am')ensureAmOffers(s,inst,m);else if(sub==='nonlife')ensureInsOffers(s,inst,m);else if(sub==='capital')ensureCapOffers(s,inst,m);});}
 function sync(s){if(!s||!s.player)return null;var st=ensureState(s);if(!st)return null;var p=s.player;var L=Lc();var roster=L.FIN2_ROSTER||sim.FIN2_ROSTER||null;if(!Array.isArray(roster))return null;var map=sim._b125Map||(sim._b125Map={});var regs=st.regs,bizList=Array.isArray(p.businesses)?p.businesses:[];var activeUid={},seenUid={};bizList.forEach(function(b){if(!b||!TYPES[b.typeId])return;var uid=String(b.uid);seenUid[uid]=1;var tm=TYPES[b.typeId];var tier=cl(Math.round(+b.tier||0),0,2);var reg=regs[uid];if(!reg)reg=regs[uid]={uid:uid,id:PREFIX+uid,typeId:b.typeId,name:b.name||tm.label,sector:tm.sec[tier],sub:tm.sub,tier:tier,rating:tm.rating[tier],openedAt:s.clock||0,closedAt:0};reg.typeId=b.typeId;reg.sub=tm.sub;reg.tier=tier;reg.sector=tm.sec[tier];reg.rating=tm.rating[tier];reg.name=b.name||reg.name;if(isClosedBiz(s,b)){if(!reg.closedAt)reg.closedAt=s.clock||1;}else{reg.closedAt=0;activeUid[uid]=1;}});Object.keys(regs).forEach(function(uid){if(!seenUid[uid]&&!regs[uid].closedAt)regs[uid].closedAt=s.clock||1;});var active=[];Object.keys(map).forEach(function(k){delete map[k];});Object.keys(regs).forEach(function(uid){var reg=regs[uid];var act=!!activeUid[uid];var inst=buildInst(s,reg,act);map[reg.id]=inst;if(act)active.push(inst);});for(var i=roster.length-1;i>=0;i--)if(roster[i]&&roster[i]._b125)roster.splice(i,1);for(var j=active.length-1;j>=0;j--)roster.unshift(active[j]);if(s.fin&&typeof s.fin==='object'){if(!s.fin.health||typeof s.fin.health!=='object')s.fin.health={};var ym=ymOf(s);Object.keys(map).forEach(function(id){var it=map[id];var h=s.fin.health[id];if(!h)h=s.fin.health[id]={soundness:72,bis:it.bis||13,state:'normal',since:s.clock||0,note:''};if(it._mine){h.soundness=72;h.state='normal';h.lastYm=ym;h.note='';if(it.bis)h.bis=it.bis;}
 else{h.soundness=0;h.state='normal';h.lastYm=ym;h.note='폐업·영업종료 — 기존 예금·적금은 만기까지 안전 정산(신규 가입 불가)';}});var closedIds={};Object.keys(regs).forEach(function(uid){if(regs[uid].closedAt)closedIds[regs[uid].id]=1;});(s.fin.offers||[]).forEach(function(o){if(o&&o.status==='open'&&closedIds[o.instId])o.status='closed';});(s.fin.cardOffers||[]).forEach(function(c){if(c&&c.status==='open'&&closedIds[c.instId])c.status='closed';});}
-var fim=L.FIN_INST_MAP;if(fim){Object.keys(map).forEach(function(id){if(fim[id])return;var it=map[id];fim[id]={id:id,name:it.publicName,finSub:it._sub,industryId:'finance',corpType:'sme',tierOverride:'sme',pay:4200,preset:'sme_basic',wlb:3,ot:3,rankTrackId:'standard',hq:'서울',foundedYear:2026,employees:200,promoMult:1,retireAge:60,preferOverride:{},screenOverride:{},welfareAdd:null,events:[],internalVenture:false,esop:false,note:'내가 설립한 금융사',finMeta:{assetsEok:0,rating:it.rating,branches:1,online:true,loanDesk:true,adultOnly:false,hidden:false}};});}
+var fim=L.FIN_INST_MAP;if(fim){Object.keys(map).forEach(function(id){if(fim[id])return;var it=map[id];fim[id]={id:id,name:it.publicName,finSub:it._sub,industryId:'finance',corpType:'sme',tierOverride:'sme',pay:4200,preset:'sme_basic',wlb:3,ot:3,rankTrackId:'standard',hq:'서울',foundedYear:2026,employees:200,promoMult:1,retireAge:60,preferOverride:{},screenOverride:{},welfareAdd:null,events:[],internalVenture:false,esop:false,note:'내가 설립한 금융사',finMeta:{assetsEok:0,rating:it.rating,branches:1,online:true,loanDesk:true,__adltOff:false,hidden:false}};});}
 try{mirrorDeposits(s,st);}catch(eMd){}
 if(active.length){try{ensureMineOffers(s,active);}catch(eOf){}}
 return active;}
@@ -996,10 +996,10 @@ if(!s19)return null;return{get:function(){return nz(s19.cumNet,0);},add:function
 return null;}
 sim._b125LoanInsts=function(s,opts){opts=opts||{};if(!s||!s.player)return[];try{sync(s);}catch(e0){}
 var st=ensureState(s);var out=[];var subs=Lc().FIN_SUB_MAP||{};if(!st)return out;Object.keys(st.regs).forEach(function(uid){var reg=st.regs[uid];if(reg.closedAt||reg.sub==='am')return;var sd=subs[reg.sub]||{};if(!sd.lending)return;if(opts.tier&&opts.tier!=='all'&&opts.tier!=='mine'&&String(sd.tier)!==String(opts.tier))return;if(opts.finSub&&opts.finSub!==reg.sub)return;var q=String(opts.q||'').trim().toLowerCase();if(q&&String(reg.name).toLowerCase().indexOf(q)<0)return;out.push({id:reg.id,companyId:reg.id,name:'⭐ '+reg.name,finSub:reg.sub,finSubName:sd.name||reg.sub,finTier:sd.tier||'1',finIcon:sd.icon||'🏦',rating:reg.rating,branches:0,online:true,loanDesk:true,source:'mine',tier:null,payEntry:0});});return out;};sim.bizFin125LoanCheck=function(s,finId,amount){if(!finId||String(finId).indexOf(PREFIX)!==0)return null;var st=ensureState(s);var uid=String(finId).slice(PREFIX.length);var reg=st&&st.regs[uid];if(!reg)return{ok:false,msg:'내 금융사 정보를 찾을 수 없습니다'};if(reg.closedAt)return{ok:false,msg:'폐업한 금융사입니다 — 대출을 실행할 수 없습니다'};var b=findBiz(s,uid);if(!b||isClosedBiz(s,b))return{ok:false,msg:'영업 중이 아닌 금융사입니다'};var ref=eqRef(s,uid);if(!ref)return{ok:false,msg:'자금운용 상태를 찾을 수 없습니다'};var eq=ref.get();var out=0;(s.player.loans||[]).forEach(function(l){if(l&&l.finId===reg.id)out+=Math.max(0,nz(l.principal,0));});var capPct=reg.sub==='bank'?0.10:(reg.sub==='securities'?0.15:0.20);var room=Math.floor(eq*capPct)-out;amount=Math.max(0,Math.round(+amount||0));if(amount>room)return{ok:false,msg:'금산분리·자기대출 한도 초과 — '+reg.name+' 자기자본의 '+Math.round(capPct*100)+'% 이내(잔여 '+fmt(Math.max(0,room))+')만 대출할 수 있습니다'};return{ok:true,room:Math.max(0,room)};};sim.bizFin125LoanTaken=function(s,l){if(!l||!l.finId||String(l.finId).indexOf(PREFIX)!==0)return;var st=ensureState(s);var uid=String(l.finId).slice(PREFIX.length);var ref=eqRef(s,uid);if(!ref||!st)return;var isOd=(l.kind==='overdraft');var amt=isOd?0:Math.round(nz(l.principal,0));if(amt>0)ref.add(-amt);st.loan[l.uid]={finId:l.finId,rem:amt,pc:nz(l.paidCount,0)};var reg=st.regs[uid];if(reg&&amt>0)led(s,'금융',(l.productName||'대출')+' '+fmt(amt)+' 실행 — '+reg.name+' 자기자본에서 지급',0,true,[{k:'금융',t:reg.name+' 대출금 지급 — 자기자본 차감 '+fmt(amt)+' · 매 상환 원리금은 은행 자기자본으로 회수(화폐 창조 0)',a:0}]);};function uidOfId(instId){return(typeof instId==='string'&&instId.indexOf(PREFIX)===0)?instId.slice(PREFIX.length):null;}
-function reconcile(s,d){var p=s.player,F=p.fin,st=ensureState(s);if(!F||!st)return;d=d||dtOf(s.clock);var chg=st.chg,seen=st.seen;function charge(instId,amt,label){amt=Math.round(+amt||0);if(!(amt>0))return 0;var uid=uidOfId(instId);if(!uid)return 0;var ref=eqRef(s,uid);if(!ref)return 0;/* [B165] 자기자본 하한 보호: 실제 지급 가능액(eq−최소유보)만 차감 — 부족분은 미지급 기록(화폐 창조 0 · eq 1 붕괴 금지) */var nm165=(st.regs[uid]?st.regs[uid].name:'내 금융사');var eqNow165=Math.max(0,Math.round(nz(ref.get(),0)));var anchNow165=(typeof ref.anchor==='function')?nz(ref.anchor(),eqNow165):eqNow165;var minRes165=Math.max(1,Math.ceil(Math.max(eqNow165,anchNow165)*0.5));var avail165=Math.max(0,eqNow165-minRes165);var pay165=Math.min(amt,avail165);var short165=amt-pay165;st.own[uid]=st.own[uid]||{paid:0,recv:0};if(pay165>0){ref.add(-pay165);st.own[uid].paid=Math.round(nz(st.own[uid].paid,0)+pay165);led(s,'금융',nm165+' '+label+' — 자기자본에서 지급',-pay165,false,[{k:'금융',t:label+' · '+nm165+' 자기자본 차감 '+fmt(pay165)+' (화폐 창조 0)',a:-pay165}]);try{s._ledgerRec=Math.round(nz(s._ledgerRec,0))+pay165;}catch(eLR165){}}if(short165>0){st.own[uid].short=Math.round(nz(st.own[uid].short,0)+short165);var fb165=findBiz(s,uid);var ff165=fb165&&fb165.ops&&fb165.ops.finOps117;if(ff165&&typeof ff165==='object'){ff165.b165Short=Math.round(nz(ff165.b165Short,0)+short165);ff165.b165ShortAt=nz(s.clock,0);}led(s,'금융',nm165+' '+label+' — 자기자본 부족 미지급 '+fmt(short165),0,true,[{k:'금융',t:label+' · '+nm165+' 자기자본 유보(최소 유보 '+fmt(minRes165)+')로 '+fmt(short165)+' 미지급 — 지급 가능액 '+fmt(avail165)+' 한도',a:0}]);try{if(ff165&&nz(s.clock,0)-nz(ff165.b165ShortFeedAt,0)>25*1440){ff165.b165ShortFeedAt=nz(s.clock,0);if(sim._int&&sim._int.pushFeed)sim._int.pushFeed(s,'⚠ '+nm165+' 자기자본 부족 — '+label+' '+fmt(short165)+' 미지급 (자기자본 유보 한도)','warn');}}catch(eFd165){}}return pay165;}
+function reconcile(s,d){var p=s.player,F=p.fin,st=ensureState(s);if(!F||!st)return;d=d||dtOf(s.clock);var chg=st.chg,seen=st.seen;function charge(instId,amt,label){amt=Math.round(+amt||0);if(!(amt>0))return 0;var uid=uidOfId(instId);if(!uid)return 0;var ref=eqRef(s,uid);if(!ref)return 0;                                                                                   var nm165=(st.regs[uid]?st.regs[uid].name:'내 금융사');var eqNow165=Math.max(0,Math.round(nz(ref.get(),0)));var anchNow165=(typeof ref.anchor==='function')?nz(ref.anchor(),eqNow165):eqNow165;var minRes165=Math.max(1,Math.ceil(Math.max(eqNow165,anchNow165)*0.5));var avail165=Math.max(0,eqNow165-minRes165);var pay165=Math.min(amt,avail165);var short165=amt-pay165;st.own[uid]=st.own[uid]||{paid:0,recv:0};if(pay165>0){ref.add(-pay165);st.own[uid].paid=Math.round(nz(st.own[uid].paid,0)+pay165);led(s,'금융',nm165+' '+label+' — 자기자본에서 지급',-pay165,false,[{k:'금융',t:label+' · '+nm165+' 자기자본 차감 '+fmt(pay165)+' (화폐 창조 0)',a:-pay165}]);try{s._ledgerRec=Math.round(nz(s._ledgerRec,0))+pay165;}catch(eLR165){}}if(short165>0){st.own[uid].short=Math.round(nz(st.own[uid].short,0)+short165);var fb165=findBiz(s,uid);var ff165=fb165&&fb165.ops&&fb165.ops.finOps117;if(ff165&&typeof ff165==='object'){ff165.b165Short=Math.round(nz(ff165.b165Short,0)+short165);ff165.b165ShortAt=nz(s.clock,0);}led(s,'금융',nm165+' '+label+' — 자기자본 부족 미지급 '+fmt(short165),0,true,[{k:'금융',t:label+' · '+nm165+' 자기자본 유보(최소 유보 '+fmt(minRes165)+')로 '+fmt(short165)+' 미지급 — 지급 가능액 '+fmt(avail165)+' 한도',a:0}]);try{if(ff165&&nz(s.clock,0)-nz(ff165.b165ShortFeedAt,0)>25*1440){ff165.b165ShortFeedAt=nz(s.clock,0);if(sim._int&&sim._int.pushFeed)sim._int.pushFeed(s,'⚠ '+nm165+' 자기자본 부족 — '+label+' '+fmt(short165)+' 미지급 (자기자본 유보 한도)','warn');}}catch(eFd165){}}return pay165;}
 function credit(instId,amt,label){amt=Math.round(+amt||0);if(!(amt>0))return 0;var uid=uidOfId(instId);if(!uid)return 0;var ref=eqRef(s,uid);if(!ref)return 0;ref.add(amt);st.own[uid]=st.own[uid]||{paid:0,recv:0};st.own[uid].recv=Math.round(nz(st.own[uid].recv,0)+amt);return amt;}
 (F.accounts||[]).forEach(function(a){if(!a||a.status==='closed'||a.migrated)return;if(uidOfId(a.instId)==null)return;if(a.kind!=='bank')return;var cur=Math.max(0,nz(a.wallet&&a.wallet.balance,0));var prev=st.bal[a.id];
-/* [B165] 내 은행 입출금 이자: 월초 finMonthTick 이 자기자본 한도 내에서 실제 적립한 금액(b165int)만 자기자본에서 차감(추정·창조 금지) */
+                                                                                               
 var r165=(st.b165int&&st.b165int[a.id])||null;
 if(r165&&nz(s.clock,0)>=nz(r165.at,0)){if(nz(r165.net,0)>0)charge(a.instId,Math.round(r165.net),'입출금 예금 이자 지급');delete st.b165int[a.id];}
 st.bal[a.id]=cur;});(F.deposits||[]).forEach(function(dep){if(!dep||uidOfId(dep.instId)==null)return;if(dep.status==='active'||chg['dep:'+dep.id])return;chg['dep:'+dep.id]=1;var int=nz(dep.payout,0)-nz(dep.principal,0);if(int>0)charge(dep.instId,int,'정기예금 이자 지급');});(F.savings||[]).forEach(function(sv){if(!sv||uidOfId(sv.instId)==null)return;if(sv.status==='active'||chg['sav:'+sv.id])return;chg['sav:'+sv.id]=1;var gov=(sv.kind==='youth')?nz(sv.govAdd,0):0;var int=nz(sv.payout,0)-nz(sv.paidTotal,0)-gov;if(int>0)charge(sv.instId,int,'적금 이자 지급');});(F.cma||[]).forEach(function(c){if(!c||uidOfId(c.instId)==null)return;if(c.status==='active'){var k4='cma:'+c.id;var prev=nz(seen[k4],0);var cur=nz(c.accrued,0);if(cur>prev)charge(c.instId,cur-prev,'단기금융 이자 적립');seen[k4]=cur;return;}
@@ -1083,7 +1083,7 @@ var h=c.spot[e.id]||(c.spot[e.id]={q:0,c:0});h.q=nz(h.q,0)+qty;h.c=Math.round(nz
 function sellSpot(s,id,qty){if(!s||!s.player)return fail('게임 상태를 불러올 수 없습니다');var c=ensure(s),p=s.player;var e=byId(id);if(!e)return fail('원자재 종목을 찾을 수 없습니다');qty=Math.floor(+qty||0);if(!(qty>=1))return fail('수량은 1단위 이상');var h=c.spot[e.id]||(c.spot[e.id]={q:0,c:0});if(nz(h.q,0)<qty)return fail('보유 현물이 부족합니다 (보유 '+nz(h.q,0)+'단위)');var fxr=fxRate(s);var px=pxOf(s,e);var unitKrw=px*(1-SPREAD_HALF)*(e.mult||1)*fxr;var gross=Math.round(unitKrw*qty);var fee=Math.round(gross*FEE_SPOT);var net=Math.max(0,gross-fee);var debt=Math.min(c.spotDebt||0,net);c.spotDebt=Math.max(0,(c.spotDebt||0)-debt);net-=debt;var costPart=h.q>0?Math.round(nz(h.c,0)*qty/h.q):0;var pnl=net-costPart;h.q=nz(h.q,0)-qty;h.c=Math.max(0,nz(h.c,0)-costPart);if(h.q<=0){h.q=0;h.c=0;}
 p.cash+=net;c.stats.spotSell+=1;c.stats.fees+=fee;c.stats.realized+=pnl;try{if(pnl>0)p.lifetime.earned=nz(p.lifetime.earned,0)+pnl;else p.lifetime.spent=nz(p.lifetime.spent,0)+(-pnl);}catch(e0){}
 led(s,'원자재 현물 매도 — '+e.name+' '+qty+'단위',net,[{k:'투자',t:'원자재 현물 매각 — '+e.name+' '+qty+'단위 @ '+fw(Math.round(unitKrw)),a:gross},fee?{k:'투자',t:'원자재 거래 수수료 0.25% ('+e.name+')',a:-fee}:null,debt>0?{k:'투자',t:'현물 보관료 미납분 정산 ('+e.name+')',a:-debt}:null].filter(Boolean));feed(s,'🛢️ 원자재 현물 매도 — '+e.name+' '+qty+'단위 @ '+fw(Math.round(unitKrw))+' · 손익 '+(pnl>=0?'+':'')+fw(pnl),pnl>=0?'money':'warn');return ok({net:net,fee:fee,pnl:pnl,qty:qty,msg:'🛢️ 현물 매도 — '+e.name+' '+qty+'단위 · 손익 '+(pnl>=0?'+':'')+fw(pnl)});}
-function futOpen(s,id,dir,qty,lev,autoRoll){if(!s||!s.player)return fail('게임 상태를 불러올 수 없습니다');var c=ensure(s),p=s.player;var e=byId(id);if(!e)return fail('원자재 종목을 찾을 수 없습니다');try{if(sim.ageOf&&sim.ageOf(s)<19)return fail('미성년자는 선물·옵션 등 파생상품(레버리지) 거래를 할 수 없습니다 (만 19세 이상)');}catch(eA){}
+function futOpen(s,id,dir,qty,lev,autoRoll){if(!s||!s.player)return fail('게임 상태를 불러올 수 없습니다');var c=ensure(s),p=s.player;var e=byId(id);if(!e)return fail('원자재 종목을 찾을 수 없습니다');try{if(sim.ageOf&&sim.ageOf(s)<19)return fail('미성년자는 선물·옵션 등 파생상품(레버리지) 거래를 할 수 없습니다 (성인)');}catch(eA){}
 var g=usdGuard(s);if(g)return fail(g);dir=+dir>=0?1:-1;lev=+lev;var LV=(L().FUT_LEVERAGES||[2,5,10,20]);if(LV.indexOf(lev)<0)return fail('레버리지는 2x·5x·10x·20x 중 선택');qty=Math.floor(+qty||0);if(qty<1||qty>100)return fail('계약 수는 1~100');var fxr=fxRate(s);var px=pxOf(s,e);var notional=px*(e.mult||1)*fxr*qty;var margin=Math.max(1,Math.round(notional/lev));var fee=Math.max(1,Math.round(notional*FEE_FUT));if(p.cash<margin+fee)return fail('증거금·수수료 부족 — 필요 '+fw(margin+fee));p.cash-=(margin+fee);c.stats.fees+=fee;c.stats.futOpen+=1;var pos={uid:'cm'+(c.seq++),cid:e.id,futId:e.futId,dir:dir,qty:qty,lev:lev,entry:px,margin:margin,openedAt:s.clock,expiryAt:(s.clock||0)+(e.expDays||30)*DAY_MIN,autoRoll:!!autoRoll,warned:false,rolls:0};c.fut.push(pos);led(s,'원자재 선물 증거금 — '+e.name+' '+(dir>0?'롱':'숏')+' '+qty+'계약 ×'+lev,-(margin+fee),[{k:'투자',t:e.name+' 선물 '+(dir>0?'롱':'숏')+' '+qty+'계약 ×'+lev+' 증거금 (원자재 거래소 예치 · 진입가 '+px+')',a:-margin},{k:'투자',t:e.name+' 선물 진입 수수료 0.06%',a:-fee}]);feed(s,'🛢️ 원자재 선물 진입 — '+e.name+' '+(dir>0?'롱':'숏')+' '+qty+'계약 ×'+lev+' · 증거금 '+fw(margin)+' · 만기 '+(e.expDays||30)+'일'+(autoRoll?' · 자동 롤오버':''),'info');return ok({pos:pos,margin:margin,fee:fee,msg:'🛢️ 선물 진입 — '+e.name+' '+(dir>0?'롱':'숏')+' '+qty+'계약 ×'+lev+' · 증거금 '+fw(margin)});}
 function futClose(s,uid){if(!s||!s.player)return fail('게임 상태를 불러올 수 없습니다');var c=ensure(s),p=s.player;var i=-1;for(var k=0;k<c.fut.length;k++){if(c.fut[k].uid===uid){i=k;break;}}
 if(i<0)return fail('보유 원자재 선물 포지션이 없습니다');var pos=c.fut[i];var e=byId(pos.cid)||{name:pos.cid,mult:1};var pnl=Math.round(futPnl(s,pos));var fee=Math.max(0,Math.round(futNotional(s,pos)*FEE_FUT));var back=Math.max(0,Math.round(pos.margin+pnl-fee));p.cash+=back;c.stats.futClose+=1;c.stats.fees+=fee;c.stats.realized+=pnl;addFutProfit(p,pnl);c.fut.splice(i,1);led(s,'원자재 선물 청산 — '+e.name+' '+(pos.dir>0?'롱':'숏')+' ×'+pos.lev,back,[{k:'투자',t:e.name+' 선물 청산 — 증거금 반환',a:Math.max(0,Math.round(pos.margin))},pnl?{k:'투자',t:e.name+' 선물 평가손익 ('+(pos.dir>0?'롱':'숏')+' ×'+pos.lev+')',a:pnl}:null,fee?{k:'투자',t:e.name+' 선물 청산 수수료 0.06%',a:-fee}:null].filter(Boolean));feed(s,'🛢️ 원자재 선물 청산 — '+e.name+' '+(pos.dir>0?'롱':'숏')+' ×'+pos.lev+' · '+(pnl>=0?'이익 +':'손실 ')+fw(Math.abs(pnl))+' (수수료 '+fw(fee)+')',pnl>=0?'money':'warn');return ok({pnl:pnl,back:back,fee:fee,msg:'🛢️ 선물 청산 — '+e.name+' · '+(pnl>=0?'이익 +':'손실 ')+fw(Math.abs(pnl))});}
@@ -1190,7 +1190,7 @@ for(var i=0;i<list.length;i++){var id=list[i].id;if(skip&&skip[id])continue;var 
 out[id]=base;}
 for(var id2 in d){if(!Object.prototype.hasOwnProperty.call(out,id2))out[id2]=d[id2];}
 return out;}
-var HELD_LIM={m:180,d:260,mo:60,y:15};var WATCH_LIM={m:60,d:120,mo:36,y:10};var WATCH_MAX=12;var ST_LIM={m:24,d:60,mo:12,y:5};var COIN_LIM={m:24,d:60,mo:12,y:5};var FU_LIM={m:60,d:120,mo:36,y:10};var FX_LIM={m:60,d:120,mo:36,y:10};/* [SAVE-SLIM-B166] 캔들 경량화 한도 — 보유/고정=HELD(전량 유지) · 최근조회=WATCH(최근 12종목) · 미보유=축약 */function heldKeys(s){var h={};try{var ps=(s.player&&s.player.stocks)||{};for(var id in ps)if(ps[id]&&ps[id].qty>0)h['st:'+id]=1;}catch(e1){}
+var HELD_LIM={m:180,d:260,mo:60,y:15};var WATCH_LIM={m:60,d:120,mo:36,y:10};var WATCH_MAX=12;var ST_LIM={m:24,d:60,mo:12,y:5};var COIN_LIM={m:24,d:60,mo:12,y:5};var FU_LIM={m:60,d:120,mo:36,y:10};var FX_LIM={m:60,d:120,mo:36,y:10};                                                                                   function heldKeys(s){var h={};try{var ps=(s.player&&s.player.stocks)||{};for(var id in ps)if(ps[id]&&ps[id].qty>0)h['st:'+id]=1;}catch(e1){}
 try{var stx=(s.x4&&s.x4.stock)||{};var mg=stx.margin;if(mg&&mg.positions)for(var id2 in mg.positions)if(mg.positions[id2]&&mg.positions[id2].qty>0)h['st:'+id2]=1;if(stx.pshort)for(var id3 in stx.pshort)if(stx.pshort[id3]&&stx.pshort[id3].qty>0)h['st:'+id3]=1;}catch(e2){}
 try{var u=s.universe;if(u&&u.pin)h['st:'+u.pin]=1;}catch(e3){}
 try{var jo=s.player&&s.player.job&&s.player.job.options;if(jo&&jo.stockId&&jo.qty>0)h['st:'+jo.stockId]=1;}catch(e4){}
@@ -1243,7 +1243,7 @@ function b134Load(slot){try{if(!hasStorage())return false;var n=(slot===undefine
 if(!raw)return false;if(raw.indexOf(PREFIX)!==0)return prevLoad.apply(sim,arguments);var s=decodeState(raw);if(!quickSaveValid(s)||s.ver!==1)return false;try{if(s.regions&&s.regions[RTAG]===1)s.regions=unpackRegions(s.regions);}catch(eReg){return false;}
 try{if(s.candles&&s.candles.__b93c===1&&sim.candlesCompactB93&&typeof sim.candlesCompactB93.unpackState==='function')sim.candlesCompactB93.unpackState(s);}catch(eCnd){}
 sim.state=s;sim.state=sim.normalizeState(s);try{if(typeof sim.sanitizeStateNumbers==='function')sim.sanitizeStateNumbers(sim.state,true);}catch(eSn){}
-if(!sim.state.settings)sim.state.settings={adultMode:false};if(!sim.state.time)sim.state.time={speed:1,secAccum:0};if(!sim.state.casino)sim.state.casino=null;if(!sim.state.nts)sim.state.nts={auditAt:0,seizeAt:0};if(!sim.state.flips)sim.state.flips=[];sim.state.slot=n;try{if(!isSeasonState(sim.state))sim.setRng((typeof sim.state.rng==='number'&&isFinite(sim.state.rng))?(sim.state.rng>>>0):0);}catch(eRng){} /* [B170] RWLZ134 로드 후 저장된 RNG 상태 복원 */
+if(!sim.state.settings)sim.state.settings={};if(!sim.state.time)sim.state.time={speed:1,secAccum:0};if(!sim.state._rw_q_0)sim.state._rw_q_0=null;if(!sim.state.nts)sim.state.nts={auditAt:0,seizeAt:0};if(!sim.state.flips)sim.state.flips=[];sim.state.slot=n;try{if(!isSeasonState(sim.state))sim.setRng((typeof sim.state.rng==='number'&&isFinite(sim.state.rng))?(sim.state.rng>>>0):0);}catch(eRng){}                                        
 sim.setActiveSlot(n);var _splitMigrated=!!sim.state._splitMigrated;delete sim.state._splitMigrated;if(_splitMigrated){try{if(!sim.state.savedAt)sim.state.savedAt=Date.now();writeSlimSlot(n,sim.state);}catch(eMig){}}
 if(fromLegacy){try{if(!sim.state.savedAt)sim.state.savedAt=Date.now();writeSlimSlot(n,sim.state);localStorage.removeItem(SAVE_KEY);}catch(e2){}}
 try{var mk=slotMetaKey(n);var needMeta=!localStorage.getItem(mk);if(!needMeta){try{var m0=JSON.parse(localStorage.getItem(mk));if(m0&&m0.legacy)needMeta=true;}catch(e4){needMeta=true;}}
@@ -1277,7 +1277,7 @@ function post(s,m,e,pxBefore,cb){try{if(!s||!m||!e)return;var base=(typeof cb===
 if(clamped){var eff=(Math.pow(after/before,365.2425)-1)*100;if(!isFinite(eff))eff=0;var effR=r2(eff);if(effR===0)effR=0;e.pxFloorHit=true;e.pxFloorRaw=r2(infl);e.pxFloorDays=(typeof e.pxFloorDays==='number'&&e.pxFloorDays>=0?e.pxFloorDays:0)+1;e.pxFloorAt=s.clock;m.inflation=effR;}else if(after>floor+1e-9||infl>=0){if(e.pxFloorHit)e.pxFloorHit=false;e.pxFloorDays=0;}}catch(err){}}
 function summary(s){try{var e=s&&s.econ;if(!e)return{hit:false,raw:null,days:0,floorRel:FLOOR_K};return{hit:!!e.pxFloorHit,raw:(typeof e.pxFloorRaw==='number')?e.pxFloorRaw:null,days:(e.pxFloorDays||0),floorRel:FLOOR_K};}catch(e0){return{hit:false,raw:null,days:0,floorRel:FLOOR_K};}}
 sim.taxBurnB137Post=post;sim.pxFloorB137={v:VERSION,FLOOR_K:FLOOR_K,post:post,summary:summary};root.RW_PXFLOOR_B137=sim.pxFloorB137;})(typeof window!=='undefined'?window:globalThis);
-/* ===== [UNIV-B145] 대학 심화 6축 (수강·이수학점·재수강·계절학기 / 복수·부전공 / 교환학생 / 동아리·학생회·공모전 / 산학인턴·현장실습·캡스톤·학부연구생 / 기숙사·지도교수·랩실·논문) ===== */
+                                                                                                                              
 (function(root){
 'use strict';
 var sim=root.RW_SIM;if(!sim)return;
@@ -1286,7 +1286,7 @@ var DAY_MIN=1440,SEM_DAYS=Math.round(6*30.44*DAY_MIN);
 var VERSION='UNIV-B145';
 var UI_TAB='acad';
 
-/* ── helpers ─────────────────────────────────────────────────────────── */
+                                                                            
 function clamp(v,a,b){v=+v;if(!isFinite(v))v=a;return v<a?a:(v>b?b:v);}
 function r2(v){return Math.round(v*100)/100;}
 function rh(x){x=String(x==null?'':x);var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
@@ -1312,7 +1312,7 @@ function isUnivStage(p){return p&&p.edu&&p.edu.stage==='univ';}
 function isGradStage(p){return p&&p.edu&&(p.edu.stage==='grad_m'||p.edu.stage==='grad_p');}
 function isUnivStudent(p){return p&&p.edu&&p.edu.stage==='univ';}
 
-/* ── constants ───────────────────────────────────────────────────────── */
+                                                                            
 var LOAD_CREDITS={relaxed:15,standard:18,heavy:21};
 var LOAD_LABEL={relaxed:'여유 (15학점)',standard:'표준 (18학점)',heavy:'빡셈 (21학점)'};
 var LOAD_NOTE={relaxed:'스트레스 -3 · 평점 +0.10',standard:'기본',heavy:'스트레스 +4 · 평점 -0.15'};
@@ -1365,7 +1365,7 @@ var INTERN_KIND={
  capstone:{label:'캡스톤 디자인',icon:'🛠️',months:4,payRatio:0,credits:0}
 };
 
-/* ── state ───────────────────────────────────────────────────────────── */
+                                                                            
 function blank(){
  return{
   v:1,init:true,everUniv:false,degreeKey:'',semKey:'',
@@ -1501,7 +1501,7 @@ function expel(s,p,u,reason){
  feed(s,'⛔ 학사경고 3회 연속 — 제적 처리 ('+(reason||'학업성적 불량')+') · 재입학(신입/편입)으로 다시 도전할 수 있습니다','bad');
 }
 
-/* ── daily tick ──────────────────────────────────────────────────────── */
+                                                                            
 function ensureSemesterActive(s,p,u,dd){
  var e=p.edu;
  if(e.stage!=='univ'||!e.major||e.academy)return;
@@ -1544,7 +1544,7 @@ function finalizeSemester(s,p,u,dd){
  var rec={y:sem.y,term:sem.term,credits:credits,avg:avg,gpa:g,mode:exch?'exchange':sem.mode,retakeable:(!exch&&avg!=null&&avg<60),retaken:false};
  u.semesters.push(rec);
  addCredits(u,credits,exch);
- /* 복수전공·부전공 학점 누적 */
+                     
  (u.duals||[]).forEach(function(d){
    if(!d||d.status!=='enrolled')return;
    var dc=Math.floor(credits*(d.type==='double'?0.4:0.25));
@@ -1559,7 +1559,7 @@ function finalizeSemester(s,p,u,dd){
  u.gpaSum=(u.gpaSum||0)+g*credits;u.gpaCrSum=(u.gpaCrSum||0)+credits;
  u.gpa45=u.gpaCrSum?r2(u.gpaSum/u.gpaCrSum):0;
  var warn=false;
- if(exch){/* 교환 학기: 경고 없음 */}
+ if(exch){                  }
  else if(g<1.0){warn=true;}
  if(warn){
    u.warn.count=u.warn.count+1;u.warn.streak=u.warn.streak+1;u.warn.lastAt=s.clock;
@@ -1571,7 +1571,7 @@ function finalizeSemester(s,p,u,dd){
 
 function monthTick(s,p,u,dd){
  var e=p.edu;
- /* 기숙사 월비 */
+             
  if(u.dorm.status==='active'){
    if(e.stage!=='univ'){u.dorm.status='left';feed(s,'🏠 대학 기숙사 퇴사 — 재학생이 아니어서 자동 퇴사 처리되었습니다','info');}
    else{
@@ -1587,9 +1587,9 @@ function monthTick(s,p,u,dd){
      }
    }
  }
- /* 동아리 회비·활동 */
+                
  var activeClubs=(u.clubs||[]).filter(function(c){return c&&!c.leftAt;});
- /* [B189-U1b] 학업 과정 종료(졸업·제적) 후에는 동아리 월 회비·스탯·스펙 가산 종료 — 자동 탈퇴 처리 */
+                                                                     
  if(activeClubs.length&&!(e.stage==='univ'||isGradStage(p))){activeClubs.forEach(function(c){c.leftAt=s.clock;});feed(s,'🎓 학업 과정 종료 — 동아리 활동 종료('+activeClubs.length+'개) · 월 회비·스펙 가산 제외','info');activeClubs=[];}
  activeClubs.forEach(function(c){
    var def=CLUB_MAP[c.id];if(!def)return;
@@ -1603,13 +1603,13 @@ function monthTick(s,p,u,dd){
      if(u.portfolio.length>40)u.portfolio.shift();
    }
  });
- /* 교환학생 파견 중 */
+                
  if(u.exchange.status==='away'){
    addStat(p,'knowledge',0.25);addStat(p,'charm',0.2);
    if(e.mastery){e.mastery.eng=clamp((e.mastery.eng||0)+1.2,0,100);e.mastery.lang=clamp((e.mastery.lang||0)+2.0,0,100);}
    if(s.clock>=u.exchange.endAt){finishExchange(s,p,u);}
  }
- /* 인턴·실습·캡스톤 급여 */
+                   
  var ai=u.activeIntern;
  if(ai&&ai.status==='active'){
    if(s.clock>=ai.endAt){finishIntern(s,p,u,ai);}
@@ -1621,9 +1621,9 @@ function monthTick(s,p,u,dd){
      addStat(p,'knowledge',0.3);addStat(p,'business',0.3);
    } else {ai.perf=(ai.perf||0)+8;}
  }
- /* 랩실 인건비 */
+             
  if(u.lab&&u.lab.active){
-   if(e.stage!=='univ'&&!isGradStage(p)){/* [B189-U1a] hasBach(학사 졸업자) 예외 제거 — 졸업 후 랩실 인건비·스펙 가산 종료 */ if(u.lab.active){u.lab.active=false;u.lab.endedAt=s.clock;feed(s,'🔬 '+u.lab.labName+' 랩실 배정 종료 — 학업 과정 종료로 학부연구생 인건비·스펙 가산 종료','info');}}
+   if(e.stage!=='univ'&&!isGradStage(p)){                                                              if(u.lab.active){u.lab.active=false;u.lab.endedAt=s.clock;feed(s,'🔬 '+u.lab.labName+' 랩실 배정 종료 — 학업 과정 종료로 학부연구생 인건비·스펙 가산 종료','info');}}
    else{
      addStat(p,'knowledge',u.lab.role==='ra'?0.45:0.3);
      if((u.lab.monthlyPay||0)>0){
@@ -1633,7 +1633,7 @@ function monthTick(s,p,u,dd){
      }
    }
  }
- /* 논문 심사 */
+            
  tickPapers(s,p,u,dd);
 }
 function finishExchange(s,p,u){
@@ -1711,7 +1711,7 @@ function daily(s,d){
  if(u.exchange.status==='away'&&s.clock>=u.exchange.endAt)finishExchange(s,p,u);
 }
 
-/* ── screen bonus / hasMajor / certChance ───────────────────────────── */
+                                                                           
 function screenBonus(s,ctx){
  var p=s&&s.player;if(!p||!p.edu)return null;
  var u=p.edu.univB145;if(!u||!u.init)return null;
@@ -1743,7 +1743,7 @@ function screenBonus(s,ctx){
    if(ctx.kind==='job'||ctx.kind==='civil')cv=lvl==='council'?1.5:(lvl==='college'?0.8:0.4);
    add('학생회',cv);
  }
- var clubs=(u.clubs||[]).filter(function(c){return c&&!c.leftAt&&(p.edu.stage==='univ'||isGradStage(p));}); /* [B189-U1c] 졸업 후 동아리 스펙 가산 제거 */
+ var clubs=(u.clubs||[]).filter(function(c){return c&&!c.leftAt&&(p.edu.stage==='univ'||isGradStage(p));});                                   
  if(clubs.length){
    var clb=0;clubs.forEach(function(c){clb+=0.3+Math.min(0.5,(c.months||0)*0.05);});
    add('동아리',Math.min(1.2,clb));
@@ -1758,7 +1758,7 @@ function screenBonus(s,ctx){
    var ib=0;ins.forEach(function(x){if(x.kind==='intern')ib+=2.2;else if(x.kind==='field')ib+=1.5;else if(x.kind==='capstone')ib+=0.9;if(x.rating==='A'&&x.kind!=='capstone')ib+=0.8;if(x.conversionEligible)ib+=0.5;});
    add('인턴·실습',Math.min(4.5,ib));
  }
- if(u.lab&&u.lab.active&&(p.edu.stage==='univ'||isGradStage(p)))add('랩실',u.lab.role==='ra'?1.5:0.8); /* [B189-U1d] 졸업 후 랩실 스펙 가산 제거 */
+ if(u.lab&&u.lab.active&&(p.edu.stage==='univ'||isGradStage(p)))add('랩실',u.lab.role==='ra'?1.5:0.8);                                  
  var pubs=(u.papers||[]).filter(function(x){return x&&x.status==='published';});
  if(pubs.length){
    var pb=0;
@@ -1806,7 +1806,7 @@ function hasMajorB145(p,majorId){
  return(u.duals||[]).some(function(d){return d&&d.status==='completed'&&d.type==='double'&&d.majorId===majorId;});
 }
 
-/* ── domain helpers ─────────────────────────────────────────────────── */
+                                                                           
 function dualCandidates(s,p,u){
  var e=p.edu,mj=e.major?L.MAJOR_MAP[e.major]:null;
  var own=mj?mj.id:null;
@@ -1877,7 +1877,7 @@ function contestCandidates(s,p,u){
  return CONTEST_DEFS;
 }
 
-/* ── actions ────────────────────────────────────────────────────────── */
+                                                                           
 function act(a,d){
  var s=sim.state;if(!s||!s.player)return fail('진행 중인 생명이 없습니다');
  var p=s.player;if(!p.alive)return fail('생명이 없습니다');
@@ -1987,7 +1987,7 @@ function act(a,d){
    ledger(s,'교육','해외 교환학생 프로그램비·체재비 ('+ex.countryName+' '+sem+'학기)',-totalCost,'교환학생 프로그램비·체재비 — '+ex.uniName+'·대학교 국제교류처 지급');
    u.exchange={status:'away',destId:ex.id,semesters:sem,startedAt:s.clock,endAt:s.clock+sem*SEM_DAYS,count:u.exchange.count||0,langBonus:!!u.exchange.langBonus,uni:ex.uniName,countryName:ex.countryName,cityName:ex.cityName};
    if(e.stage==='univ'&&(u.loadMode==='standard'||u.loadMode==='relaxed'||u.loadMode==='heavy')){
-     /* 파견 시작 시점이 학기 중이면 해당 학기를 교환 학점으로 전환 */
+                                             
      if(u.pendingSem&&u.pendingSem.y===dd.y&&((dd.m<=6&&u.pendingSem.term===1)||(dd.m>=9&&u.pendingSem.term===2))){
        u.pendingSem.exchange=true;u.pendingSem.mode='exchange';u.pendingSem.credits=15;
      }
@@ -2105,7 +2105,7 @@ function act(a,d){
    if(e.academy)return fail('사관학교·경찰대학은 산학 프로그램이 없습니다');
    if(u.exchange&&u.exchange.status==='away')return fail('교환학생 파견 중에는 신청할 수 없습니다');
    if(u.activeIntern)return fail('이미 진행 중인 프로그램이 있습니다 ('+u.activeIntern.title+' D-'+Math.max(0,Math.ceil((u.activeIntern.endAt-s.clock)/DAY_MIN))+'일)');
-   /* [B189-U3] 같은 회사 재참여 쿨다운 12개월(365일) — 종료 후 즉시 재시작 반복 차단 */
+                                                               
    if(kind!=='capstone'&&d.cid!=null&&String(d.cid)!==''){var _cid189=String(d.cid),_lastEnd189=0,_lastNm189='';(u.internships||[]).forEach(function(x){if(x&&x.kind!=='capstone'&&String(x.cid)===_cid189&&x.status==='done'){var _t189=(typeof x.doneAt==='number'?x.doneAt:(typeof x.endAt==='number'?x.endAt:0));if(_t189>_lastEnd189){_lastEnd189=_t189;_lastNm189=x.companyName||'';}}});var _cdLeft189=_lastEnd189?Math.ceil((_lastEnd189+365*DAY_MIN-s.clock)/DAY_MIN):0;if(_cdLeft189>0)return fail('같은 회사 재참여 쿨다운 '+_cdLeft189+'일 남음 ('+_lastNm189+' · 재참여까지 12개월)');}
    var mj=L.MAJOR_MAP[e.major]||{};
    var grade=Math.min(mj.years||4,Math.floor((e.univMonths||0)/12)+1);
@@ -2137,7 +2137,7 @@ function act(a,d){
      if(sim.buildCompanyJob){
        p.job=sim.buildCompanyJob(s,co,{route:'susi',track:co.primaryTrack,screen:{result:'hired',score:100,docCut:0,interviewCut:0}});
        try{if(sim.resetJobPowers)sim.resetJobPowers(s);}catch(e2){}
-       /* [B189-C1a] 채용연계 전환도 정식 입사 경로(onHire) — p.job.corpEntry('rolling')·corpTrack 게이트(평가·핵심 보직·오너 전용·이사회 선임·공채 시험) 정상 적용 */
+                                                                                                                               
        try{if(sim.corpB159&&sim.corpB159.onHire)sim.corpB159.onHire(s,{route:'susi'});}catch(eB189c1){}
      }else return fail('채용 엔진을 불러오지 못했습니다');
    }catch(e3){return fail('채용연계 전환 처리 중 오류가 발생했습니다');}
@@ -2208,7 +2208,7 @@ function act(a,d){
    var q=35+know*0.25+(u.gpa45||0)*4+(u.lab.role==='ra'?12:6)+Math.random()*22+Math.min(8,(u.papers||[]).filter(function(x){return x.status==='published';}).length*2);
    if((u.gpa45||0)>=4)q+=4;
    q=Math.round(clamp(q,0,100));
-   var seq=(u.paperSeq||0)+1;u.paperSeq=seq;u.paperAt=s.clock+30*DAY_MIN; /* [B189-U2] 논문 투고 쿨다운 30일 — 연속 즉시 투고 차단 */
+   var seq=(u.paperSeq||0)+1;u.paperSeq=seq;u.paperAt=s.clock+30*DAY_MIN;                                            
    var title=(u.lab.field||mj3.name)+' 분야 연구논문 #'+seq+' — '+mj3.name+' 전공 심화';
    var days=28+Math.floor(Math.random()*15);
    u.papers.push({id:'pp'+seq,title:title,field:u.lab.field,majorName:mj3.name,quality:q,submittedAt:s.clock,decidedAt:s.clock+days*DAY_MIN,status:'review',result:null,tier:'',attempts:1});
@@ -2234,7 +2234,7 @@ function act(a,d){
  }
 }
 
-/* ── summary ────────────────────────────────────────────────────────── */
+                                                                           
 function summary(s,p){
  p=p||(s&&s.player);if(!p||!p.edu)return null;
  var u=p.edu.univB145;if(!u||!u.init)return null;
@@ -2259,7 +2259,7 @@ function summary(s,p){
  return{credits:u.credits.total,req:u.reqCredits,gpa45:u.gpa45,duals:u.duals,exchange:u.exchange,internships:u.internships,dorm:u.dorm,lab:u.lab,papers:u.papers,text:txt};
 }
 
-/* ── UI ─────────────────────────────────────────────────────────────── */
+                                                                           
 function chip(a,id,label,cls,attrs,extra){
  return '<button type="button" class="chip sm '+(cls||'')+'" data-a="'+a+'" data-id="'+esc(id)+'" '+(extra||'')+' '+(attrs||'')+'>'+esc(label)+'</button>';
 }
@@ -2416,7 +2416,7 @@ function uiActivity(s,p,u){
    h+='</div>';
  }
  var bkey=nowDt(s).y+':'+(nowDt(s).m<=6?'1':'2');
- if(u.council.budgetKey!==bkey){/* 표시용 */}
+ if(u.council.budgetKey!==bkey){         }
  var remain=u.council.budgetPool-(u.council.budgetKey===bkey?u.council.budgetSpent:0);
  h+=kv('학생회비 예산 (학기)',won(remain)+' / '+won(u.council.budgetPool)+' · 투명성 '+(u.council.transparency||50));
  if(lvl==='council'){
@@ -2525,7 +2525,7 @@ function uiLab(s,p,u){
 function uiCard(s,p){
  if(!s||!p||!p.edu)return'';
  var e=p.edu;
- /* [B146] 🎓 대학 심화 카드는 재학 중(대학·대학원)만 노출 — 졸업자(학사·전문대·대학원)·고졸은 숨김. 휴학생은 e.stage==='univ' 유지로 노출 유지. ensure() 백필·스펙 계산은 건드리지 않음 */
+                                                                                                                                 
  if(!(e.stage==='univ'||isGradStage(p)))return'';
  var u=e.univB145;
  if(!u||!u.init){
@@ -2555,7 +2555,7 @@ function uiCard(s,p){
  return h;
 }
 
-/* ── register & export ──────────────────────────────────────────────── */
+                                                                           
 var API={
  v:VERSION,
  ensure:ensure,
@@ -2576,31 +2576,31 @@ sim.univB145CertBonus=certBonus;
 root.RW_UNIV_B145=API;
 try{if(sim.dailyBus&&sim.dailyBus.register)sim.dailyBus.register('univB145',55,daily);}catch(eReg){}
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [UNIV-B145] END ===== */
+                                 
 
 
-/* [HOTEL-B144] BEGIN — 144배치: 호텔·리조트 경영 심화 (6축 · 성급/규모/시설 · 시너지) — engine-elect.js append 모듈
- * ─────────────────────────────────────────────────────────────────────────────
- * · 대상: 숙박 업종 5종(motel · bridge_hotel · hotel · bridge_resort · resort) — 기존 세이브도 ensure()로 b.hotelB144 자동 초기화.
- * · ① 객실·수익 지표: 객실 구성(스탠다드/디럭스/스위트/풀빌라) · OCC · ADR · RevPAR(=OCC×ADR) · TRevPAR(=RevPAR+부대매출/가용객실·
- *        계절(성수기/준성수기/비수기) · 주말(금·토요일 밤 수) · 경기 사이클(기존 livingBizRevMult 경유 — 중복 적용 없음).
- * · ② 판매 채널: OTA(수수료 17%) / 직판(마케팅비 6%, 세일즈 인력 효과) / 기업·MICE(시즌 평탄화·연회 부대수익) 3채널 비중.
- * · ③ 부대 수익: 조식·뷔페 / 레스토랑 / 루프탑 바 / 웨딩·연회장 / 스파·사우나 / 인피니티풀 / 워터파크 / 키즈존 (단계별 CAPEX·TRevPAR).
- * · ④ 성급·리뷰·리노베이션: 1~5성 심사(객실 수·면적·부대시설·인력·노후도·평점) · 평점(1.0~5.0) · 노후도 월 감가 · 리모델링 · 위생·소방 정기점검.
- * · ⑤ 인력·운영 전략: 프런트/하우스키핑/F&B/컨시어지/세일즈 슬롯 · 다이내믹 프라이싱(가성비/균형/프리미엄) · 운영 모드(안정/공격).
- * · ⑥ 시너지: 보유·운영 중(폐쇄·압류·자진폐업 제외) 골프장 · 카지노(casino·cruise_casino) · 항공사(lcc/fsc/mega) · 면세점 · 여행사 → 패키지 보너스.
- * · 상태: b.hotelB144 (순수 JSON) — 금액 이동은 전부 p.cash 경유, 액션은 전부 비용 지출(음수)·수익 창조 경로 없음.
- * · 훅: engine-sim.js 2줄(매출 대체 · 원가 가산) · app.js 3곳(운영 패널 대체 · 액션 디스패치 · 함수 블록) · data-life.js 0줄.
- * ───────────────────────────────────────────────────────────────────────────── */
+                                                                                             
+                                                                                
+                                                                                                                
+                                                                                                    
+                                                                                       
+                                                                                     
+                                                                                              
+                                                                                                 
+                                                                                   
+                                                                                                             
+                                                                                   
+                                                                                                  
+                                                                                   
 (function(root){'use strict';
 var sim=root.RW_SIM;if(!sim)return;
 var INT=sim._int||{};
 var VERSION='HOTEL-B144';
 var DAY=1440;
-var OTA_COMM=0.17;     /* OTA 수수료 17% (객실 매출 × OTA 비중) */
-var MKT_RATE=0.06;     /* 직판 마케팅비 6% (객실 매출 × 직판 비중) */
-var MAXLV=12;          /* 인력 슬롯 상한 */
-var RENO_REFUND=70;    /* 리모델링 1회 노후도 회복폭 */
+var OTA_COMM=0.17;                                       
+var MKT_RATE=0.06;                                     
+var MAXLV=12;                        
+var RENO_REFUND=70;                         
 
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function r2(v){return Math.round(v*100)/100;}
@@ -2615,9 +2615,9 @@ function dowOf(y,m,day){try{return new Date(Date.UTC(y,m-1,day)).getUTCDay();}ca
 function weekendNights(y,m){var dim=dimOf(y,m),n=0;for(var d=1;d<=dim;d++){var w=dowOf(y,m,d);if(w===5||w===6)n++;}return n;}
 function fail(msg){return{ok:false,msg:msg};}
 function ok(o){o=o||{};o.ok=true;return o;}
-function priceOf(s,v){try{return sim.priceOf?sim.priceOf(s,v):Math.round(+v||0);}catch(e176){return Math.round(+v||0);}} /* [B176] 호텔 물가 반영 헬퍼 */
+function priceOf(s,v){try{return sim.priceOf?sim.priceOf(s,v):Math.round(+v||0);}catch(e176){return Math.round(+v||0);}}                         
 
-/* ── 카탈로그 (플러그형: 여기 1줄 추가 = 신규 숙박 업종 편입) ───────────────────── */
+                                                                  
 var TPL={
   motel:{cls:'hotel',label:'모텔',icon:'🏨',rooms:[20,26,43],oc:0.56,adr:[51000,54000,61000],baseAnc:0,fac:{},mix:{std:65,dlx:25,suite:8,villa:2},expand:9000000,step:10,reno:1200000,maxRooms:120,cogsRate:[0,0,0]},
   bridge_hotel:{cls:'hotel',label:'비즈니스 호텔',icon:'🏢',rooms:[45,80,150],oc:0.62,adr:[84000,96000,129000],baseAnc:0,fac:{breakfast:1},mix:{std:60,dlx:26,suite:11,villa:3},expand:28000000,step:10,reno:3000000,maxRooms:320,cogsRate:[0.358,0.383,0.399]},
@@ -2652,7 +2652,7 @@ var STAFF=[
 ];
 var STAFF_MAP={};STAFF.forEach(function(s){STAFF_MAP[s.key]=s;});
 
-/* 성급 요건 (1성 = 시작 등급) */
+                        
 var STAR=[null,
   {n:1,rooms:10,fac:{},wear:100,review:1.0,area:10,suite:0,fee:0},
   {n:2,rooms:20,fac:{breakfast:1},wear:70,review:2.6,area:16,suite:0,fee:3000000},
@@ -2679,7 +2679,7 @@ function legacyCogsOf(bt){try{var cm=(L().BIZ_COST_MODEL||{});var m=cm[bt.id]||c
 function cogsRateOf(bt,H){var t=TPL[bt.id];var tier=H?clamp(H.tier|0,0,2):1;var a=t.cogsRate;var v=(a&&typeof a==='object')?a[tier]:a;if(typeof v==='number'&&v>=0)return v;return Math.max(0,legacyCogsOf(bt)-0.15);}
 function btOf(b){if(!b)return null;var l=L();return (l.BIZ_MAP&&l.BIZ_MAP[b.typeId])||null;}
 
-/* ── 파생 계산 ─────────────────────────────────────────────────────────────── */
+                                                                              
 function mixAdrOf(H){var a=0;ROOM_TYPES.forEach(function(r){a+=((H.mix[r.key]||0)/100)*r.mult;});return a;}
 function avgAreaOf(H){var a=0;ROOM_TYPES.forEach(function(r){a+=((H.mix[r.key]||0)/100)*r.area;});return a;}
 function facLevels(H){var n=0;FAC.forEach(function(f){n+=(H.fac[f.key]||0);});return n;}
@@ -2718,21 +2718,21 @@ function stageOf(id,H){
   return sizeOf(t.cls,rooms);
 }
 
-/* ── ⑥ 시너지 (실제 보유·운영 중 사업체만 · 폐쇄/압류/자진폐업 제외) ─────────────── */
+                                                                
 function synergyOf(s,id,H,cls){
-  var out={golf:false,casino:false,airline:0,dutyfree:false,travel:false,occ:0,adr:0,anc:0,flat:0,names:[]};
+  var out={golf:false,_rw_q_0:false,airline:0,dutyfree:false,travel:false,occ:0,adr:0,anc:0,flat:0,names:[]};
   try{
     var p=s&&s.player;if(!p)return out;
     var list=(p.businesses||[]).filter(function(x){return x&&!x.seized&&!x.voluntaryClosed&&!x.auctionSold;});
     var has=function(t){for(var i=0;i<list.length;i++){if(list[i].typeId===t)return true;}return false;};
     out.golf=has('golf_course');
-    out.casino=has('casino')||has('cruise_casino');
+    
     out.dutyfree=has('dutyfree_shop');
     out.travel=has('travelagency');
     out.airline=has('airline_mega')?3:(has('airline_fsc')?2:(has('airline_lcc')?1:0));
     if(H&&H.pkg===false)return out;
     if(out.golf){out.occ+=(cls==='resort'?0.05:0.04);out.adr+=0.03;out.names.push('골프장');}
-    if(out.casino){out.anc+=0.15;out.adr+=0.04;out.occ+=0.02;out.names.push('카지노');}
+    if(out._rw_q_0){out.anc+=0.15;out.adr+=0.04;out.occ+=0.02;}
     if(out.airline===1){out.occ+=0.03;out.adr+=0.01;out.names.push('항공(LCC)');}
     else if(out.airline===2){out.occ+=0.045;out.adr+=0.02;out.names.push('항공(FSC)');}
     else if(out.airline===3){out.occ+=0.06;out.adr+=0.03;out.names.push('항공(메가)');}
@@ -2743,13 +2743,13 @@ function synergyOf(s,id,H,cls){
   return out;
 }
 
-/* ── 상태 초기화 (구 세이브 자동 초기화 포함) ─────────────────────────────────── */
+                                                                     
 function ensure(s,b,bt){
   if(!b)return null;
   bt=bt||btOf(b);if(!isH(bt))return null;
   var t=TPL[bt.id],tier=clamp(b.tier==null?1:(b.tier|0),0,2);
   var H=b.hotelB144;
-  if(H&&H.v===144){var _oldTier189=clamp(H.tier==null?tier:(H.tier|0),0,2);/* [B189-H1a] 3단 등급 업그레이드 — 객실 규모를 새 등급(신규 tier 기준)으로 확장(기존 증설분 보존) → 칩 표기 매출 ×revMult 정합 */if(tier>_oldTier189){var _addR189=Math.max(0,(t.rooms[tier]||0)-(t.rooms[_oldTier189]||0));var _newR189=Math.max(t.rooms[tier]||0,(+H.rooms||0)+_addR189);if(t.maxRooms&&_newR189>t.maxRooms)_newR189=Math.max(+H.rooms||0,t.maxRooms);H.rooms=_newR189;}H.tier=tier;if(!H.mix)H.mix=Object.assign({},t.mix);if(!H.fac)H.fac=Object.assign({},t.fac);if(!H.channel)H.channel={ota:45,direct:35,mice:20};if(!H.staff)H.staff={front:0,house:0,fnb:0,concierge:0,sales:0};if(!Array.isArray(H.hist))H.hist=[];if(!H.cum)H.cum={rev:0,nights:0};if(typeof H.pkg!=='boolean')H.pkg=true;/* [B189-H1b] 등급 업그레이드 시 신규 규모 기준 필요 인력까지 자동 충원(신규 tier 호텔과 동일 기준) */if(tier>_oldTier189&&H.staff){var _need189=staffNeedFor(H.rooms,H.star||1,H.fac||{});Object.keys(_need189).forEach(function(k){if((H.staff[k]||0)<_need189[k])H.staff[k]=_need189[k];});}return H;}
+  if(H&&H.v===144){var _oldTier189=clamp(H.tier==null?tier:(H.tier|0),0,2);                                                                                            if(tier>_oldTier189){var _addR189=Math.max(0,(t.rooms[tier]||0)-(t.rooms[_oldTier189]||0));var _newR189=Math.max(t.rooms[tier]||0,(+H.rooms||0)+_addR189);if(t.maxRooms&&_newR189>t.maxRooms)_newR189=Math.max(+H.rooms||0,t.maxRooms);H.rooms=_newR189;}H.tier=tier;if(!H.mix)H.mix=Object.assign({},t.mix);if(!H.fac)H.fac=Object.assign({},t.fac);if(!H.channel)H.channel={ota:45,direct:35,mice:20};if(!H.staff)H.staff={front:0,house:0,fnb:0,concierge:0,sales:0};if(!Array.isArray(H.hist))H.hist=[];if(!H.cum)H.cum={rev:0,nights:0};if(typeof H.pkg!=='boolean')H.pkg=true;                                                                     if(tier>_oldTier189&&H.staff){var _need189=staffNeedFor(H.rooms,H.star||1,H.fac||{});Object.keys(_need189).forEach(function(k){if((H.staff[k]||0)<_need189[k])H.staff[k]=_need189[k];});}return H;}
   var rooms=t.rooms[tier];
   var fac=Object.assign({},t.fac);
   var need=staffNeedFor(rooms,1,fac);
@@ -2766,7 +2766,7 @@ function ensure(s,b,bt){
   return H;
 }
 
-/* ── 예측 (결정론 · 노이즈 없음) ──────────────────────────────────────────── */
+                                                                       
 function preview(s,b,bt){
   bt=bt||btOf(b);if(!isH(bt))return null;
   var H=ensure(s,b,bt);if(!H)return null;
@@ -2801,10 +2801,10 @@ function preview(s,b,bt){
   occ=clamp(occ,0.06,0.985);
   var adr=t.adr[clamp(H.tier|0,0,2)]*seasonAdrEff*pr.adr*starA*mixAdr*revA*wearA*(1+0.20*wkShare)*(1-0.10*mice)*(1+syn.adr);
   adr=Math.max(10000,adr);
-  adr=priceOf(s,adr); /* [B176] 호텔 ADR 물가지수 1회 반영 — bizBaseRev 대체 매출 정합 */
+  adr=priceOf(s,adr);                                                     
   var revpar=occ*adr;
   var roomRev=revpar*H.rooms*dim;
-  var ancRev=priceOf(s,ancPer*(1+syn.anc)*H.rooms*dim); /* [B176] 부대매출 물가지수 1회 반영 */
+  var ancRev=priceOf(s,ancPer*(1+syn.anc)*H.rooms*dim);                             
   var gross=roomRev+ancRev;
   var commission=roomRev*ota*OTA_COMM;
   var marketing=roomRev*dir*MKT_RATE*md.mkt;
@@ -2828,7 +2828,7 @@ function preview(s,b,bt){
     costRate:gross>0?hotelCost/gross:0,cogsRate:cogsRateOf(bt,H),legacyCogs:legacyCogsOf(bt),rooms:H.rooms};
 }
 
-/* ── 월 정산 훅: 매출 대체 (businessSettle의 rev 줄에서 호출) ─────────────────── */
+                                                                       
 function monthRev(s,b,bt,ops,sum){
   var pv=preview(s,b,bt);if(!pv)return null;
   var H=b.hotelB144;
@@ -2839,7 +2839,7 @@ function monthRev(s,b,bt,ops,sum){
   monthlyAfter(s,b,bt,H,pv,rev);
   return rev;
 }
-/* ── 월 정산 훅: 호텔 전용 비용 가산 (businessSettle의 cogsCost 줄에서 호출 · rev 기준 비율) ── */
+                                                                             
 function addCost(s,b,bt,rev){
   var H=b&&b.hotelB144;if(!H)return 0;
   var rate=H._costRate;if(typeof rate!=='number'||!isFinite(rate))return 0;
@@ -2869,13 +2869,13 @@ function monthlyAfter(s,b,bt,H,pv,rev){
   if(H.hist.length>12)H.hist.shift();
   H.cum.rev=Math.round((H.cum.rev||0)+pv.gross);
   H.cum.nights=Math.round((H.cum.nights||0)+H.rooms*pv.dim*pv.occ);
-  /* 노후도: 월 감가 (가동률 비례) */
+                          
   H.wear=clamp(nz(H.wear,0)+0.55+pv.occ*0.55+(clamp(H.star|0,1,5)>=4?0.10:0),0,100);
-  /* 평점: 목표 평점으로 완만 수렴 */
+                         
   var tgt=reviewTarget(H,bt);
   H.review=clamp(r2((nz(H.review,3.6))+(tgt-nz(H.review,3.6))*0.30+(Math.random()-0.5)*0.04),1,5);
   H.reviewN=(H.reviewN||0)+Math.max(1,Math.round(H.rooms*pv.dim*pv.occ*0.02));
-  /* 성급 유지/강등 경고 */
+                   
   var star=clamp(H.star|0,1,5);
   if(star>1){
     var chk=starCheck(s,b,bt,H,star);
@@ -2886,12 +2886,12 @@ function monthlyAfter(s,b,bt,H,pv,rev){
       if(H.starFail>=3){H.star=star-1;H.starFail=0;H.starWarn=null;feed(s,'▼ '+b.name+' 성급 강등 ★'+star+' → ★'+(star-1)+' (유지 요건 3개월 미달)','bad');}
     }else{H.starFail=0;H.starWarn=null;}
   }
-  /* 위생·소방 정기점검 */
+                  
   H.inspOverdue=!!(H.inspectDue&&s.clock>H.inspectDue);
   var md=MODE[clamp(H.mode|0,0,1)]||MODE[0];
   var risk=clamp((0.03+H.wear*0.0006+(H.inspOverdue?0.20:0))*md.risk,0,0.6);
   if(Math.random()<risk){
-    var fine=priceOf(s,1000000+H.rooms*20000); /* [B176] 위생·소방 과태료 물가지수 반영 */
+    var fine=priceOf(s,1000000+H.rooms*20000);                               
     var p=s.player;
     if(p){p.cash-=fine;p.lifetime&&(p.lifetime.spent=(p.lifetime.spent||0)+fine);}
     H.cum.fines=(H.cum.fines||0)+fine;
@@ -2901,7 +2901,7 @@ function monthlyAfter(s,b,bt,H,pv,rev){
   }
 }
 
-/* ── 성급 심사 ─────────────────────────────────────────────────────────────── */
+                                                                              
 function starCheck(s,b,bt,H,N){
   N=clamp(N|0,1,5);var req=STAR[N];var items=[];var area=avgAreaOf(H);var suite=(H.mix.suite||0)+(H.mix.villa||0);
   items.push({key:'rooms',label:'객실 수',cur:H.rooms,need:req.rooms,unit:'실',met:H.rooms>=req.rooms});
@@ -2918,8 +2918,8 @@ function starCheck(s,b,bt,H,N){
   return {star:N,ok:missing.length===0,items:items,missing:missing};
 }
 
-/* ── 액션 (전부 비용 지출 또는 무비용 · 수익 창조 경로 없음) ───────────────────── */
-function bizOf(s,uid){var p=s&&s.player;if(!p)return null;for(var i=0;i<(p.businesses||[]).length;i++){var b=p.businesses[i];if(b&&b.uid===uid){if(b.seized||b.voluntaryClosed)return null; /* [B189-H2a] 폐업·압류 사업체는 숙박 운영 액션 대상 제외 */ return b;}}return null;}
+                                                                 
+function bizOf(s,uid){var p=s&&s.player;if(!p)return null;for(var i=0;i<(p.businesses||[]).length;i++){var b=p.businesses[i];if(b&&b.uid===uid){if(b.seized||b.voluntaryClosed)return null;                                            return b;}}return null;}
 function HOf(s,uid){var b=bizOf(s,uid);if(!b)return null;var bt=btOf(b);var H=ensure(s,b,bt);if(!H)return null;return {b:b,bt:bt,H:H};}
 function pay(s,p,cost,label,detail){p.cash-=cost;if(p.lifetime)p.lifetime.spent=(p.lifetime.spent||0)+cost;led(s,label,-cost,[{k:'사업',t:detail,a:-cost}]);}
 
@@ -2928,7 +2928,7 @@ function audit(s,uid){
   if(H.star>=5)return fail('이미 ★5 최고 성급입니다');
   var N=H.star+1;var chk=starCheck(s,b,bt,H,N);
   if(!chk.ok)return {ok:false,msg:'★'+N+' 심사 요건 미달 ('+chk.missing.length+'건): '+chk.missing.slice(0,2).join(', '),missing:chk.missing};
-  var fee=priceOf(s,STAR[N].fee||0); /* [B176] 성급 심사료 물가지수 반영 */
+  var fee=priceOf(s,STAR[N].fee||0);                            
   if(p.cash<fee)return fail('심사 수수료 부족 ('+fee.toLocaleString()+'원)');
   if(fee>0)pay(s,p,fee,b.name+' ★'+N+'성급 심사 수수료',b.name+' 성급 심사 수수료 (한국호텔업협회·심사기관, −)');
   H.star=N;H.starFail=0;H.starWarn=null;
@@ -2939,7 +2939,7 @@ function facUp(s,uid,key){
   var o=HOf(s,uid);if(!o)return fail('숙박 사업체가 아닙니다');var b=o.b,H=o.H,p=s.player;
   var f=FAC_MAP[key];if(!f)return fail('없는 부대시설');
   var lv=H.fac[key]||0;if(lv>=f.max)return fail(f.name+' 최고 단계입니다');
-  var cost=priceOf(s,f.unitCost*H.rooms*(lv+1)); /* [B176] 시설 증설 CAPEX 물가지수 반영 */
+  var cost=priceOf(s,f.unitCost*H.rooms*(lv+1));                                 
   if(p.cash<cost)return fail('자금 부족 ('+sim.fmtWonX(cost)+')');
   pay(s,p,cost,b.name+' '+f.name+' '+(lv+1)+'단계 증설',b.name+' '+f.name+' '+(lv+1)+'단계 CAPEX (설비·인테리어·인허가, −)');
   H.fac[key]=lv+1;
@@ -2950,7 +2950,7 @@ function expand(s,uid,n){
   var o=HOf(s,uid);if(!o)return fail('숙박 사업체가 아닙니다');var b=o.b,bt=o.bt,H=o.H,p=s.player;
   var t=TPL[bt.id];var stp=t.step||10;n=clamp(Math.round((+n||stp)/stp)*stp,stp,stp*10);
   if(H.rooms+n>t.maxRooms)return fail('최대 객실 수('+t.maxRooms+'실) 초과');
-  var cost=priceOf(s,t.expand*n); /* [B176] 객실 증설 CAPEX 물가지수 반영 */
+  var cost=priceOf(s,t.expand*n);                                 
   if(p.cash<cost)return fail('자금 부족 ('+sim.fmtWonX(cost)+')');
   pay(s,p,cost,b.name+' 객실 '+n+'실 증설',b.name+' 객실 '+n+'실 증설 공사 (건설사·설비, −)');
   H.rooms+=n;
@@ -2996,7 +2996,7 @@ function setStaff(s,uid,role,delta){
 function renovate(s,uid){
   var o=HOf(s,uid);if(!o)return fail('숙박 사업체가 아닙니다');var b=o.b,bt=o.bt,H=o.H,p=s.player;
   if(H.wear<12)return fail('노후도 '+Math.round(H.wear)+'% — 리모델링이 필요하지 않습니다');
-  var cost=priceOf(s,TPL[bt.id].reno*H.rooms*(0.5+H.wear/100)); /* [B176] 리모델링 CAPEX 물가지수 반영 */
+  var cost=priceOf(s,TPL[bt.id].reno*H.rooms*(0.5+H.wear/100));                                
   if(p.cash<cost)return fail('자금 부족 ('+sim.fmtWonX(cost)+')');
   pay(s,p,cost,b.name+' 리모델링',b.name+' 객실·공용부 리모델링 (시공사, −)');
   H.wear=Math.max(0,H.wear-RENO_REFUND);H.lastRenoAt=s.clock;H.renoCount=(H.renoCount||0)+1;
@@ -3007,7 +3007,7 @@ function renovate(s,uid){
 function doInspect(s,uid){
   var o=HOf(s,uid);if(!o)return fail('숙박 사업체가 아닙니다');var b=o.b,H=o.H,p=s.player;
   if(!H.inspOverdue&&H.inspectDue-s.clock>150*DAY)return fail('정기점검 기한이 아직 남았습니다');
-  var fee=priceOf(s,1000000+H.rooms*20000); /* [B176] 정기점검 수수료 물가지수 반영 */
+  var fee=priceOf(s,1000000+H.rooms*20000);                              
   if(p.cash<fee)return fail('자금 부족 ('+sim.fmtWonX(fee)+')');
   pay(s,p,fee,b.name+' 위생·소방 정기점검',b.name+' 정기점검 수수료 (점검기관, −)');
   H.lastInspectAt=s.clock;H.inspectDue=s.clock+180*DAY;H.inspOverdue=false;
@@ -3021,7 +3021,7 @@ function togglePkg(s,uid){
   return ok({pkg:H.pkg,msg:H.pkg?'패키지 연동 ON':'패키지 연동 OFF'});
 }
 
-/* ── 요약 (UI · 검증용) ───────────────────────────────────────────────────── */
+                                                                            
 function summary(s,b,bt){
   bt=bt||btOf(b);if(!isH(bt))return null;
   var H=ensure(s,b,bt);if(!H)return null;
@@ -3035,7 +3035,7 @@ function summary(s,b,bt){
     inspectDue:H.inspectDue,next:next,hist:H.hist,mix:H.mix,avgArea:Math.round(avgAreaOf(H)),mixAdr:mixAdrOf(H),facLevels:facLevels(H),pv:pv};
 }
 
-/* ── API 노출 ────────────────────────────────────────────────────────────────── */
+                                                                                  
 var API={
   v:VERSION,OTA_COMM:OTA_COMM,MKT_RATE:MKT_RATE,TPL:TPL,ROOM_TYPES:ROOM_TYPES,FAC:FAC,STAFF:STAFF,STAR:STAR,PRICE:PRICE,MODE:MODE,CH_PRESETS:CH_PRESETS,
   SEASON_OCC:SEASON_OCC,SEASON_ADR:SEASON_ADR,STAR_OCC:STAR_OCC,STAR_ADR:STAR_ADR,
@@ -3054,16 +3054,16 @@ var API={
   inspect:function(uid){return doInspect(sim.state,uid);},
   togglePkg:function(uid){return togglePkg(sim.state,uid);}
 };
-/* 초기 mixRef(기본 믹스 ADR 배수) — TPL에 1회 계산 */
+                                          
 Object.keys(TPL).forEach(function(id){var t=TPL[id];var a=0;ROOM_TYPES.forEach(function(r){a+=((t.mix[r.key]||0)/100)*r.mult;});t.mixRef=a;});
 sim.hotelB144=API;root.RW_HOTEL_B144=API;
-/* 일일 버스 훅: 구 세이브 자동 초기화 + 오래된 hotelB144 보정 */
+                                              
 try{if(sim.dailyBus&&sim.dailyBus.register)sim.dailyBus.register('hotelB144',60,function(s,d){
   var p=s&&s.player;if(!p||!Array.isArray(p.businesses))return;var l=L();
-  for(var i=0;i<p.businesses.length;i++){var b=p.businesses[i];if(!b)continue;if(b.seized||b.voluntaryClosed)continue; /* [B189-H2b] 폐업·압류 사업체 ensure 제외 */ var bt=l.BIZ_MAP&&l.BIZ_MAP[b.typeId];if(isH(bt))ensure(s,b,bt);}
+  for(var i=0;i<p.businesses.length;i++){var b=p.businesses[i];if(!b)continue;if(b.seized||b.voluntaryClosed)continue;                                      var bt=l.BIZ_MAP&&l.BIZ_MAP[b.typeId];if(isH(bt))ensure(s,b,bt);}
 });}catch(eReg){}
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [B148] 내 은행 계좌 예치 → 수신·예대마진 실연동 UI/동기화 보조 (app.js 무수정) ===== */
+                                                                        
 (function(root){'use strict';var sim=root.RW_SIM;if(!sim)return;if(root.RW_B148_UI&&root.RW_B148_UI.v===148)return;root.RW_B148_UI={v:148,wired:false};
 function b148fmt(v){v=Math.round(+v||0);try{if(typeof root.fmtWon==='function')return root.fmtWon(v);}catch(e0){}try{var a=Math.abs(v);if(a<1e4)return a.toLocaleString('ko-KR')+'원';if(a<1e8){var m=a/1e4;return (m>=100?Math.round(m):Math.round(m*10)/10).toLocaleString('ko-KR')+'만원';}if(a<1e12){var e=a/1e8;return (e>=100?Math.round(e):Math.round(e*10)/10).toLocaleString('ko-KR')+'억원';}return (Math.round(a/1e11)/10).toLocaleString('ko-KR')+'조원';}catch(e1){}try{var I=sim._int||{};if(typeof I.fmtWonX==='function')return I.fmtWonX(v);}catch(e2){}return Math.round(v/1e8).toLocaleString('ko-KR')+'억원';}
 function b148Biz(s,uid){try{var bs=(s&&s.player&&s.player.businesses)||[];for(var i=0;i<bs.length;i++){if(bs[i]&&String(bs[i].uid)===String(uid))return bs[i];}}catch(e){}return null;}
@@ -3076,9 +3076,9 @@ try{if(typeof document!=='undefined'){if(document.readyState==='loading')documen
 try{if(typeof MutationObserver!=='undefined'&&!root.RW_B148_UI.wired){var n148=0;var iv148=setInterval(function(){b148Hook();if(root.RW_B148_UI.wired||++n148>40)clearInterval(iv148);},250);}}catch(e){}
 root.RW_B148_UI.scan=b148Scan;root.RW_B148_UI.line=b148Line;root.RW_B148_UI.fmt=b148fmt;
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [B148] END ===== */
+                            
 
-/* ===== [FLEET-B151] 151배치 — 상용차 면허·자격 구분 + 물류·버스·택시 법인 차량(트럭/버스/택시) 연동 ===== */
+                                                                                 
 (function(root){
 'use strict';
 var sim=root.RW_SIM; if(!sim) return;
@@ -3086,7 +3086,7 @@ if(sim.fleetB151 && sim.fleetB151.v===151){ if(root&&!root.RW_FLEET_B151) root.R
 var INT=sim._int||{};
 var VERSION='FLEET-B151';
 var DAY=1440, YEAR=365.2425*DAY;
-var TAX_RATE=0.07;                                   /* 자동차 취득세 7% */
+var TAX_RATE=0.07;                                                   
 var RESALE_MAX=0.75, RESALE_MIN=0.30, RESALE_STEP=0.08, SCRAP_RATE=0.08;
 
 function L(){return INT.L||root.RW_LIFE||{};}
@@ -3105,7 +3105,7 @@ function fmtW(n){
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
 
-/* ── 4분류: 승용 / 택시 / 버스 / 트럭·화물 ─────────────────────────────────── */
+                                                                      
 var CATS={
   passenger:{id:'passenger',name:'승용',icon:'🚗',reqText:'1·2종 보통 운전면허'},
   taxi:{id:'taxi',name:'택시',icon:'🚕',reqText:'1·2종 보통 운전면허 + 택시운전자격증'},
@@ -3113,7 +3113,7 @@ var CATS={
   truck:{id:'truck',name:'트럭·화물',icon:'🚛',reqText:'1종 보통·대형 운전면허 + 화물운송종사자격'}
 };
 
-/* ── 신규 상용차 라인업 (가상 브랜드 — 실제 상표 0) ─────────────────────────── */
+                                                                  
 var CATALOG=[
   {id:'truck_1t',   cat:'truck', brand:'태강모터스', name:'태강 로드온 1톤',      short:'1톤 소형 트럭',   ton:1,  fuel:'디젤', price:42000000,  cap:26000000,  upkeep:520000,  desc:'1톤 소형 화물차 — 도심 택배·근거리 용달'},
   {id:'truck_5t',   cat:'truck', brand:'태강모터스', name:'태강 5톤 트럭',        short:'5톤 중형 트럭',   ton:5,  fuel:'디젤', price:95000000,  cap:68000000,  upkeep:1200000, desc:'5톤 중형 화물차 — 지방 간선·물류 허브 셔틀'},
@@ -3128,7 +3128,7 @@ var CATALOG=[
 ];
 var CAT_MAP={}; CATALOG.forEach(function(c){CAT_MAP[c.id]=c;});
 
-/* ── 운수 사업체 전수 매핑 (실제 BIZ_MAP ID) ──────────────────────────────── */
+                                                                      
 var LINK={
   logistics:{cat:'truck', legacy:'truck_trail', label:'물류 회사'},
   bridge_3pl:{cat:'truck', legacy:'truck_trail', label:'중견 3PL 물류기업'},
@@ -3137,13 +3137,13 @@ var LINK={
   bus_co:{cat:'bus', legacy:'bus_ex', label:'버스 운수사'},
   taxi_co:{cat:'taxi', legacy:'taxi_large', label:'법인택시·모빌리티'}
 };
-/* 매핑 제외(운송업 아님 — 해운·항공·철도·플랫폼·리츠·공장·용역·인력·불법배차) */
+                                                   
 
 function keyOf(bt){ if(!bt) return ''; if(typeof bt==='string') return bt; return bt.id||bt.typeId||''; }
 function isLinked(bt){ return !!LINK[keyOf(bt)]; }
 function linkOf(bt){ return LINK[keyOf(bt)]||null; }
 
-/* ── 면허·자격 2종 신설 (런타임 등록 — data-life.js 무수정) ─────────────────── */
+                                                                    
 function registerCerts(){
   var l=L(); if(!l.CERTS||!l.CERT_MAP) return;
   if(l.CERT_MAP.taxi_cert&&l.CERT_MAP.bus_cert) return;
@@ -3157,7 +3157,7 @@ function registerCerts(){
 function licOf(p){
   return {d1:has(p,'driver1'),d2:has(p,'driver2'),large:has(p,'driver_large'),freight:has(p,'freight_cert'),taxi:has(p,'taxi_cert'),bus:has(p,'bus_cert')};
 }
-/* key: 카테고리 id('passenger'|'taxi'|'bus'|'truck') 또는 카탈로그 vid */
+                                                                
 function reqCheck(s,p,key){
   var cat=(CAT_MAP[key]&&CAT_MAP[key].cat)?CAT_MAP[key].cat:key;
   var h=licOf(p);var miss=[];
@@ -3176,7 +3176,7 @@ function reqCheck(s,p,key){
   return {ok:miss.length===0,cat:cat,missing:miss,needLabel:miss.map(function(m){return m.label;}).join(' + '),reqLabel:(CATS[cat]||{}).reqText||''};
 }
 
-/* ── 자격 시험 래핑: 신설 자격은 운전면허 선행 필요 ────────────────────────── */
+                                                               
 function wrapCerts(){
   if(sim.__fleetB151CertW){return;} sim.__fleetB151CertW=true;
   registerCerts();
@@ -3214,7 +3214,7 @@ function wrapCerts(){
     }
   }catch(eT){}
 }
-/* ── 승용차 구매 게이트 (1·2종 보통면허) ────────────────────────────────────── */
+                                                                      
 function wrapBuyVehicle(){
   if(sim.__fleetB151BuyW||!sim.actions)return; sim.__fleetB151BuyW=true;
   var orig=sim.actions.buyVehicle;
@@ -3232,7 +3232,7 @@ function wrapBuyVehicle(){
   };
 }
 
-/* ── 상태: 구세이브 호환(initLegacy 1대 자동 지급) / 신규 사업체 0대 ─────────── */
+                                                                 
 function initLegacy(s,b,bt){
   var lk=linkOf(bt)||{}; var vid=lk.legacy||'truck_1t'; var c=CAT_MAP[vid];
   return {v:151,legacy:true,seq:1,created:nz(s&&s.clock,0),
@@ -3257,10 +3257,10 @@ function ensure(s,b,bt){
   b.fleetB151={v:151,legacy:false,seq:0,created:nz(s&&s.clock,0),vehicles:[]};
   return b.fleetB151;
 }
-/* 신규 사업체 개업 시(registerBiz 훅): 기존 1대 지급 없이 빈 차량으로 시작 */
+                                                       
 function onNewBiz(s,b,bt){
   if(!b)return;
-  /* [B189-F1] 신규 사업체를 boot() 전에 빈 차량으로 선점 — boot()의 구세이브 호환 initLegacy(레거시 1대) 지급 대상에서 제외(구세이브 기존 사업체 1회 보전은 유지) */
+                                                                                                                    
   if(isLinked(bt)&&!(b.fleetB151&&b.fleetB151.v===151)){b.fleetB151={v:151,legacy:false,seq:0,created:nz(s&&s.clock,0),vehicles:[]};}
   boot(s);
 }
@@ -3289,7 +3289,7 @@ function fleetStats(s,b,bt){
   return {n:n,cat:lk.cat,cap:Math.round(cap),upkeep:Math.round(upk),ton:ton,seats:seats,demand:demand,util:clamp(util,0,1),cover:cover,legacy:!!f.legacy};
 }
 
-/* ── 월 정산 훅 ① 매출 CAP (engine-sim businessSettle) ─────────────────────── */
+                                                                            
 function revMult(s,b,bt,ops,rev){
   if(!b||!isLinked(bt))return 1;
   if(!(rev>0))return 1;
@@ -3300,7 +3300,7 @@ function revMult(s,b,bt,ops,rev){
   if(cap>=rev)return 1;
   return cap/rev;
 }
-/* ── 월 정산 훅 ② 감가·보험·정비 고정비 (engine-sim businessSettle) ─────────── */
+                                                                      
 function monthCost(s,b,bt,ops){
   if(!b||!isLinked(bt))return 0;
   var f=ensure(s,b,bt);var up=0;
@@ -3309,7 +3309,7 @@ function monthCost(s,b,bt,ops){
   return Math.round(up);
 }
 
-/* ── 법인 차량 구매/매각/폐차 ───────────────────────────────────────────────── */
+                                                                         
 function buyForBiz(s,bizUid,vid){
   var p=s&&s.player;if(!p)return {ok:false,msg:'플레이어 없음'};
   var b=findBiz(p,bizUid);if(!b)return {ok:false,msg:'사업체를 찾을 수 없습니다'};
@@ -3318,7 +3318,7 @@ function buyForBiz(s,bizUid,vid){
   if(isBizClosed(b))return {ok:false,msg:'폐쇄·압류된 사업체에는 구매할 수 없습니다'};
   var c=CAT_MAP[vid];if(!c)return {ok:false,msg:'차량 정보 없음'};
   if(c.cat!==lk.cat)return {ok:false,msg:'이 사업체 업종에는 '+CATS[lk.cat].name+' 차량만 구매할 수 있습니다 — '+c.name+' 구매 불가'};
-  /* [B167] 법인 상용차 구매도 개인 구매와 동일하게 대표자 면허·운송자격(reqCheck)을 검사. 구세이브 자동 지급 1대(initLegacy/boot)는 그대로 유지 */
+                                                                                                       
   var rcB=reqCheck(s,p,c.cat);
   if(!rcB.ok)return {ok:false,reason:'license',licenseBlock:true,missing:rcB.missing,needLabel:rcB.needLabel,msg:'🔒 '+rcB.needLabel+' 필요 — 법인 차량 구매 전 [커리어 → 국가자격증]에서 취득하세요 (법인 구매도 대표자 면허·자격 필요)'};
   var total=priceTotal(vid);
@@ -3357,7 +3357,7 @@ function sellFromBiz(s,bizUid,vehUid,mode){
   return {ok:true,proceeds:proceeds,rate:rate,left:f.vehicles.length,msg:'🚚 '+c.name+' '+lbl+' — '+fmtW(proceeds)+' 회수'+(f.vehicles.length===0?' · 보유 차량 0대 (매출 0원 주의)':'')};
 }
 
-/* ── 개인 명의 상용차 (면허·자격 필수) → 사업체 투입/매각 ──────────────────── */
+                                                              
 function peekPersonal(p){ return (p&&p.fleetB151&&p.fleetB151.v===151&&Array.isArray(p.fleetB151.personal))?p.fleetB151:null; }
 function personal(s,p){
   if(!p.fleetB151||p.fleetB151.v!==151||!Array.isArray(p.fleetB151.personal))p.fleetB151={v:151,seq:0,personal:[]};
@@ -3399,7 +3399,7 @@ function deployPersonal(s,uid,bizUid){
   var idx=-1;for(var i=0;i<pf.personal.length;i++){if(pf.personal[i].uid===uid){idx=i;break;}}
   if(idx<0)return {ok:false,msg:'보유 차량이 아닙니다'};
   var vh=pf.personal[idx];var c=CAT_MAP[vh.vid];if(!c)return {ok:false,msg:'차량 정보 없음'};
-  /* [B189-S1] 개인 상용차 → 사업체 투입도 buyForBiz/buyPersonal 과 동일하게 대표자 면허·운송자격(reqCheck) 검사 */
+                                                                                        
   var rcD189=reqCheck(s,p,c.cat);
   if(!rcD189.ok)return {ok:false,reason:'license',licenseBlock:true,missing:rcD189.missing,needLabel:rcD189.needLabel,msg:'🔒 '+rcD189.needLabel+' 필요 — 개인 상용차를 사업체에 투입하려면 대표자 면허·운송자격이 필요합니다'};
   var b=findBiz(p,bizUid);if(!b)return {ok:false,msg:'사업체를 찾을 수 없습니다'};
@@ -3414,8 +3414,8 @@ function deployPersonal(s,uid,bizUid){
   return {ok:true,msg:'🚚 '+c.name+' → '+b.name+' 투입 완료'};
 }
 
-/* ══════════════════════════ UI (app.js 소형 훅에서 호출) ══════════════════════════ */
-var A=null; /* attach된 app 내부 헬퍼 */
+                                                                                 
+var A=null;                        
 function attach(deps){
   A=deps||{};
   try{
@@ -3491,7 +3491,7 @@ function comCardHtml(s,p,v){
   var tb=targetBiz(s,p,v.cat);
   var bBadge,bBtn;
   if(tb){
-    if(rc.ok){ /* [B167] 법인 구매도 대표자 면허·자격 충족 시에만 열림 */
+    if(rc.ok){                                        
       bBadge='<div class="st-d b151-badge ok">🏢 법인 구매 가능 — '+escH(tb.b.name)+'</div>';
       bBtn='<button type="button" class="btn" data-a="fleetBuyBiz" data-id="'+escH(v.id)+'" data-biz="'+escH(tb.b.uid)+'" data-src="store">법인 구매</button>';
     }else{
@@ -3550,7 +3550,7 @@ function commercialHtml(s,p){
   }
   return h;
 }
-/* 기존 승용차 카드(150배치 카드 포함)에 면허 배지 주입 */
+                                      
 function decorateList(html,s,p){
   if(!html||html.indexOf('st-card')<0)return html;
   var rc=reqCheck(s,p,'passenger');
@@ -3565,7 +3565,7 @@ function decorateList(html,s,p){
   }
   return parts.join('<div class="st-card');
 }
-/* app.js storeOverlayVehicleB121 꼬리 훅: 탭 + 상용차 카탈로그 + 승용차 면허 배지 */
+                                                                   
 function overlayBody(s,p,sd,all,barFn,listFn){
   if(!sd||sd.kind!=='vehicle'||sd.scope==='moto')return null;
   if(typeof listFn!=='function')return null;
@@ -3580,14 +3580,14 @@ function overlayBody(s,p,sd,all,barFn,listFn){
   return tabs+barFn(sd,all)+'<div id="veh-list">'+decorateList(listFn(s,p,sd),s,p)+'</div>';
 }
 
-/* 사업체 카드 하위 패널: 🚚 법인 차량 · 배차 관리 */
+                                    
 function panelHtml(s,b,bt){
   try{
     if(!A||typeof A.bizSubSec!=='function')return '';
     if(!b||b.seized||b.voluntaryClosed||b.closedAt)return '';
     if(!isLinked(bt))return '';
     var lk=linkOf(bt);var cat=lk.cat;
-    var rcP=reqCheck(s,s.player,cat); /* [B167] 법인 증차도 대표자 면허·자격 필요 */
+    var rcP=reqCheck(s,s.player,cat);                                 
     var st=fleetStats(s,b,bt);var f=ensure(s,b,bt);
     var summary=st.n+'대 · 가동률 '+Math.round(st.util*100)+'% · 월 한도 '+fmtS(st.cap);
     var inner='<div class="b151-panel">';
@@ -3654,7 +3654,7 @@ function act(a,d){
   return false;
 }
 
-/* ── 초기화: 자격 등록·래핑 ────────────────────────────────────────────────── */
+                                                                         
 wrapCerts();
 wrapBuyVehicle();
 
@@ -3672,9 +3672,9 @@ var API={
 };
 sim.fleetB151=API; root.RW_FLEET_B151=API;
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [FLEET-B151] END ===== */
+                                  
 
-/* ===== [NAT-B154] 154배치 — 국가관(스탠스)·시·도 방위군(3단 전력)·중앙 경계도·국경 3문·전시경제 ===== */
+                                                                              
 (function(root){
 'use strict';
 var sim=root.RW_SIM; if(!sim) return;
@@ -3683,7 +3683,7 @@ var INT=sim._int||{};
 var VERSION='NAT-B154';
 var DAY=1440, YEAR=365.2425*DAY;
 
-/* ── 공용 헬퍼 ─────────────────────────────────────────────── */
+                                                              
 function W(){ return INT.W || root.RW_WORLD || {}; }
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 function r2(v){ return Math.round(v*100)/100; }
@@ -3691,7 +3691,7 @@ function nz(v,d){ return (typeof v==='number'&&isFinite(v))?v:d; }
 function hashInt(str){ var h=2166136261; str=String(str==null?'':str); for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=(h*16777619)>>>0; } return h>>>0; }
 function dayIdxOf(clock){ return Math.floor((clock||0)/DAY); }
 function fmtN(n){
-  n=Math.round((+n||0)/((sim.currencyScaleNow)?sim.currencyScaleNow():1)); var neg=n<0; var a=Math.abs(n); var out; /* [B169] */
+  n=Math.round((+n||0)/((sim.currencyScaleNow)?sim.currencyScaleNow():1)); var neg=n<0; var a=Math.abs(n); var out;             
   if(a<10000) out=a.toLocaleString('ko-KR')+'원';
   else if(a<1e8){ var m=a/1e4; out=(m>=100?Math.round(m):Math.round(m*10)/10).toLocaleString('ko-KR')+'만원'; }
   else if(a<1e12){ var e=a/1e8; out=(e>=100?Math.round(e):Math.round(e*10)/10).toLocaleString('ko-KR')+'억원'; }
@@ -3711,21 +3711,21 @@ function cname(cid){ var c=CNAMES()[cid]; return c?c.name:String(cid||''); }
 function diploRelOf(s,cid){ try{ if(sim.diploRel)return sim.diploRel(s,cid); }catch(e){} return 2; }
 function diploNameOf(s,cid){ try{ if(sim.diploLevel){var lv=sim.diploLevel(s,cid); if(lv&&lv.name)return lv.name;} }catch(e){} return '중립'; }
 function isRuler(s,cid){ try{ if(sim.isRulerOfCountry)return !!sim.isRulerOfCountry(s,cid); }catch(e){} return false; }
-/* 중앙 정권·군 통수권(명시적 정치 권한) — 영토 30곳 점령(nationControlInfo)만으로는 면제하지 않음 */
+                                                                       
 function hasCommandAuthority(s){
   try{
     var p=s.player; if(!p)return false;
     if(p.pol&&p.pol.office&&p.pol.office.type==='presidential'&&(!p.pol.office.until||s.clock<=p.pol.office.until))return true;
     if(p.job&&p.job.id==='executive'){
       var lab=''; try{ if(sim.diploAuthorityLabel)lab=sim.diploAuthorityLabel(s)||''; }catch(e){}
-      if(lab==='대통령'||lab==='국무총리'||lab==='국가 총독 (한국 위임)'||lab==='국가 총책 (한국 위임)'||lab==='국가 군정총독 (한국 점령)')return true; /* [B218] */
+      if(lab==='대통령'||lab==='국무총리'||lab==='국가 총독 (한국 위임)'||lab==='국가 총책 (한국 위임)'||lab==='국가 군정총독 (한국 점령)')return true;             
     }
     try{ if(sim.scopeDelegateOf&&sim.scopeDelegateOf(s,'country','kr'))return true; }catch(e){}
   }catch(e){}
   return false;
 }
 
-/* ── 1. 국가별 2계층 군·치안 편제 + 3단 전력(1:4:16) ─────────── */
+                                                       
 var TEMPLATES={
   kr:{id:'kr',guardName:'시·도 방위군(향토사단)',regularName:'국군(육·해·공)',guardShort:'향토사단',regularShort:'국군'},
   us:{id:'us',guardName:'주방위군',regularName:'연방 미군',guardShort:'주방위군',regularShort:'연방 미군'},
@@ -3805,7 +3805,7 @@ function countSidoUnified(s,cid){
   }catch(e){ return 0; }
 }
 
-/* ── 상태(구세이브 100% 자동 초기화·호환) ─────────────────── */
+                                                    
 function initState(s){
   var p=s.player||{};
   var n={ v:154, homeCountry:(p.homeCountryId||p.countryId||'kr') };
@@ -3830,7 +3830,7 @@ function ensure(s){
 }
 function logLine(s,text,kind){ try{ var n=ensure(s); n.log.unshift({at:s.clock||0,text:String(text||''),kind:kind||'info'}); if(n.log.length>24)n.log.length=24; }catch(e){} }
 
-/* ── 2. 중앙 경계도(0~100) + 합법 명분 ─────────────────────── */
+                                                         
 function alertOf(s,cid){
   var n=ensure(s); cid=cid||n.homeCountry;
   var a=n.alert[cid];
@@ -3921,7 +3921,7 @@ function resolveIntervention(s,cid,mode){
   var overFight=!!a.intervention.over;
   if(mode==='yield'){
     if(overFight){
-      /* 국가 진압전 — 항복/무장해제: 무력 점령지 전체 무주지 회수·병력 해산·벌금·명성↓·경계도 초기화 */
+                                                                   
       var sr=_surrenderToState(s,'surrender');
       stanceAction(s,'interventionYield');
       return ok({result:'surrender',value:alertOf(s,cid).value,released:sr.released,troopsDisbanded:sr.troopsDisbanded,fine:sr.fine,msg:'항복·무장해제 — 무력 점령지 '+sr.released.length+'구역 무주지 회수 · 병력 '+sr.troopsDisbanded+'명 해산 · 벌금 '+fmtN(sr.fine)});
@@ -3935,15 +3935,15 @@ function resolveIntervention(s,cid,mode){
     logLine(s,'정규군 투입 굴복 — '+c+' 벌금 '+fmtN(fineY),'warn');
     return ok({result:'yield',value:a.value,fine:fineY,msg:'굴복 — 벌금 '+fmtN(fineY)+' · 제재 60일'});
   }
-  /* fight */
+             
   var gs=guardList(s).filter(function(g){return g.countryId===cid;});
   var playerPower=familyPower(s)+gs.length*guardPower(s);
-  var reg=overFight?regularPower(s)*8:regularPower(s);   /* 국가 진압전 = 압도적 국력(×8, 3단 전력 1:4:16 유지) — 승리에는 천문학적 병력 필요 */
+  var reg=overFight?regularPower(s)*8:regularPower(s);                                                               
   stanceAction(s,'interventionFight');
   if(playerPower>=reg){
     n.stats.interventionWins=(n.stats.interventionWins||0)+1;
     if(overFight){
-      var sup=_suppressState(s);   /* 국가 제압 — 점령지 유지 + 추가 확장 자유 · 다음 선거/통수권 루트 */
+      var sup=_suppressState(s);                                                 
       return ok({result:'win',suppressed:true,value:alertOf(s,cid).value,playerPower:playerPower,regularPower:reg,msg:'국가 제압 — 국가 진압군 격파! 점령지 유지·추가 확장 자유'});
     }
     a.value=45; a.level=levelOf(45); a.intervention.resolved=true; a.intervention.result='win'; a.intervention.resolvedAt=s.clock||0;
@@ -3971,7 +3971,7 @@ function resolveIntervention(s,cid,mode){
   return ok({result:'lose',value:a.value,playerPower:playerPower,regularPower:reg,removed:removed,fine:fine,msg:'패배 — 방위군 지휘권 '+removed+'개 회수 · 벌금 '+fmtN(fine)});
 }
 
-/* ── 3. 국경 3문 ──────────────────────────────────────────── */
+                                                              
 function gateOf(s,cid){
   var n=ensure(s); cid=String(cid||'');
   var g=n.gates[cid];
@@ -4097,7 +4097,7 @@ function gate3(s,cid){
     logLine(s,'문③ 전면전 선포 — '+cname(cid),'bad');
     return ok({declared:true,illegal:false,cost:prepCost,cid:cid,msg:'전면전 선포 — '+cname(cid)+' ('+fmtN(prepCost)+')'});
   }
-  /* 통수권 없음 → 무력 국경 침범: 양국 정규군 동시 개입 + 제재 + 전시경제 쇼크 */
+                                                      
   g.war.declaredAt=s.clock||0; g.war.illegalAt=s.clock||0; g.war.declared=false;
   n.wars[cid]={cid:cid,startedAt:s.clock||0,until:(s.clock||0)+365*DAY,illegal:true,declared:false,intensity:1.4,lastTickDay:-1,tickDays:0};
   try{ if(sim.declareCountryWar)sim.declareCountryWar(s,cid); }catch(e){}
@@ -4117,18 +4117,18 @@ function gate3(s,cid){
   logLine(s,'문③ 무력 국경 침범 → 양국 정규군 개입·제재·전시경제 쇼크','bad');
   return ok({declared:false,illegal:true,cost:prepCost,removed:removed,fine:fine,cid:cid,msg:'무력 국경 침범 — 양국 정규군 동시 개입·제재·전시경제 쇼크 (방위군 '+removed+'개 회수 · 벌금 '+fmtN(fine)+')'});
 }
-/* 공격 가드: 본국 병력·시·도 방위군 반출 차단 */
+                                
 function attackGuard(s,regionId,troops){
   var n=ensure(s); if(!n)return null;
   var reg=REGIONS()[regionId]; if(!reg)return null;
   if(reg.countryId===n.homeCountry)return null;
   var cid=reg.countryId;
-  if(activeWarFor(s,cid))return null;                 /* 국가 단위 전면전 중 — 정규군 통행 */
+  if(activeWarFor(s,cid))return null;                                           
   var g=gateOf(s,cid);
   var c=cname(cid);
   if(g.shadow.exposed)return '국경 3문 — '+c+' 그림자 침투 발각·추방·입국 금지 상태입니다';
   if(g.shadow.influence>=30 && !(g.shadow.entryBanUntil>(s.clock||0))){
-    /* 그림자 PMC 침투 — 발각 위험 누적 */
+                               
     g.shadow.exposure=clamp((g.shadow.exposure||0)+12,0,200);
     n.stats.shadowOps=(n.stats.shadowOps||0)+1;
     if(g.shadow.exposure>=100) expose(s,cid,'pmc');
@@ -4142,7 +4142,7 @@ function buyCostMult(s,reg){
   var n=s.natB154; if(!n||n.v!==154)return 1;
   if(reg.countryId===n.homeCountry)return 1;
   var g=n.gates[reg.countryId], w=n.wars[reg.countryId];
-  if(!g&&!w)return 1;                                  /* 미사용 국가 = 평시 무영향 */
+  if(!g&&!w)return 1;                                                       
   var rel=diploRelOf(s,reg.countryId);
   var m=rel<=1?1.25:(rel===2?1.05:(rel===3?0.95:0.9));
   if(g&&g.legal&&g.legal.entered)m*=0.9;
@@ -4151,7 +4151,7 @@ function buyCostMult(s,reg){
   return Math.round(m*1000)/1000;
 }
 
-/* ── 4. 전시 리스크·전시경제 ──────────────────────────────── */
+                                                        
 function activeWarFor(s,cid){ var n=s.natB154; if(!n||!n.wars)return null; var w=n.wars[cid]; if(!w)return null; if((w.until||0)<=(s.clock||0))return null; return w; }
 function activeWars(s){ var n=s.natB154; var out=[]; if(!n||!n.wars)return out; var now=s.clock||0; Object.keys(n.wars).forEach(function(cid){ var w=n.wars[cid]; if(w&&(w.until||0)>now)out.push(w); }); return out; }
 function bizRevMult(s,b,bt,ops){
@@ -4159,15 +4159,15 @@ function bizRevMult(s,b,bt,ops){
   var m=1;
   var reg=REGIONS()[b&&b.regionId];
   var cid=reg?reg.countryId:n.homeCountry;
-  if((n.mobilization||0)>0) m*=(1-0.15*clamp(n.mobilization,0,1));               /* 징집·예비군 소집 → 인력 이탈·가동률 하락 */
+  if((n.mobilization||0)>0) m*=(1-0.15*clamp(n.mobilization,0,1));                                             
   var maxI=0; var ws=activeWars(s);
   if(ws.length){ for(var wi=0;wi<ws.length;wi++){ maxI=Math.max(maxI,clamp(ws[wi].intensity||1,0,2)); } }
   else { var wl=activeWarFor(s,cid); if(wl) maxI=clamp(wl.intensity||1,0,2); }
-  if(maxI>0) m*=(1-0.08*maxI);                                                  /* 전시경제 피해 (전시에만 · 전 사업장) */
-  if(isSanctioned(s,cid)) m*=(0.90+((n.stance&&(n.stance.actions||0)>0)?stanceMods(s).sanctionResist:0)); /* 경계도 70 제재·세무조사 */
-  if(n.stance&&(n.stance.actions||0)>0){ var sm=stanceMods(s); m*=(cid===n.homeCountry?sm.bizHome:sm.bizForeign); } /* 국가관 스탠스 */
+  if(maxI>0) m*=(1-0.08*maxI);                                                                              
+  if(isSanctioned(s,cid)) m*=(0.90+((n.stance&&(n.stance.actions||0)>0)?stanceMods(s).sanctionResist:0));                     
+  if(n.stance&&(n.stance.actions||0)>0){ var sm=stanceMods(s); m*=(cid===n.homeCountry?sm.bizHome:sm.bizForeign); }              
   var oe=overextension(s);
-  if(oe.intlSanction) m*=0.88;                                                  /* 군정 과부하 4곳+ 국제 제재·자본 이탈 */
+  if(oe.intlSanction) m*=0.88;                                                                              
   return m===1?1:clamp(Math.round(m*10000)/10000,0.4,1.3);
 }
 function regionIncMult(s,reg){
@@ -4187,7 +4187,7 @@ function applyWarShock(s,cid,illegal){
   try{ if(s.fx&&s.fx.USD) s.fx.USD.rate=Math.round(s.fx.USD.rate*(1+0.03*mult)*100)/100; }catch(e){}
   try{ if(s.econ){ s.econ.bondPrice=clamp(r2((+s.econ.bondPrice||100)*(1-0.03*mult)),50,250); s.econ.bondYield=clamp(r2((+s.econ.bondYield||3.5)+0.6*mult),0.2,15); } }catch(e){}
   try{ if(s.futures){ if(s.futures.gold)s.futures.gold.price=Math.max(0.01,r2(s.futures.gold.price*(1+0.04*mult))); if(s.futures.oil)s.futures.oil.price=Math.max(0.01,r2(s.futures.oil.price*(1+0.05*mult))); } }catch(e){}
-  /* 주식: 방산·건설↑ / 금융·수출주↓ (전 종목 일괄 충격) */
+                                         
   try{
     var list=sim.stockTradeList?sim.stockTradeList(s,{allMarkets:true}):[];
     for(var i=0;i<list.length;i++){
@@ -4200,7 +4200,7 @@ function applyWarShock(s,cid,illegal){
       mk.price=Math.max(0.01,r2(mk.price*(1+pct)));
     }
   }catch(e){}
-  /* 부동산: 내 자국 보유 구역 시세 배수 하락 */
+                                
   try{
     ownedOf(s).forEach(function(reg){ if(reg.countryId!==hc)return; var rs=s.regions[reg.id]; if(!rs)return; rs.priceMult=clamp(Math.round((rs.priceMult||1)*(1-0.015*mult)*1000)/1000,0.5,4); });
   }catch(e){}
@@ -4304,11 +4304,11 @@ function crisisDaily(s,d){
   }catch(e){}
 }
 
-/* ── 5-1. 군정 과부하(Overextension) — 하드 락 없음 · 무력 점령만 카운트 · 2곳+ 즉시 국가 개입 ── */
+                                                                            
 function friendlyMayor(s,code,elPre){
   var codeS=String(code||'');
   try{
-    var el=(elPre!==undefined)?elPre:(sim.electSync?sim.electSync(s):null); /* [B161-SKIP] 호출자가 이미 동기화한 el 재사용(없으면 종전대로 electSync) */
+    var el=(elPre!==undefined)?elPre:(sim.electSync?sim.electSync(s):null);                                                          
     var u=el&&el.units?el.units['sido:'+codeS]:null;
     var o=u&&u.official;
     if(o && (o.side==='my'||o.kind==='sub'||o.kind==='self')) return {name:o.name||s.player.name,kind:o.kind||'elected',side:o.side||'my',subUid:o.subUid||null,via:'elect'};
@@ -4322,7 +4322,7 @@ function friendlyMayor(s,code,elPre){
   }catch(e){}
   return null;
 }
-/* 신규 취득 구역 감지: 합법 매입(basis>0 · 경매·공매·정치 공세)과 구세이브 기존 보유는 절대 무력 점령으로 세지 않는다 */
+                                                                              
 function syncMilOcc(s){
   var n=ensure(s); if(!n)return n;
   var owned=ownedOf(s); var known=n.knownOwned||(n.knownOwned={}); var legacy=n.legacyOwned||(n.legacyOwned={});
@@ -4333,9 +4333,9 @@ function syncMilOcc(s){
     known[id]=1;
     var rs=s.regions&&s.regions[id]; if(!rs)continue;
     var legal=(typeof rs.basis==='number'&&isFinite(rs.basis)&&rs.basis>0);
-    if(legal)continue;                               /* 경매·공매·일반 매입·정치 공세 = 합법 취득 → 카운트 0 */
-    if(legacy[id])continue;                          /* 구세이브 기존 보유 = 소급 카운트 안 함 */
-    rs.milOcc154={at:s.clock||0};                    /* 무력 점령 표식 (attack·심복 자율정복·일괄공략·전면전) */
+    if(legal)continue;                                                                      
+    if(legacy[id])continue;                                                       
+    rs.milOcc154={at:s.clock||0};                                                            
   }
   Object.keys(known).forEach(function(k){
     if(seen[k])return;
@@ -4348,7 +4348,7 @@ function syncMilOcc(s){
 function sidoOwnedStats(s){
   syncMilOcc(s);
   var out=[]; var SID=(W().SIDOS||[]); var R=REGIONS();
-  /* [B161-SKIP] friendlyMayor가 시·도마다 electSync(전체 단위 재동기화)를 다시 돌리던 것 → 시·도 보유가 처음 확인될 때 1회만 동기화해 재사용 */
+                                                                                                        
   var elS=null, elSDone=false;
   for(var i=0;i<SID.length;i++){
     var sd=SID[i]; var ids=sd.regionIds||[]; var owned=0, total=0, mil=0;
@@ -4372,7 +4372,7 @@ var _inOver=0;
 function overextension(s){
   var n=ensure(s);
   var rows=sidoOwnedStats(s);
-  /* 카운트 대상: 실제 무력 점령(병력 주둔/무력 승리)했고 시·도지사를 아직 합법 획득하지 못한 시·도만 */
+                                                                 
   var unlegit=rows.filter(function(r){return r.milOcc>0 && !r.mayor;});
   var legit=rows.filter(function(r){return !!r.mayor;});
   var legalOnly=rows.filter(function(r){return r.milOcc===0 && !r.mayor;});
@@ -4383,7 +4383,7 @@ function overextension(s){
   var unrest=count>=4?'collapse':(count===3?'wave':(count===2?'intervention':(count===1?'protest':'none')));
   var halfCount=0;
   for(var hi=0;hi<unlegit.length;hi++){ if(unlegit[hi].total>0 && (unlegit[hi].milOcc/unlegit[hi].total)>=0.5) halfCount++; }
-  /* 즉시(조건부) 국가 개입: 무력 점령 시·도 2곳 이상 AND 그중 2곳 이상의 무력 점령률이 50% 이상 */
+                                                                   
   var needIntervene=(count>=2 && halfCount>=2);
   var val={count:count,tier:tier,halfCount:halfCount,needIntervention:needIntervene,
     sidos:unlegit.map(function(r){return {code:r.code,name:r.name,short:r.short,owned:r.owned,milOcc:r.milOcc,total:r.total,rate:r.total>0?Math.round(r.milOcc/r.total*1000)/1000:0};}),
@@ -4403,8 +4403,8 @@ function syncOverIntervention(s,count,need){
   var n=ensure(s); var hc=n.homeCountry; var a=alertOf(s,hc);
   if(!n.overIntervention)n.overIntervention={active:false,since:0};
   if(need && !n.overIntervention.active){
-    if(n.stateSuppressed)return false;                    /* 국가 제압 상태 — 추가 확장 자유 */
-    if(hasCommandAuthority(s))return false;               /* 대통령·통수권 등 명시적 정치 권한 시 면제 */
+    if(n.stateSuppressed)return false;                                             
+    if(hasCommandAuthority(s))return false;                                             
     if(n.overIntervention.cooldownUntil && n.overIntervention.cooldownUntil>(s.clock||0))return false;
     n.overIntervention={active:true,since:s.clock||0,count:count};
     n.stats.overInterventions=(n.stats.overInterventions||0)+1;
@@ -4430,12 +4430,12 @@ function syncOverIntervention(s,count,need){
   return false;
 }
 function overRegularPower(s){ var n=s.natB154; var m=(n&&n.overIntervention&&n.overIntervention.active)?8:1; return regularPower(s)*m; }
-/* 초과 무력 점령지 무주지 회수: 가장 많이 무력 점령한 시·도 1곳만 남기고 나머지 무력 점령 구역을 owner='neutral' 로 회수 (합법 매입 구역은 절대 건드리지 않음) */
+                                                                                                          
 function _releaseMilOccSido(s,sidoCode,list){
   var n=ensure(s); var sd=(W().SIDO_MAP||{})[sidoCode]; if(!sd)return 0;
   var cnt=0;
   (sd.regionIds||[]).forEach(function(id){
-    var st=s.regions[id]; if(!st||st.owner!=='me'||!st.milOcc154)return;   /* 합법 매입 구역은 반환하지 않음 */
+    var st=s.regions[id]; if(!st||st.owner!=='me'||!st.milOcc154)return;                          
     var reg=REGIONS()[id];
     st.owner='neutral'; st.support=0; st.troops=Math.round((reg&&reg.guard)||20); st.awaitDispose=false; st.prevOwner=null; st.basis=0;
     delete st.milOcc154;
@@ -4456,7 +4456,7 @@ function _clearExcessMilOcc(s){
 function _clearAllMilOcc(s){
   var n=ensure(s); var rel=[]; var keys=Object.keys(s.regions||{});
   for(var i=0;i<keys.length;i++){
-    var st=s.regions[keys[i]]; if(!st||st.owner!=='me'||!st.milOcc154)continue;   /* 합법 경매·공매·매입 구역은 보호 */
+    var st=s.regions[keys[i]]; if(!st||st.owner!=='me'||!st.milOcc154)continue;                           
     var reg=REGIONS()[keys[i]];
     st.owner='neutral'; st.support=0; st.troops=Math.round((reg&&reg.guard)||20); st.awaitDispose=false; st.prevOwner=null; st.basis=0;
     delete st.milOcc154; if(n.knownOwned)delete n.knownOwned[keys[i]];
@@ -4465,7 +4465,7 @@ function _clearAllMilOcc(s){
   return rel;
 }
 function _confiscateAllOwned(s){
-  /* 국가 진압전 패배·항복: 보호 예외 없음 — 해당 국가(자국) 내 플레이어(owner==='me') 소유 영토 전체를 무주지로 일괄 회수 (무력 점령지 + 경매·공매·일반 매입지 포함) */
+                                                                                                               
   var n=ensure(s); var hc=n.homeCountry; var rel=[]; var keys=Object.keys(s.regions||{});
   for(var i=0;i<keys.length;i++){
     var st=s.regions[keys[i]]; if(!st||st.owner!=='me')continue;
@@ -4486,7 +4486,7 @@ function _surrenderToState(s,why){
   n.stats.interventionLosses=(n.stats.interventionLosses||0)+1;
   var removed=0;
   Object.keys(n.guard).forEach(function(gid){ var g=n.guard[gid]; if(g&&g.countryId===hc&&g.unlocked){ g.unlocked=false; g.confiscated=true; g.confiscatedAt=s.clock||0; removed++; } });
-  if(n.overIntervention){ n.overIntervention.active=false; n.overIntervention.endedAt=s.clock||0; n.overIntervention.endKind=(why==='surrender'?'surrender':'lose'); n.overIntervention.cooldownUntil=(s.clock||0)+365*DAY; } /* [B175] 항복·패배 후 1년 재진압전 유예 — cooldownUntil 기록 누락 수정 */
+  if(n.overIntervention){ n.overIntervention.active=false; n.overIntervention.endedAt=s.clock||0; n.overIntervention.endKind=(why==='surrender'?'surrender':'lose'); n.overIntervention.cooldownUntil=(s.clock||0)+365*DAY; }                                                         
   a.value=0; a.level='calm'; a.flags={warn40:false,sanction70:false,intervention100:false}; a.sanctionUntil=0;
   if(a.intervention){ a.intervention.resolved=true; a.intervention.result=(why==='surrender'?'surrender':'lose'); a.intervention.resolvedAt=s.clock||0; }
   var whyTxt=(why==='surrender'?'항복·무장해제':'패배');
@@ -4498,7 +4498,7 @@ function _surrenderToState(s,why){
 function _suppressState(s){
   var n=ensure(s); var p=s.player; var hc=n.homeCountry; var a=alertOf(s,hc);
   n.stateSuppressed={at:s.clock||0,country:hc};
-  if(n.overIntervention){ n.overIntervention.active=false; n.overIntervention.defeated=true; n.overIntervention.suppressedAt=s.clock||0; n.overIntervention.cooldownUntil=(s.clock||0)+365*DAY; } /* [B175] 국가 제압 후에도 1년 유예 기록 */
+  if(n.overIntervention){ n.overIntervention.active=false; n.overIntervention.defeated=true; n.overIntervention.suppressedAt=s.clock||0; n.overIntervention.cooldownUntil=(s.clock||0)+365*DAY; }                                
   n.stats.stateSuppressed=(n.stats.stateSuppressed||0)+1;
   a.value=20; a.level=levelOf(20); a.flags.intervention100=false;
   if(a.intervention){ a.intervention.resolved=true; a.intervention.result='win'; a.intervention.resolvedAt=s.clock||0; }
@@ -4511,7 +4511,7 @@ function _suppressState(s){
 function abandonOver(s){
   var n=ensure(s); var o=overextension(s);
   if(n.overIntervention && n.overIntervention.active){
-    /* [항복/무장해제] — 국가 진압전 포기: 무력 점령지 전체 무주지 회수 */
+                                                 
     var r=_surrenderToState(s,'surrender');
     pushFeed(s,'🏳️ [항복/무장해제] 무력 점령지 '+r.released.length+'구역 전체 무주지 회수 — 국가 진압전 개입 해제','warn');
     return ok({abandoned:r.released,count:overextension(s).count,surrender:true,troopsDisbanded:r.troopsDisbanded,fine:r.fine,msg:'항복·무장해제 — 무력 점령지 '+r.released.length+'구역 무주지 회수 · 병력 '+r.troopsDisbanded+'명 해산 · 경계도 초기화'});
@@ -4532,7 +4532,7 @@ function overextensionMonthly(s,d){
     var sd=(W().SIDO_MAP||{})[o.sidos[i].code]; if(!sd)continue;
     (sd.regionIds||[]).forEach(function(id){ var st=s.regions[id]; if(st&&st.owner==='me')ownedList.push(id); });
   }
-  /* 1) 비선형 군정 유지비 */
+                     
   var baseUpkeep=Math.round(priceOf(s,2000000)*ownedList.length);
   var upkeep=Math.round(baseUpkeep*o.upkeepMult);
   if(upkeep>0){
@@ -4540,9 +4540,9 @@ function overextensionMonthly(s,d){
     s.player.cash-=pay; s.player.lifetime.spent+=pay;
     if(pay>0) ledger(s,'국가관','[군정 과부하] 군정 유지비 ('+o.count+'개 시·도 · ×'+o.upkeepMult+')',-pay,[{k:'국가관',t:'군정 유지비 — 시·도지사 미획득 '+o.count+'개 시·도 · '+ownedList.length+'구역 × 배수 '+o.upkeepMult,a:-pay}]);
   }
-  /* 2) 경계도 압력 (addAlert 가 alertMult·명분·스탠스 반영) */
+                                                  
   if(o.monthlyAlertBase>0) addAlert(s,hc,o.monthlyAlertBase,'군정 과부하 — 시·도지사 미획득 '+o.count+'개 시·도');
-  /* 3) 시위·파업·반란 */
+                   
   var rebelNames=[];
   if(o.count>=2){
     ownedList.forEach(function(id){ var st=s.regions[id]; if(st) st.support=clamp(r2((st.support||0)-(o.count>=3?6:3)),0,100); });
@@ -4556,7 +4556,7 @@ function overextensionMonthly(s,d){
       }
     }
   }
-  /* 4) 4곳+: 국제 제재·자본 이탈·정규군 조기 투입 */
+                                     
   if(o.intlSanction){
     ownedList.forEach(function(id){ var st=s.regions[id]; if(st) st.priceMult=clamp(r2((st.priceMult||1)*0.97),0.5,4); });
     pushNews(s,{tag:'[제재]',cat:'diplomacy',headline:'🚨 군정 과부하 '+o.count+'개 시·도 — 국제 제재·자본 이탈·정규군 조기 투입 경고',body:'시·도지사 없이 무력으로 점령한 시·도가 '+o.count+'곳이다. 국제사회 제재·자본 이탈(부동산·매출 타격)이 걸렸다.',kind:'bad'});
@@ -4566,7 +4566,7 @@ function overextensionMonthly(s,d){
   return {upkeep:upkeep,count:o.count,rebellions:rebelNames};
 }
 
-/* ── 5. 국가관 스탠스 ──────────────────────────────────────── */
+                                                            
 var STANCE_KEYS=['autonomy','globalist','local','exile'];
 var STANCE_LABEL={autonomy:'자주·국익',globalist:'글로벌·실리',local:'현지 동화',exile:'망명'};
 var STANCE_DELTA={
@@ -4651,7 +4651,7 @@ function stanceDaily(s,d){
   }
 }
 
-/* ── 방위군 출동·징발·명분·일일 틱 ────────────────────────── */
+                                                     
 function guardDeploy(s,gid,mode){
   var n=ensure(s); var g=n.guard[gid];
   if(!g||!g.unlocked||!g.unified||g.confiscated)return fail('방위군 지휘권이 없습니다');
@@ -4682,7 +4682,7 @@ function requisition(s,gid){
   var cd=Math.ceil(((g.lastRequisitionAt||0)+60*DAY-(s.clock||0))/DAY);
   if(cd>0)return fail('징발 쿨다운 '+cd+'일');
   var grp=GROUPS()[gid]||{};
-  var amt=Math.min(priceOf(s,500000000),priceOf(s,Math.round((+grp.pop||1)*1000000))); /* [B176] 징발 상한·원가 물가지수 반영 */
+  var amt=Math.min(priceOf(s,500000000),priceOf(s,Math.round((+grp.pop||1)*1000000)));                              
   p.cash+=amt; p.lifetime.earned+=amt;
   ledger(s,'국가관','[징발] '+guardName(gid)+' 재산 징발',amt,[{k:'국가관',t:guardName(gid)+' 관내 재산 징발 (경계도 상승 · 주민 지지율 하락)',a:amt}]);
   g.lastRequisitionAt=s.clock||0; g.requisitions=(g.requisitions||0)+1;
@@ -4738,7 +4738,7 @@ function daily(s,d){
   var n=ensure(s); if(!n||!s.player||!s.player.alive)return null;
   var dNow=d||(sim.dt?sim.dt(s.clock||0):null);
   syncGuards(s,false);
-  /* 경계도 자연 진정·제재 만료·자동 굴복·플래그 리셋 */
+                                    
   Object.keys(n.alert).forEach(function(cid){
     var a=n.alert[cid]; if(!a||typeof a!=='object')return;
     if(!a.flags)a.flags={warn40:false,sanction70:false,intervention100:false};
@@ -4766,7 +4766,7 @@ function daily(s,d){
 function fail(msg){ return {ok:false,msg:String(msg||'')}; }
 function ok(o){ var r={ok:true}; if(o)for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))r[k]=o[k]; return r; }
 
-/* ── 요약·UI ──────────────────────────────────────────────── */
+                                                               
 function summary(s){
   var n=ensure(s); var hc=n.homeCountry; var a=alertOf(s,hc); var st=stanceOf(s);
   var gl=guardList(s); var ws=activeWars(s);
@@ -4807,7 +4807,7 @@ function uiHtml(s){
     h+='<h3>🛡️ 국가관 · 방위군 · 국경 3문 · 전시경제</h3>';
     h+='<p class="sub">국가별 2계층 편제(지방 방위군 vs 국가 정규군), 시·도 통일로 얻는 방위군 지휘권, 중앙 경계도(0~100), 외국 국경 3문, 전시경제, 국가관 스탠스.</p>';
 
-    /* A. 중앙 경계도 */
+                   
     var acol=a.value>=100?'#ef4444':(a.value>=70?'#f59e0b':(a.value>=40?'#eab308':'#22c55e'));
     h+='<div class="muted" style="font-weight:800;margin-top:6px">🏛️ 중앙 경계도 — '+escH(cname(hc))+'</div>';
     h+='<div class="kv"><span class="k">경계도</span><span class="v">'+Math.round(a.value)+'/100 · '+levelLabel(a.level)+'</span></div>';
@@ -4832,7 +4832,7 @@ function uiHtml(s){
         +'</div>';
     }
 
-    /* A2. 군정 과부하(Overextension) — 하드 락 없음 · 무력 점령만 카운트 · 비선형 누적 패널티 · 2곳+ 50% 즉시 국가 개입 */
+                                                                                          
     var oeCol=oe.count>=4?'#ef4444':(oe.count===3?'#f59e0b':(oe.count===2?'#eab308':'#22c55e'));
     h+='<div class="muted" style="font-weight:800;margin-top:8px">⚖️ 군정 과부하 — 무력 점령 · 시·도지사 미획득</div>';
     h+='<div class="kv"><span class="k">군정 과부하</span><span class="v">'+oe.count+'개 시·도'+(oe.count>0?' · 유지비 ×'+oe.upkeepMult+'<br>세수 -'+Math.round(oe.taxLossPct*100)+'% · 경계도 ×'+oe.alertMult:'')+'</span></div>';
@@ -4850,7 +4850,7 @@ function uiHtml(s){
     if(oe.legitSidos.length){ h+='<div class="muted" style="font-size:11px">✅ 지사 보유: '+oe.legitSidos.map(function(x){return escH(x.short||x.name);}).join(' · ')+'</div>'; }
     h+='<div class="muted" style="font-size:11px">진출·점령은 차단하지 않습니다 — 시·도지사를 하나씩 획득하면 카운트가 즉시 줄어 패널티가 풀립니다.</div>';
 
-    /* B. 시·도 방위군 */
+                    
     h+='<div class="muted" style="font-weight:800;margin-top:8px">🛡️ '+escH(t.guardName)+' · '+escH(t.regularName)+' (3단 전력)</div>';
     h+='<div class="kv"><span class="k">가문 : 방위군 : 정규군</span><span class="v">1 : 4 : 16</span></div>';
     h+='<div class="kv"><span class="k">전력 환산</span><span class="v">가문 '+familyPower(s)+' · 방위군 '+guardPower(s)+' · 정규군 '+regularPower(s)+'</span></div>';
@@ -4866,7 +4866,7 @@ function uiHtml(s){
     }
     h+='<div class="muted" style="font-size:11px">관할 밖 출동·징발은 중앙 경계도를 올립니다 (명분이 쌓이면 상승폭↓).</div>';
 
-    /* C. 국경 3문 */
+                  
     h+='<div class="muted" style="font-weight:800;margin-top:8px">🌐 국경 3문 — 사람·돈은 조건부 통과, 병력·방위군은 못 넘어감</div>';
     h+='<div class="chip-row" role="tablist" aria-label="국경 대상국">';
     UI_COUNTRIES.forEach(function(k){ if(!CNAMES()[k]||k===hc)return; h+='<button type="button" class="chip'+(k===cid?' on':'')+'" data-a="natB154Pick" data-cid="'+k+'">'+escH(cname(k))+'</button>'; });
@@ -4894,7 +4894,7 @@ function uiHtml(s){
       h+='<div class="btn-row">'+btn('🕊️ 휴전 협상','natB154WarEnd','data-cid="'+escH(cid)+'"','col')+'</div>';
     }
 
-    /* D. 전시경제 */
+                 
     h+='<div class="muted" style="font-weight:800;margin-top:8px">💥 전시경제 · 지정학 위기</div>';
     if(ws.length){
       ws.forEach(function(w){
@@ -4913,7 +4913,7 @@ function uiHtml(s){
       h+='<div class="muted" style="font-size:11px">다음 지정학 위기 D-'+Math.max(0,Math.ceil((n.crisis.nextAt-s.clock)/DAY))+' (자연 발발 확률 이벤트)</div>';
     }
 
-    /* E. 국가관 스탠스 */
+                    
     h+='<div class="muted" style="font-weight:800;margin-top:8px">🪪 국가관 스탠스 — 대표: '+escH(st.repLabel)+'</div>';
     var axcol={autonomy:'#3b82f6',globalist:'#10b981',local:'#f59e0b',exile:'#ef4444'};
     STANCE_KEYS.forEach(function(k){
@@ -4934,7 +4934,7 @@ function uiHtml(s){
   }catch(e){ return ''; }
 }
 
-/* ── 액션 디스패치 ────────────────────────────────────────── */
+                                                           
 var ACT={
   Pick:function(s,d){ uiCid=String(d.cid||'us'); return {ok:true,msg:''}; },
   Gate1:function(s,d){ return gate1(s,d.cid); },
@@ -4980,16 +4980,16 @@ var API={
 sim.natB154=API; root.RW_NAT_B154=API;
 try{ if(sim.dailyBus&&sim.dailyBus.register) sim.dailyBus.register('natB154',85,function(s,d){ try{ return daily(s,d); }catch(e){ return null; } }); }catch(e){}
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [NAT-B154] END ===== */
-/* ===== [CORP-B159] BEGIN ===== */
-/* 159배치 🏢 공채·수시 트랙 + 회사 성향(전통형/성과형) + 부장→임원 핵심 보직(기획·재무·전략)
- *        + 오너형 기업 부회장·회장 최대주주·오너 일가 전용 + 소유분산 기업 이사회 선임(행장·회장)
- *  · 데이터/계산/UI 헬퍼 = engine-elect.js 이 모듈에 전부 분리
- *  · engine-sim.js 훅: applyJob(onHire)·acceptHeadhunt(onExecHeadhunt/onHire)·payday(promoGate)
- *                      ·promoteJob(promoBlock)·takePromotionExam(examBlock/examChance)
- *                      ·requestHeadhunt(headhuntN)·companyLifecycleTick(layoffProbMul)
- *  · app.js 훅: handleAction(corpB159Act) · myJobTopHtml(badges/formula/ladderBadge/actions) · job row(applyButtons)
- */
+                                
+                                   
+                                                             
+                                                               
+                                                
+                                                                                               
+                                                                                       
+                                                                                       
+                                                                                                                    
+   
 (function(root){
 'use strict';
 var sim=root.RW_SIM;if(!sim)return;
@@ -5013,12 +5013,12 @@ function pushNews(s,o){try{if(sim.pushNews)sim.pushNews(s,o);}catch(e){}}
 function dtOf(c){try{return sim.dt(c);}catch(e){return{y:1970,m:1,d:1};}}
 function zhash(str){try{return sim.zHash32?sim.zHash32(String(str)):0;}catch(e){return 0;}}
 
-/* ── 1) 적용 대상 (실제 공채가 있는 기업·금융·공공기관/공기업 직군) ─────────────
- *  제외(neutral): 중소·스타트업·전문직·노가다·공직(155/157 대상)·IT 프리랜서 등
- *  culture : legacy(전통형 — 전통 재벌·은행·보험·공기업·일반 대기업) / merit(성과형 — IT·핀테크·외국계·스타트업)
- *  owner   : owner(오너형) / dispersed(소유분산 — 시중은행·금융지주·공기업·외국계)
- *  coreGate: (직업 사다리) 부장→임원(핵심 보직 문턱) 전 직급 인덱스. 회사 트랙은 execStartIdx-1 사용.
- */
+                                                          
+                                                         
+                                                                                 
+                                                              
+                                                                          
+   
 var TRACK_JOBS={office:1,bank:1,securities:1,insurance:1,capital:1,asset_mgmt:1,sales:1,retail_md:1,corp_audit:1,public_corp:1,port_corp:1,nps:1,nhis:1,kcomwel:1};
 var JOB_DEF={
  office:{culture:'legacy',owner:'owner',coreGate:5},
@@ -5037,7 +5037,7 @@ var JOB_DEF={
  kcomwel:{culture:'legacy',owner:'dispersed',coreGate:3}
 };
 var MERIT_INDUSTRIES={it:1,game:1,bio:1,media:1};
-var OWNER_TIER_FROM={exec:10,standard:9};   /* 이 인덱스 이상 = 부회장·회장 (오너 전용 / 소유분산은 이사회 선임) */
+var OWNER_TIER_FROM={exec:10,standard:9};                                                 
 var CORE_POSTS=['기획','재무','전략'];
 
 function cultureOfCompany(co){
@@ -5054,12 +5054,12 @@ function ownerOfCompany(co){
  return 'owner';
 }
 
-/* ── 2) COMPANY_RANK_TRACKS 확장 (런타임) — exec/standard 트랙 끝에 부회장·회장 추가 ──
- *   exec:     … 사장(CEO)[9] → 부회장[10] → 회장(총수)[11]
- *   standard: … 대표이사[8] → 부회장[9] → 회장(총수)[10]
- *   flat / public_rank / partner: 변동 없음 (스타트업·IT·공기업 — 오너 전용 직급 없음)
- *   기존 인덱스 0..10(exec)/0..8(standard) 불변 → 구세이브 rankIdx 100% 호환.
- */
+                                                                        
+                                                  
+                                              
+                                                                    
+                                                                 
+   
 function initTracks(){
  var T=L().COMPANY_RANK_TRACKS;if(!T||T.__b159)return;
  var ex=T.exec;
@@ -5079,7 +5079,7 @@ function initTracks(){
 }
 initTracks();
 
-/* ── 3) 프로필 생성/보정 ───────────────────────────────────────────── */
+                                                                   
 function companyOfPlayer(s){
  var p=s&&s.player;if(!p||!p.job||!p.job.companyId)return null;
  try{return sim.companyOf?sim.companyOf(s,p.job.companyId):null;}catch(e){return null;}
@@ -5098,15 +5098,15 @@ function ensureTrack(s){
   if(typeof ct.corePostDone!=='boolean')ct.corePostDone=false;
   if(ct.cohortMate===undefined)ct.cohortMate=null;
   if(ct.entry!=='open'&&ct.entry!=='rolling'&&ct.entry!=='neutral')ct.entry='neutral';
-  /* [B189-C1b2] 트랙 미지정(neutral)으로 저장된 세이브도 입사 기록이 있으면 정상 엔트리로 치유(인턴 전환 등으로 오염된 저장분 포함) */
+                                                                                          
   if(ct.entry==='neutral'){var _entry189=(p.job.corpEntry==='open'||p.job.corpEntry==='rolling')?p.job.corpEntry:(p.job.corpRoute?(p.job.corpRoute==='gongchae'?'open':'rolling'):null);if(_entry189){ct.entry=_entry189;p.job.corpEntry=_entry189;}}
   if(!ct.lastMonth){var dd0=dtOf(s.clock);ct.lastMonth=dd0.y*12+dd0.m;}
   return ct;
  }
  var d=dtOf(s.clock);
- var entry='neutral'; /* 구세이브·트랙 미지정 — 기존 규칙 유지(호환) */
+ var entry='neutral';                                 
  if(p.job.corpEntry==='open'||p.job.corpEntry==='rolling')entry=p.job.corpEntry;
- else if(p.job.corpRoute){ /* [B189-C1b] 신규 회사 입사 직후(라우트 기록)만 반영 — 구세이브는 corpTrack 부재로 neutral 유지 */ entry=(p.job.corpRoute==='gongchae'?'open':'rolling');p.job.corpEntry=entry; }
+ else if(p.job.corpRoute){                                                                           entry=(p.job.corpRoute==='gongchae'?'open':'rolling');p.job.corpEntry=entry; }
  ct={v:159,key:key,jobId:jobId,companyId:p.job.companyId||null,entry:entry,culture:culture,ownerType:ownerType,
   corePostDone:false,corePost:null,corePostBy:null,corePostAt:0,
   cohortMate:null,cohortBuffUntil:0,cohortRecAt:0,
@@ -5118,7 +5118,7 @@ function ensureTrack(s){
  return ct;
 }
 
-/* ── 4) 입사 시점(onHire) — 입사 태그·동기·수시 초봉 협상 ────────────── */
+                                                            
 function onHire(s,opts){
  opts=opts||{};var p=s&&s.player;if(!p||!p.job)return null;
  var jobId=p.job.id;
@@ -5137,18 +5137,18 @@ function onHire(s,opts){
   sStreak:0,specialPromo:false,lastMonth:d.y*12+d.m,lastGateYm:0,
   ceoSince:0,nextCeoReviewAt:0,ceoReviews:0,ceoFired:0,
   chairAt:0,chairRank:null,chairBy:null,ownerChair:false,inheritOwner:false};
- /* 동기 NPC — 공채(open) + 전통형에서만 자동 생성 */
+                                       
  if(culture==='legacy'&&entry==='open'){
   var nm='';
   try{nm=(L().randomName?L().randomName(p.gender==='m'?'f':'m'):'');}catch(e){nm='';}
   if(!nm)nm='입사동기';
   ct.cohortMate={name:nm,rankIdx:(p.job.rankIdx||0),favor:50,since:s.clock,lastAdvance:s.clock};
  }
- /* 수시(rolling) + 전통형 — 초봉·성과급 협상 보너스 +7% (성과형 merit는 차별 0) */
+                                                              
  if(culture==='legacy'&&entry==='rolling'){
   p.job.salaryBoost=clamp(r2((p.job.salaryBoost||1)*1.07),1,2.2);
  }
- /* 타사 임원 헤드헌트 이직(onExecHeadhunt)으로 들어온 경우 — 핵심 보직 미션 충족 처리 */
+                                                              
  if(p.job._b159Exec&&culture==='legacy'&&entry==='rolling'){
   ct.corePostDone=true;ct.corePost='타사 임원 헤드헌트 이직';ct.corePostBy='헤드헌트';
  }
@@ -5156,7 +5156,7 @@ function onHire(s,opts){
  return ct;
 }
 
-/* ── 5) 직급 배열·핵심 보직 문턱·오너/이사회 티어 ─────────────────────── */
+                                                            
 function ranksOf(s,ri){
  var p=s&&s.player;
  if(ri&&ri.ranks&&ri.ranks.length)return ri.ranks;
@@ -5204,17 +5204,17 @@ function boardGateNext(s,ct,ri,ranks,nextIdx){
   var rt=rankTrackIdOf(s);var from=OWNER_TIER_FROM[rt];
   return from!=null&&nextIdx>=from;
  }
- /* 직업 사다리: 시중은행(bank) 부행장→은행장 = 이사회 선임 */
+                                          
  if(p.job.id==='bank'&&nextIdx===ranks.length-1&&/행장/.test(String(ranks[nextIdx].name||'')))return true;
  return false;
 }
 
-/* ── 6) 평가 공식 (가중치) ─────────────────────────────────────────── */
+                                                                   
 function weightsFor(ct){
  if(!ct)return null;
- if(ct.culture==='merit')return {perf:0.60,skill:0.30,tenure:0.10}; /* 공채·수시 차별 0 — 실적·스킬 중심 */
+ if(ct.culture==='merit')return {perf:0.60,skill:0.30,tenure:0.10};                            
  if(ct.entry==='open')return {tenure:0.40,politics:0.35,perf:0.25};
- if(ct.entry==='rolling'||ct.entry==='neutral')return {perf:0.55,skill:0.30,tenure:0.15}; /* [B189-C1g] neutral 도 수시형 가중치(무조건 통과 제거) */
+ if(ct.entry==='rolling'||ct.entry==='neutral')return {perf:0.55,skill:0.30,tenure:0.15};                                              
  return null;
 }
 function components(s,ri,ct){
@@ -5228,8 +5228,8 @@ function components(s,ri,ct){
  var skill=clamp(num(st.knowledge,0)*0.8+Math.min(20,num(certPts,0)*0.5),0,100);
  var cm=ct&&ct.cohortMate?ct.cohortMate:null;
  var cohortFavor=cm?clamp(num(cm.favor,0),0,100):0;
- var cohortBuff=(cm&&(cm.rankIdx||0)>(p.job.rankIdx||0))?10:0;       /* 동기 상위 직급 → 추천 버프 */
- var activeBuff=(ct&&ct.cohortBuffUntil&&s.clock<ct.cohortBuffUntil)?8:0; /* 동기 추천 받음(6개월) */
+ var cohortBuff=(cm&&(cm.rankIdx||0)>(p.job.rankIdx||0))?10:0;                             
+ var activeBuff=(ct&&ct.cohortBuffUntil&&s.clock<ct.cohortBuffUntil)?8:0;                    
  var politics=clamp(num(st.politics,0)*0.7+num(st.charm,0)*0.2+cohortFavor*0.2+cohortBuff+activeBuff,0,100);
  return {tenure:r1(tenure),perf:r1(perf),skill:r1(skill),politics:r1(politics),cohortFavor:r1(cohortFavor),cohortBuff:cohortBuff,activeBuff:activeBuff};
 }
@@ -5239,7 +5239,7 @@ function scoreOf(ct,comp){
  return Math.round(sc*10)/10;
 }
 
-/* ── 7) 오너 자격 (① 최대주주 지분 ② 오너 일가 혼인·상속) ─────────────── */
+                                                           
 function ownerEligible(s,ct){
  var p=s.player;var co=companyOfPlayer(s);
  var shareOk=false,sharePct=0,shareDetail='지분 없음(비상장/미보유)';
@@ -5248,7 +5248,7 @@ function ownerEligible(s,ct){
   try{
    var cc=sim.controlCheck(s,co.stockId);
    sharePct=num(cc.pct,0);
-   shareOk=!!(cc.hasMajority||cc.solo); /* [B179-C5] 캐시된 controlled 플래그가 아닌 실시간 지분율(과반 또는 단독 최대주주 15%+)로 판정 */
+   shareOk=!!(cc.hasMajority||cc.solo);                                                                       
    shareDetail='지분 '+Math.round(sharePct*1000)/10+'%'+(cc.friendly?' + 우호 '+Math.round(cc.friendly*1000)/10+'%':'');
   }catch(e){}
  }
@@ -5256,7 +5256,7 @@ function ownerEligible(s,ct){
  if(!famOk&&ct&&ct.inheritOwner)famOk=true;
  return {ok:(shareOk||famOk),shareOk:shareOk,famOk:famOk,sharePct:sharePct,shareDetail:shareDetail,listed:!!(co&&co.isListed&&co.stockId)};
 }
-/* [B179-C5] 최대주주 지위 상실 시 오너 회장직 해제 — 지분 기반 취임(chairBy='지분')만 대상 */
+                                                                   
 function enforceOwnerChair(s,stockId){
  var p=s&&s.player;if(!p||!p.job||!p.job.companyId)return null;
  if(stockId&&p.job.companyId!==stockId)return null;
@@ -5275,9 +5275,9 @@ function enforceOwnerChair(s,stockId){
  return {revoked:true,sharePct:oe.sharePct};
 }
 
-/* ── 8) 승진 게이트 평가 ─────────────────────────────────────────────
- *  - 가중 점수(≥70) · 핵심 보직(legacy 부장→임원) · 오너 전용(차단) · 이사회 선임(차단)
- */
+                                                                
+                                                               
+   
 function evaluate(s,ri,ct,comp,sc,opts){
  opts=opts||{};
  var p=s.player;var ranks=ranksOf(s,ri);var idx=p.job.rankIdx||0;var nextIdx=idx+1;
@@ -5295,7 +5295,7 @@ function evaluate(s,ri,ct,comp,sc,opts){
  if(nextIdx<ranks.length){
   if(ownerOnlyNext(s,ct,ranks,nextIdx)){
    out.ownerTier=true;
-   var oe=ownerEligible(s,ct);out.ownerEligible=oe.ok;out.ownerBlocked=true; /* 오너 전용 — 자동 승진은 항상 차단, [취임] 액션으로만 */
+   var oe=ownerEligible(s,ct);out.ownerEligible=oe.ok;out.ownerBlocked=true;                                       
   }
   if(boardGateNext(s,ct,ri,ranks,nextIdx)){out.boardTier=true;out.boardBlocked=true;}
  }
@@ -5309,14 +5309,14 @@ function evaluate(s,ri,ct,comp,sc,opts){
  return out;
 }
 
-/* payday 자동승진 훅 — handled:true 이면 엔진의 기존 자동승진 분기를 대체한다.
- *  전통형/성과형 공식(가중 점수 ≥ 70)이 기존 '실적 ≥ needPerf' 조건을 대체(비시험 직업).
- *  공채 시험(publicExam) 직업은 응시 자격 판정만 담당하고 실제 합격은 takePromotionExam 이 처리.
- */
+                                                        
+                                                              
+                                                                       
+   
 function promoGate(s,ri,needPerf){
  var p=s&&s.player;if(!p||!p.job||!ri)return {handled:false};
  var ct=ensureTrack(s);if(!ct)return {handled:false};
- /* [B189-C1c] neutral 무조건 통과 제거 — 트랙 미지정(구세이브)도 수시형 평가·게이트 적용(오너 전용·이사회 선임·핵심 보직 우회 불가) */
+                                                                                           
  if(ri.monthsNeed===null||ri.idx>=ri.max)return {handled:false};
  var exam=!!(ri.job&&ri.job.publicExam);
  if(num(p.job.months,0)<ri.monthsNeed)return {handled:true,examJob:exam,pass:false,waiting:true};
@@ -5331,10 +5331,10 @@ function promoGate(s,ri,needPerf){
  }
  return {handled:true,examJob:exam,pass:pass,score:sc,comp:comp,ev:ev};
 }
-/* promoteJob 가드 — 오너 전용·이사회 선임·핵심 보직 미충족이면 승격 차단 */
+                                                    
 function promoBlock(s,ri){
  var p=s&&s.player;if(!p||!p.job||!ri)return null;
- var ct=ensureTrack(s);if(!ct)return null; /* [B189-C1d] neutral 도 promoBlock 적용(무조건 통과 제거) */
+ var ct=ensureTrack(s);if(!ct)return null;                                                    
  var ranks=ranksOf(s,ri);var idx=p.job.rankIdx||0;var nextIdx=idx+1;
  if(nextIdx>=ranks.length)return null;
  if(ownerOnlyNext(s,ct,ranks,nextIdx)&&!ownerEligible(s,ct).ok)return 'owner-only';
@@ -5345,10 +5345,10 @@ function promoBlock(s,ri){
  }
  return null;
 }
-/* 공채 시험(publicExam — 공기업·공공기관) 차단 사유·응시 확률 */
+                                              
 function examBlock(s,ri){
  var p=s&&s.player;if(!p||!p.job||!ri)return null;
- var ct=ensureTrack(s);if(!ct)return null; /* [B189-C1e] neutral 도 공채 시험 게이트 적용 */
+ var ct=ensureTrack(s);if(!ct)return null;                                        
  if(!ri.job.publicExam)return null;
  var comp=components(s,ri,ct);var sc=scoreOf(ct,comp);
  var ev=evaluate(s,ri,ct,comp,sc);
@@ -5360,12 +5360,12 @@ function examBlock(s,ri){
 }
 function examChance(s,ri){
  var p=s&&s.player;if(!p||!p.job||!ri)return null;
- var ct=ensureTrack(s);if(!ct)return null; /* [B189-C1f] neutral 도 응시 확률 산출(수시형 가중치) */
+ var ct=ensureTrack(s);if(!ct)return null;                                             
  var sc=scoreOf(ct,components(s,ri,ct));if(sc==null)return null;
  return clamp(0.5+(sc-CUT)/60,0.15,0.95);
 }
 
-/* ── 9) 월간 틱: 순환보직·S등급 연속·동기 진급·CEO 연임 심사 ──────────── */
+                                                          
 function monthlyTick(s){
  var p=s&&s.player;if(!p||!p.job)return null;
  var ct=ensureTrack(s);if(!ct)return null;
@@ -5381,7 +5381,7 @@ function monthlyTick(s){
  }
  var g=null;try{g=sim.perfGradeOf?sim.perfGradeOf(Math.floor(num(p.job.perf,0))):null;}catch(e){}
  if(g&&g.id==='S')ct.sStreak=num(ct.sStreak,0)+1;else ct.sStreak=0;
- if(ct.culture==='legacy'&&(ct.entry==='rolling'||ct.entry==='neutral')){ /* [B189-C1i] neutral 도 수시형 핵심 보직 미션(S 연속) 적용 */
+ if(ct.culture==='legacy'&&(ct.entry==='rolling'||ct.entry==='neutral')){                                                 
   if(ct.sStreak>=2&&!ct.corePostDone){
    ct.corePostDone=true;ct.corePost='실적 S등급 연속(대형 프로젝트 성공)';ct.corePostBy='S연속';
    pushFeed(s,'🚀 실적 S등급 '+ct.sStreak+'개월 연속 — 대형 프로젝트 성공 인정 · 핵심 보직 미션 충족','good');
@@ -5401,11 +5401,11 @@ function monthlyTick(s){
  ceoReview(s,ct);
  return ct;
 }
-/* 지분 없는 전문경영인 CEO/사장 — 연임 심사(실적 미달 시 해임·교체 리스크) */
+                                                   
 function ceoReview(s,ct){
  var p=s&&s.player;if(!p||!p.job||!p.job.companyId)return null;
  ct=ct||ensureTrack(s);if(!ct)return null;
- if(ct.ownerChair&&ct.chairBy!=='이사회 선임')return null; /* [B189-C2b] 오너 취임자(최대주주·가문)만 면제 — 이사회 선임 전문경영인은 연임 심사 대상 */
+ if(ct.ownerChair&&ct.chairBy!=='이사회 선임')return null;                                                              
  var ri=null;try{ri=sim.rankInfo(s);}catch(e){}
  if(!ri)return null;
  var ceoIdx=ceoIdxOf(s,ri);
@@ -5415,7 +5415,7 @@ function ceoReview(s,ct){
  ct.nextCeoReviewAt=s.clock+12*MONTH;
  ct.ceoReviews=num(ct.ceoReviews,0)+1;
  var perf=num(p.job.perf,0);
- if(perf<50){ /* 부적격 — 이사회 해임·교체 (결정적) */
+ if(perf<50){                            
   var fromName=ri.name;
   p.job.rankIdx=Math.max(0,ceoIdx-1);p.job.months=0;p.job.perf=0;
   ct.ceoFired=num(ct.ceoFired,0)+1;ct.ownerChair=false;
@@ -5444,16 +5444,16 @@ function layoffProbMul(s){
  var p=s&&s.player;if(!p||!p.job)return null;
  var ct=ensureTrack(s);if(!ct)return null;
  if(ct.entry==='neutral')return null;
- if(ct.culture==='legacy'&&ct.entry==='open')return 0.55; /* 공채: 구조조정·해고 방어력↑ */
+ if(ct.culture==='legacy'&&ct.entry==='open')return 0.55;                       
  return 1;
 }
 function headhuntN(s,n){
  var ct=ensureTrack(s);if(!ct||ct.entry==='neutral')return n;
- if(ct.culture==='legacy'&&ct.entry==='rolling')return clamp(n+1,1,4); /* 수시: 외부 헤드헌트 제안 빈도↑ */
+ if(ct.culture==='legacy'&&ct.entry==='rolling')return clamp(n+1,1,4);                         
  if(ct.culture==='merit')return clamp(n+1,1,4);
  return n;
 }
-/* acceptHeadhunt 훅 — 수시·전통형 부장이 타사 헤드헌트를 수락하면 임원 직급으로 이직 */
+                                                            
 function prepHeadhunt(s){
  var p=s&&s.player;if(!p||!p.job)return null;
  var ct=ensureTrack(s);if(!ct)return null;
@@ -5486,7 +5486,7 @@ function onExecHeadhunt(s,js,prev){
  js._b159Exec=true;
 }
 
-/* ── 10) 플레이 액션 (corpB159*) ────────────────────────────────────── */
+                                                                      
 function applyHire(s,jobId,entry,opts){
  opts=opts||{};
  if(!TRACK_JOBS[jobId])return fail('기업 트랙 대상 직업이 아닙니다');
@@ -5503,7 +5503,7 @@ function applyHire(s,jobId,entry,opts){
 function corePostApply(){
  var s=S(),p=s&&s.player;if(!s||!p||!p.job)return fail('직업 없음');
  var ct=ensureTrack(s);if(!ct)return fail('기업 트랙 대상 직업이 아닙니다');
- /* [B189-C1l] neutral 도 동일 액션 허용(무조건 통과 제거·기존 구세이브 호환) */
+                                                          
  if(ct.culture!=='legacy')return fail('성과형 기업은 핵심 보직 미션이 없습니다 (실적·스킬로 평가)');
  if(ct.corePostDone)return fail('이미 핵심 보직 경험을 충족했습니다'+(ct.corePost?' ('+ct.corePost+')':''));
  if(ct.entry==='open')return fail('공채 트랙은 순환보직으로 자동 충족됩니다');
@@ -5518,7 +5518,7 @@ function corePostApply(){
 function bigProject(){
  var s=S(),p=s&&s.player;if(!s||!p||!p.job)return fail('직업 없음');
  var ct=ensureTrack(s);if(!ct)return fail('기업 트랙 대상 직업이 아닙니다');
- /* [B189-C1l] neutral 도 동일 액션 허용(무조건 통과 제거·기존 구세이브 호환) */
+                                                          
  if(ct.culture!=='legacy')return fail('성과형 기업은 핵심 보직 미션이 없습니다');
  if(ct.corePostDone)return fail('이미 핵심 보직 경험을 충족했습니다');
  if(ct.entry==='open')return fail('공채 트랙은 순환보직으로 자동 충족됩니다');
@@ -5546,7 +5546,7 @@ function specialPromo(){
  if(!ct.specialPromo)return fail('특진 기회 — 실적 S등급(90+) 2개월 연속 달성 필요 (현재 연속 '+num(ct.sStreak,0)+'개월)');
  var ri=null;try{ri=sim.rankInfo(s);}catch(e){}
  if(!ri||ri.monthsNeed===null||ri.idx>=ri.max)return fail('이미 최고 직급입니다');
- /* [B189-C3] 공채(publicExam) 6직종(corp_audit·public_corp·port_corp·nps·nhis·kcomwel) — 특진으로 승진 시험·근속 우회 금지 */
+                                                                                                            
  if(ri.job&&ri.job.publicExam){
   if(num(p.job.months,0)<ri.monthsNeed)return fail('공채 직위는 승진 시험·근속으로만 승급할 수 있습니다 — 특진 불가 (근속 '+num(p.job.months,0)+'/'+ri.monthsNeed+'개월)');
   return fail('공채 직위는 승진 시험으로만 승급할 수 있습니다 — 특진 불가');
@@ -5565,7 +5565,7 @@ function specialPromo(){
 function chairInvest(){
  var s=S(),p=s&&s.player;if(!s||!p||!p.job)return fail('직업 없음');
  var ct=ensureTrack(s);if(!ct)return fail('기업 트랙 대상 직업이 아닙니다');
- /* [B189-C1l] neutral 도 동일 액션 허용(무조건 통과 제거·기존 구세이브 호환) */
+                                                          
  var ri=null;try{ri=sim.rankInfo(s);}catch(e){}
  if(!ri)return fail('직업 없음');
  var ranks=ranksOf(s,ri);var idx=p.job.rankIdx||0;var nextIdx=idx+1;
@@ -5585,7 +5585,7 @@ function chairInvest(){
 function boardAppoint(){
  var s=S(),p=s&&s.player;if(!s||!p||!p.job)return fail('직업 없음');
  var ct=ensureTrack(s);if(!ct)return fail('기업 트랙 대상 직업이 아닙니다');
- /* [B189-C1l] neutral 도 동일 액션 허용(무조건 통과 제거·기존 구세이브 호환) */
+                                                          
  var ri=null;try{ri=sim.rankInfo(s);}catch(e){}
  if(!ri)return fail('직업 없음');
  var ranks=ranksOf(s,ri);var idx=p.job.rankIdx||0;var nextIdx=idx+1;
@@ -5596,9 +5596,9 @@ function boardAppoint(){
  var comp=components(s,ri,ct);var sc=scoreOf(ct,comp);
  var ev=evaluate(s,ri,ct,comp,sc,{ignoreBoard:true});
  if(!ev.passPre)return fail('이사회 선임 요건 미달 — '+ev.reasons.filter(function(x){return x.indexOf('이사회')<0;}).join(' · '));
- /* 이사회 선임은 평가 통과 시 결정적 성공 */
+                             
  p.job.rankIdx=nextIdx;p.job.months=0;p.job.perf=0;
- ct.ownerChair=false;ct.chairAt=s.clock;ct.chairRank=ranks[nextIdx].name;ct.chairBy='이사회 선임'; /* [B189-C2a] 이사회 선임 전문경영인은 오너 취임(ownerChair) 아님 — CEO 연임 심사 면제 플래그 금지 */
+ ct.ownerChair=false;ct.chairAt=s.clock;ct.chairRank=ranks[nextIdx].name;ct.chairBy='이사회 선임';                                                                          
  var co=companyOfPlayer(s);var cname=co?co.name:(ri.job.name||'기관');
  pushFeed(s,'🏛️ 이사회 선임 — '+cname+' '+ranks[nextIdx].name+' 취임 ('+p.name+' · 소유분산 기업·전문경영인)','good');
  try{pushNews(s,{tag:'[인사]',cat:'org',headline:cname+' 이사회, '+p.name+' '+ranks[nextIdx].name+' 선임',body:'이사회가 '+p.name+'을(를) '+ranks[nextIdx].name+'으로 선임했다.',kind:'good'});}catch(e){}
@@ -5624,7 +5624,7 @@ function execHeadhunt(){
  return ok({offers:(p.headhuntOffers||[]).length});
 }
 
-/* ── 11) UI 헬퍼 (app.js myJobTopHtml·job row에서 호출) ──────────────── */
+                                                                      
 var A=null;
 function attach(h){A=h||A||{};return API;}
 function esc(s){if(A&&A.esc)return A.esc(String(s));return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -5644,7 +5644,7 @@ function ownerLabel(ct){return ct.ownerType==='owner'?'👑 오너형':'🏛️ 
 function formulaShort(ct){
  if(ct.culture==='merit')return '실적 60% + 스킬 30% + 근속 10%';
  if(ct.entry==='open')return '근속 40% + 정치·인맥 35% + 실적 25%';
- if(ct.entry==='rolling'||ct.entry==='neutral')return '실적 55% + 직무 스킬 30% + 근속 15%'; /* [B189-C1h] neutral 도 수시형 공식 */
+ if(ct.entry==='rolling'||ct.entry==='neutral')return '실적 55% + 직무 스킬 30% + 근속 15%';                                  
  return '기존 규칙';
 }
 
@@ -5665,14 +5665,14 @@ function badgesHtml(s,p,ri){
 function formulaHtml(s,p,ri){
  var ct=ensureTrack(s);if(!ct)return '';
  var comp=components(s,ri,ct);var sc=scoreOf(ct,comp);
- try{evaluate(s,ri,ct,comp,sc);}catch(eEvUi){} /* 공채 순환보직 자동 충족 반영 */
- var wTxt=formulaShort(ct)+(ct.entry==='neutral'?' · 트랙 미지정(수시형 기준)':''); /* [B189-C1m1] */
+ try{evaluate(s,ri,ct,comp,sc);}catch(eEvUi){}                       
+ var wTxt=formulaShort(ct)+(ct.entry==='neutral'?' · 트랙 미지정(수시형 기준)':'');                  
  var scTxt=(sc!=null)?(' · 현재 평가점수 <b>'+sc+'</b> / 기준 '+CUT):'';
  var html='<div class="note" id="my-job-corp-formula" style="margin-top:6px"><b>📊 승진 평가 공식</b> — '+wTxt+scTxt;
  if(ct.culture==='legacy'){
   var coreTxt;
   if(ct.entry==='open')coreTxt=(ct.corePostDone?'✅ 순환보직 자동 충족':'순환보직 — 부장 도달 시 자동 충족');
-  else if(ct.entry==='neutral')coreTxt=(ct.corePostDone?'✅ 충족':'기존 세이브 — 핵심 보직 미션(사내 공모·S등급 연속) 필요'); /* [B189-C1m2] */
+  else if(ct.entry==='neutral')coreTxt=(ct.corePostDone?'✅ 충족':'기존 세이브 — 핵심 보직 미션(사내 공모·S등급 연속) 필요');                  
   else coreTxt=(ct.corePostDone?'✅ 충족'+(ct.corePost?' ('+esc(ct.corePost)+')':''):'❌ 미충족 — 사내 공모 · S등급 연속 · 타사 임원 헤드헌트 중 1개');
   html+='<br><b>🎯 핵심 보직(기획·재무·전략)</b>: '+coreTxt;
  }
@@ -5710,12 +5710,12 @@ function btnHtml(id,label,enabled,title,action){
 }
 function actionsHtml(s,p,ri){
  var ct=ensureTrack(s);if(!ct)return '';
- /* [B189-C1j] neutral 무조건 숨김 제거 — 게이트가 적용되는 만큼 돌파 액션(핵심 보직·취임·이사회 선임)도 제공 */
+                                                                             
  var ranks=ranksOf(s,ri);var idx=p.job.rankIdx||0;var nextIdx=idx+1;
  var cg=coreGateIdx(s,ri);
  var btns=[];
  var perf=num(p.job.perf,0);
- /* 공채 동기 추천 */
+               
  if(ct.cohortMate){
   var cm=ct.cohortMate;
   var up=(cm.rankIdx||0)>idx;
@@ -5724,22 +5724,22 @@ function actionsHtml(s,p,ri){
   var ttl=up?(cd?'쿨다운 중':'동기 호감도 '+Math.round(num(cm.favor,0))):'동기 '+cm.name+' 진급 후 추천 버프';
   btns.push(btnHtml('b159-cohort-btn','🙋 동기 추천 요청',en,ttl,'corpB159CohortRecommend'));
  }
- /* 수시 돌파구 — 사내 공모·대형 프로젝트·타사 임원 헤드헌트 ([B189-C1k] neutral 도 동일 적용) */
+                                                                     
  if(ct.culture==='legacy'&&(ct.entry==='rolling'||ct.entry==='neutral')&&!ct.corePostDone){
   btns.push(btnHtml('b159-corepost-btn','📋 사내 공모 — 핵심 부서(기획·재무·전략) 이동',perf>=60,perf>=60?'핵심 부서 1년 파견·이동 경험 충족':'실적 60 이상 필요 (현재 '+Math.floor(perf)+')','corpB159CorePostApply'));
   if(perf>=90)btns.push(btnHtml('b159-bigproject-btn','🚀 대형 프로젝트 성공',true,'실적 S등급(90+) — 핵심 보직 미션 면제','corpB159BigProject'));
-  if(idx===cg&&ct.entry==='rolling')btns.push(btnHtml('b159-headhunt-btn','🎯 타사 임원 헤드헌트 이직',true,'부장 → 타사 임원(상무·이사) 헤드헌트 이직 — 핵심 보직 면제','corpB159ExecHeadhunt')); /* [B189-C1k2] 헤드헌트 버튼은 rolling 전용 유지 */
+  if(idx===cg&&ct.entry==='rolling')btns.push(btnHtml('b159-headhunt-btn','🎯 타사 임원 헤드헌트 이직',true,'부장 → 타사 임원(상무·이사) 헤드헌트 이직 — 핵심 보직 면제','corpB159ExecHeadhunt'));                                         
  }
  if(ct.specialPromo&&ct.culture==='legacy'&&ct.entry==='rolling'){
   btns.push(btnHtml('b159-special-btn','⚡ 특진 지원 (실적 S 연속)',true,'실적 S등급 연속 — 다음 급을 건너뛰지 않고 바로 승진','corpB159SpecialPromo'));
  }
- /* 오너형 — 👑 회장·부회장 취임 (최대주주 지분/오너 일가) */
+                                         
  if(nextIdx<ranks.length&&ownerOnlyNext(s,ct,ranks,nextIdx)){
   var oe=ownerEligible(s,ct);
   var nm=ranks[nextIdx].name;
   btns.push(btnHtml('b159-chair-btn','👑 '+esc(nm)+' 취임',oe.ok,oe.ok?('최대주주 지분/오너 일가 자격 충족 — '+oe.shareDetail):'최대주주(단독 15%+ 또는 우호지분 포함 과반) 또는 오너 일가 혼인·상속 필요','corpB159ChairInvest'));
  }
- /* 소유분산 — 🏛️ 이사회 선임 */
+                        
  if(nextIdx<ranks.length&&boardGateNext(s,ct,ri,ranks,nextIdx)){
   var comp=components(s,ri,ct);var sc=scoreOf(ct,comp);
   var ev=evaluate(s,ri,ct,comp,sc,{ignoreBoard:true});
@@ -5753,7 +5753,7 @@ function actionsHtml(s,p,ri){
  return '<div class="btn-row b159-actions" id="my-job-corp-actions" style="flex-wrap:wrap;gap:6px;margin-top:8px">'+btns.join('')+'</div>';
 }
 
-/* 직업 목록 지원 버튼 (직업 사다리 — 비회사 공채/수시 선택) */
+                                         
 function applyButtons(s,p,jd,chk){
  if(!jd||!TRACK_JOBS[jd.id])return '';
  var okA=!!(chk&&chk.ok&&!p.job);
@@ -5768,7 +5768,7 @@ function applyButtons(s,p,jd,chk){
         '<button type="button" class="btn" data-a="corpB159Apply" data-id="'+jd.id+'" data-entry="rolling" '+(okA?'':'disabled')+' title="'+esc(t2)+'">수시</button>';
 }
 
-/* ── 12) 액션 디스패처 (app.js handleAction → corpB159Act) ───────────── */
+                                                                      
 var ACT={
  Apply:function(s,d){return applyHire(s,d.id,d.entry||'rolling',{});},
  CorePostApply:function(){return corePostApply();},
@@ -5790,7 +5790,7 @@ function act(a,d){
  return true;
 }
 
-/* ── 13) dailyBus 등록(월간 틱) ─────────────────────────────────────── */
+                                                                      
 try{if(sim.dailyBus&&sim.dailyBus.register)sim.dailyBus.register('corpB159',60,function(s,d){try{return monthlyTick(s);}catch(e){return null;}});}catch(e){}
 
 var API={v:159,VERSION:VERSION,
@@ -5809,19 +5809,19 @@ var API={v:159,VERSION:VERSION,
 };
 sim.corpB159=API;root.RW_CORP_B159=API;
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [CORP-B159] END ===== */
-/* ===== [CORP-B164] BEGIN ===== */
-/* 164배치 🐛 [공채]/[수시] 전형 버튼이 클릭 즉시 입사시키던 버그 — 전형은 '순수 선택 토글'로 분리,
- *   실제 입사는 최종 [지원하기] 제출(applyJob + corpEntry)에서만 실행한다.
- *  · 원인: 159배치 applyButtons() 가 직업 목록 행 우측에 [공채]/[수시] 버튼을 data-a="corpB159Apply"(=applyHire 즉시 호출)로 붙여
- *    → 직무·기업 규모 선택/AI 스크리닝 없이 클릭 한 번에 즉시 취업. TRACK_JOBS 14종 전부 동일(공통 헬퍼 1곳).
- *  · 수정: [CORP-B164] 가 b159 applyButtons(공통 헬퍼)를 오버라이드 → TRACK_JOBS 14종 전 직군 일괄 적용.
- *    - 전형 버튼: data-a="corpB164Pick" (토글 전용 · p.job/재직상태 절대 변경 없음 · 선택만 UI.jobPick.corpEntryFor[jobId] 에 저장)
- *    - 최종 [지원하기]: data-a="applyJob" + data-corp-entry="open|rolling" → app.js applyJob 핸들러가
- *      RW_CORP_B159.applyHire(s, jobId, entry, ajOpts) 로 제출(기존 AI 스크리닝/스펙 심사 모달 그대로 · 공채 시즌 게이트 유지)
- *    - 일반 회사(office · 규모별 빠른 지원): 최종 [지원하기] + 선택 전형 요약·평가 공식은 일반 회사 지원 영역 하단(officeTierApplyHtml)에 배치
- *    - 기업별 채용(company 모드)은 기존 채용 루트 칩(공채/수시 … setJobPick coRoute 토글) + co-apply-btn(applyJob) 그대로 동작
- */
+                                 
+                                   
+                                                                 
+                                                       
+                                                                                                       
+                                                                             
+                                                                                    
+                                                                                                            
+                                                                                            
+                                                                                                    
+                                                                                                      
+                                                                                                     
+   
 (function(root){
 'use strict';
 var sim=root.RW_SIM;if(!sim)return;
@@ -5848,7 +5848,7 @@ function defOf(jobId){try{return (B159&&B159.JOB_DEF)?B159.JOB_DEF[jobId]:null;}
 function trackOk(jobId){try{return !!(B159&&B159.TRACK_JOBS&&B159.TRACK_JOBS[jobId]);}catch(e){return false;}}
 function cultureOf(jobId){var d=defOf(jobId);return d?d.culture:'legacy';}
 
-/* 전형별 평가 공식·조건 안내 (b159 규칙과 동일 문구) */
+                                      
 function guideText(jobId,entry){
  var c=cultureOf(jobId);
  if(c==='merit')return '성과형 — 승진 평가: 실적 60% + 스킬 30% + 근속 10% · 공채·수시 차별 없음(동기 라인·초봉 협상·순환보직 없음)';
@@ -5857,7 +5857,7 @@ function guideText(jobId,entry){
 }
 function entryName(entry){return entry==='open'?'공채':'수시';}
 
-/* 전형 선택 토글 (순수 선택 — 눌러도 입사되지 않음) */
+                                    
 function pickGroupHtml(s,jobId,entry,disabled){
  var onO=entry==='open',onR=entry==='rolling';
  var dis=disabled?' disabled':'';
@@ -5870,7 +5870,7 @@ function pickGroupHtml(s,jobId,entry,disabled){
   '</div></div>';
 }
 
-/* 최종 [지원하기] 제출 버튼 — 이 버튼 클릭 때만 실제 심사·입사 로직(applyJob 핸들러 → applyHire)이 실행된다 */
+                                                                              
 function applyBtnHtml(s,p,jd,chk,entry){
  var okA=!!(chk&&chk.ok&&!p.job);
  var c=cultureOf(jd.id);
@@ -5881,26 +5881,26 @@ function applyBtnHtml(s,p,jd,chk,entry){
  return '<button type="button" class="btn'+(can?' primary':'')+' b164-apply-btn" id="b164-apply-'+esc(jd.id)+'" data-a="applyJob" data-id="'+esc(jd.id)+'" data-corp-entry="'+esc(c==='legacy'?entry:'rolling')+'"'+(can?'':' disabled')+(why?' title="'+esc(why)+'"':'')+'>'+lbl+'</button>';
 }
 
-/* b159 applyButtons 공통 헬퍼 오버라이드 — TRACK_JOBS 14종 전부 이 한 곳에서 처리 */
+                                                                  
 function applyButtonsB164(s,p,jd,chk){
  if(!jd||!trackOk(jd.id))return OLD_APPLY_BUTTONS?OLD_APPLY_BUTTONS(s,p,jd,chk):'';
  var c=cultureOf(jd.id);
  var entry=entryOf(s,jd.id);
  if(c==='merit'){
-  /* 성과형 — 공채·수시 차별 없음: 단일 [지원하기] (applyJob 핸들러 → 스펙 심사 모달) */
+                                                              
   return applyBtnHtml(s,p,jd,chk,'rolling');
  }
- var dis=!!p.job; /* 재직 중에는 토글 잠금(입사 상태 변경 불가) */
+ var dis=!!p.job;                                
  var g=pickGroupHtml(s,jd.id,entry,dis);
  var om=jp()&&jp().officeMode?jp().officeMode:'tier';
  if(jd.id==='office'&&om==='tier'){
-  /* 일반 회사(규모별 빠른 지원) — 최종 [지원하기]와 전형 요약은 지원 영역 하단(officeTierApplyHtml)에 배치 */
+                                                                              
   return g;
  }
  return g+'<div style="margin-top:4px;display:flex;justify-content:flex-end">'+applyBtnHtml(s,p,jd,chk,entry)+'</div>';
 }
 
-/* 일반 회사 · 규모별 빠른 지원 영역 하단 — 현재 선택 전형 요약 + 평가 공식 + 최종 [지원하기] */
+                                                               
 function officeTierApplyHtml(s,p,jd,chk){
  if(!jd||jd.id!=='office')return '';
  var LC=L();
@@ -5926,7 +5926,7 @@ function officeTierApplyHtml(s,p,jd,chk){
  return h;
 }
 
-/* 액션 — 전형 선택 토글 (corpB164Pick) : 오직 선택 상태만 변경, 입사 로직과 완전 분리 */
+                                                               
 function actB164(a,d){
  if(!a||String(a).indexOf('corpB164')!==0)return false;
  var s=S();if(!s||!s.player)return false;
@@ -5951,9 +5951,9 @@ var API={v:164,VERSION:VERSION,
 try{sim.corpB164=API;root.RW_CORP_B164=API;}catch(e0){}
 try{ if(B159){B159.applyButtons=applyButtonsB164; if(sim.corpB159&&sim.corpB159!==B159)sim.corpB159.applyButtons=applyButtonsB164;} }catch(e1){}
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [CORP-B164] END ===== */
+                                 
 
-/* ===== [B163] 163배치 — 폐업·강제청산 내 은행(금융업) 계좌·예금·적금·CMA·외화예금 청산·환급 ===== */
+                                                                          
 (function(root){
 'use strict';
 var sim=root.RW_SIM;if(!sim)return;
@@ -5974,8 +5974,8 @@ function taxOf(s,gross,kind,opts){try{var t=sim.finIncomeTax(s,gross,kind,opts);
 function healthOf(s,instId){try{return sim.finHealthOf?sim.finHealthOf(s,instId):null;}catch(e){return null;}}
 function findBiz(s,uid){var bl=(s&&s.player&&s.player.businesses)||[];for(var i=0;i<bl.length;i++){if(bl[i]&&String(bl[i].uid)===String(uid))return bl[i];}return null;}
 
-/* 영구 폐쇄 판정: 자진 폐업(closeBiz 는 voluntaryClosed+closedAt+seized 동시 설정) · 압류/공매/파산 · 상가 해지 폐쇄.
-   일시 영업정지(closureUntil/suspendedUntil만 있는 경우)나 합성 voluntaryClosed 단독 플래그는 제외(148 E11 호환). */
+                                                                                           
+                                                                                             
 function permClosed(b){
   if(!b)return false;
   if(b.seized||b.auctionSold||b.bankrupt||b.closed||b.closedAt||b.closedClock)return true;
@@ -5984,8 +5984,8 @@ function permClosed(b){
   if(/폐업|압류|파산|청산|closed|bankrupt/.test(ck))return true;
   return false;
 }
-/* 강제청산 여부: 자진 폐업이 아니고 압류·공매·파산·강제·몰수 사유면 강제청산(예금자보호 정산).
-   상가 임대차 해지 폐쇄처럼 대표가 직접 고른 정상 청산은 질서 있는 전액 정산으로 본다. */
+                                                         
+                                                       
 function isForced(b){
   if(!b)return false;
   if(b.voluntaryClosed)return false;
@@ -6006,7 +6006,7 @@ function findActiveAcct(s,F,st,closedInstId,kind,extOnly){
   for(var j=0;j<list.length;j++){if(list[j].instId===pid)return list[j];}
   return list.length?list[0]:null;
 }
-/* 163: 환급금은 반드시 타행(외부) 주거래 계좌로만 — 다른 내 은행(=경유지 extDep 재폭주) 계좌는 지급처에서 제외 */
+                                                                           
 function pickDest(s,F,st,closedInstId){
   var a=findActiveAcct(s,F,st,closedInstId,'bank',true);
   return a?{acct:a}:null;
@@ -6037,7 +6037,7 @@ function settleOne(s,p,F,st,b,reg,uid){
   var inst0=instOf(instId);
   var pkey=(inst0&&inst0.protectKey)||instId;
 
-  /* ── 대상 수집 ── */
+                   
   var accts=[],deps=[],savs=[],cmas=[],fxs=[],cards=[];
   (F.accounts||[]).forEach(function(a){if(a&&a.status!=='closed'&&a.instId===instId)accts.push(a);});
   (F.deposits||[]).forEach(function(d){if(d&&d.status==='active'&&d.instId===instId)deps.push(d);});
@@ -6046,11 +6046,11 @@ function settleOne(s,p,F,st,b,reg,uid){
   (F.fxDeposits||[]).forEach(function(x){if(x&&x.status==='active'&&x.instId===instId)fxs.push(x);});
   (F.cards||[]).forEach(function(c){if(c&&c.status==='active'&&c.instId===instId)cards.push(c);});
 
-  /* ── 강제청산: 변조 전 예금자보호 대상액 산정 ── */
+                                     
   var covered=0,limit=0;
   if(forced){try{covered=nz(sim.finProtectionUsed(s,pkey),0);}catch(e){covered=0;}limit=(Lc().FIN2_TAX&&Lc().FIN2_TAX.protectionLimit)||50000000;}
 
-  /* ── 경과 이자 산정(자발적 청산 전액 정산용) ── */
+                                     
   var claims=[],lostInvest=0;
   deps.forEach(function(d){
     var principal=Math.max(0,r0(nz(d.principal,0)));
@@ -6094,8 +6094,8 @@ function settleOne(s,p,F,st,b,reg,uid){
     fxRows.push({x:x,fxr:fxr,baseAmt:baseAmt,grossKrw:grossKrw,netKrw:netKrw,spreadPct:nz(x.spreadPct,0)/100,amt:baseAmt,krwOut:r0(nz(x.costKrw,0)),cost:r0(nz(x.costKrw,0))});
   });
 
-  /* ── 자발적 청산: 지급 이자는 은행 자기자본 범위 내로 상한(화폐 창조 0) ──
-     정기예금·적금·CMA 는 reconcile(자기자본 차감)로, 외화예금 이자는 아래에서 직접 자기자본 차감. */
+                                                   
+                                                                    
   var shortfall=0,fxNetKrw=0;
   if(!forced){
     var netSum=0;claims.forEach(function(c){netSum+=c.net;});
@@ -6125,7 +6125,7 @@ function settleOne(s,p,F,st,b,reg,uid){
     interestGross:0,interestNet:0,fxNetKrw:fxNetKrw,fxEqCharged:0,interestShortfall:shortfall,cardsClosed:0,revolvingTransferred:0,loansTransferred:0,covered:covered,insurancePaid:0,lostOver:0,lostInvest:lostInvest,
     totalPaid:0,cashDelta:0,dest:(dest&&dest.acct)?dest.acct.id:'cash'};
 
-  /* ── 입출금 계좌 ── */
+                    
   var closedIds={};
   accts.forEach(function(a){
     closedIds[a.id]=1;
@@ -6141,7 +6141,7 @@ function settleOne(s,p,F,st,b,reg,uid){
     }
   });
 
-  /* ── 정기예금·적금·CMA ── */
+                         
   claims.forEach(function(c){
     var o=c.obj;o.closedAt=now;o.b163=1;
     if(c.t==='dep'){
@@ -6162,7 +6162,7 @@ function settleOne(s,p,F,st,b,reg,uid){
     }
   });
 
-  /* ── 외화예금 ── */
+                  
   fxRows.forEach(function(r){
     var x=r.x;x.closedAt=now;x.b163=1;
     if(forced){x.status='closed';x.krwOut=0;x.pnl=-r.cost;x.closeNote='은행 강제청산 — 예금자보호 정산(원화환산 한도 합산)';out.fx++;items.push({k:'금융',t:x.cur+' 외화예금 강제청산 — 원화환산 '+fwx(r.cost)+' 예금자보호 정산',a:0});}
@@ -6170,7 +6170,7 @@ function settleOne(s,p,F,st,b,reg,uid){
       items.push({k:'금융',t:x.cur+' 외화예금 청산 — '+Number(r.amt).toFixed(2)+' '+x.cur+' → 원화 '+fwx(r.krwOut)+' (환차'+(r.krwOut-r.cost>=0?'익':'손')+' '+fwx(Math.abs(r.krwOut-r.cost))+')',a:r.krwOut});}
   });
 
-  /* ── 카드(발급 은행): 카드 해지 + 리볼빙 잔액은 청산 채권으로 이관(상환 의무 유지) ── */
+                                                             
   cards.forEach(function(c){
     var rev=c.revolving;
     if(rev){
@@ -6186,13 +6186,13 @@ function settleOne(s,p,F,st,b,reg,uid){
     out.cardsClosed++;
   });
 
-  /* ── 대출·카드대출·캐피탈: 채무 증발 방지 — 청산 채권 이관(그대로 상환 의무 유지) ── */
+                                                            
   (p.loans||[]).forEach(function(l){if(l&&l.finId===instId&&l.status!=='closed'&&l.status!=='bankrupt'&&!l.claimTransferredAt){l.claimTransferredAt=now;l.b163Claim='청산 채권 이관 — 상환 의무 유지';out.loansTransferred++;}});
   (F.cardLoans||[]).forEach(function(l){if(l&&l.instId===instId&&l.status==='active'&&!l.claimTransferredAt){l.claimTransferredAt=now;l.b163Claim='청산 채권 이관 — 상환 의무 유지';out.loansTransferred++;}});
   (F.capLoans||[]).forEach(function(l){if(l&&l.instId===instId&&l.status==='active'&&!l.claimTransferredAt){l.claimTransferredAt=now;l.b163Claim='청산 채권 이관 — 상환 의무 유지';out.loansTransferred++;}});
   if(out.loansTransferred>0)items.push({k:'금융',t:'대출·카드대출·할부 '+out.loansTransferred+'건 — 청산 채권 이관 (채무 유지·상환 지속)',a:0});
 
-  /* ── 연금저축·IRP: 수탁기관 이관(잔액 유지) ── */
+                                      
   var pn=F.pension||{};
   ['sav','irp'].forEach(function(k){
     var q=pn[k];if(!q||q.instId!==instId)return;
@@ -6201,7 +6201,7 @@ function settleOne(s,p,F,st,b,reg,uid){
     if(newId&&newId!==instId){q.instId=newId;q.b163TransferAt=now;items.push({k:'금융',t:(k==='irp'?'IRP':'연금저축')+' 수탁기관 이관 — '+instName(newId)+' (잔액 '+fwx(nz(q.balance,0))+' 유지)',a:0});}
   });
 
-  /* ── ISA: 다른 은행/증권 계좌로 이관(잔액 유지) ── */
+                                         
   var isa=F.isa;
   if(isa&&isa.status==='active'&&(isa.instId===instId||(isa.acctId&&closedIds[isa.acctId]))){
     var tgt=null;
@@ -6212,15 +6212,15 @@ function settleOne(s,p,F,st,b,reg,uid){
     isa.b163=1;isa.b163TransferAt=now;
   }
 
-  /* ── 채권·펀드·ELS 등: 상품은 유지, 폐쇄 계좌로 결제되던 acctId만 다른 계좌로 재지정 ── */
+                                                                 
   var rep=(dest&&dest.acct)?dest.acct.id:null;
   ['bonds','funds','els'].forEach(function(k){(F[k]||[]).forEach(function(it){if(it&&it.acctId&&closedIds[it.acctId]){it.acctId=rep;it.b163AcctAt=now;}});});
 
-  /* ── 자금 지급 ── */
+                   
   if(!forced){
     var grand=out.walletRefunded+out.depositPayout+out.savingsPayout+out.cmaPayout+out.fxPayout;
     out.totalPaid=grand;
-    /* [B163 안전장치] 폭주 예치 판정: 자기자본×레버리지(14)×2 또는 1조 미만을 정상 상한으로 보고 초과 시 경고·현금 지급 대신 타행 주거래 계좌 이체만 */
+                                                                                                   
     var eqNowB163=(f&&isFinite(f.eq))?Math.max(0,r0(f.eq)):0;
     var saneCeilB163=Math.max(1000000000000,eqNowB163*14*2);
     out.saneCeil=saneCeilB163;out.anomaly=(grand>saneCeilB163)?1:0;
@@ -6256,12 +6256,12 @@ function settleOne(s,p,F,st,b,reg,uid){
     if(F.primaryBankId===instId){var nbk=findActiveAcct(s,F,st,instId,'bank');F.primaryBankId=nbk?nbk.instId:'kb';}
   }
 
-  /* ── 148 수신 연동 정리: extDep 0 · ops.deposits = 자체 수신 ── */
+                                                           
   if(f&&typeof f==='object'){f.extDep=0;f.extNow=0;f.extAcc=0;f.extW=0;f.extSeenAt=now;f.extUsed=0;f.totDep=nz(f.dep,0);}
   if(b.ops)b.ops.deposits=r0((f?nz(f.dep,0):0)/1e8);
   reg.b163SettledAt=now;reg.b163Mode=out.mode;
 
-  /* ── 정기예금·적금·CMA 이자 자기자본 차감(reconcile) 즉시 반영 ── */
+                                                     
   try{if(sim.bizFin125&&typeof sim.bizFin125.tick==='function')sim.bizFin125.tick(s,dtOf(s));}catch(eT){}
   out.eqAfter=(f&&isFinite(f.eq))?r0(f.eq):null;
   return out;
@@ -6292,7 +6292,7 @@ function sweep(s,trigger){
   return out;
 }
 
-/* ── 훅: closeBiz(자진 폐업) · bizFin125Sync(로드/렌더/금융액션) · load ── */
+                                                                 
 var origSync=null;
 try{
   origSync=sim.bizFin125Sync;
@@ -6356,43 +6356,43 @@ try{
 var API={v:V,version:'BANK-CLOSE-SETTLE-B163',sweep:sweep,settleOne:settleOne,permClosed:permClosed,isForced:isForced,pickDest:pickDest,hasExposure:hasExposure};
 sim.bankSettleB163=API;root.RW_B163=API;
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [B163] END ===== */
+                            
 
-/* [OILCHEM-B168] BEGIN — 168배치: 정유(refinery)·석유화학(fac_chem) 수직계열화 경영 심화 6축 — engine-elect.js append 모듈
- * ─────────────────────────────────────────────────────────────────────────────
- * · 대상: refinery(정유 회사 · 기본 5조 / 월 3,000억) · fac_chem(석유화학 · 기본 300억 / 월 80억) — 기존 세이브는 b.oilchemB168 자동 초기화(1단 유지 · 소급 추징 0).
- * · ① 규모 3단: refinery 1단 20만 b/d(cap×1) → 2단 40만 b/d(cap×2.5 · 증설 +10조) → 3단 80만 b/d(cap×6 · 증설 +25조)
- *               fac_chem 1단(cap×1) → 2단 중견 석화 플랜트(cap×8 · 증설 +2,500억) → 3단 대형 NCC 단지(cap×36 · 증설 +1.5조) · 전부 priceOf() 1회 적용.
- * · ② 크랙스프레드: 휘발유·경유·항공유·나프타·벙커C유 5대 유종 — 국제유가(x3.oil.price) · 고도화(refineryUpgrade 0~3 수율 전환) · 계절성(여름 휘발유/겨울 경유) ·
- *               항공(노선·항공사 수)/해운(BDI) 수요에 따라 월별 유종 시세·정제마진($/bbl) 산출 → 정제 가동 시 5종 매출 명세 반환·UI 표.
- * · ③ 석유화학 공정 트리: 나프타(자체 refinery 직공급 할인 vs 외부 매입) → NCC(에틸렌·프로필렌) → 다운스트림 6종(PE/PP·PVC·ABS·SBR·EV_MAT·CF_SPEC) 포트폴리오 가동
- *               · 글로벌 공급과잉/중국 증설 사이클(10개월 단위 호황→균형→공급과잉)에 따라 범용 vs 스페셜티 스프레드 차등.
- * · ④ 가동률 60/80/95/105% · 정기보수(TA · 3년 주기 · 미실시 시 고장·셧다운 확률↑ · TA 비용+다음 달 50% 감산 후 내구도/효율 회복) ·
- *               화재·폭발 안전보험(월 보험료 · 사고 시 자기부담 35%→6%) · 탄소배출권(ETS) 부담(고도화·CCUS 연동 감면).
- * · ⑤ 수직계열화 시너지 풀: 상류(육상 유전·해저 광구·가스전·VLCC·저유소·송유관) → 중류(refinery↔NCC↔fac_chem 나프타 직공급 원가 절감) →
- *               하류 장기공급 계약 토글(주유소 직영 공급 · 항공사 Jet A-1 · 해운 벙커유 · 2차전지 소재 · 완성차 ABS/고무).
- * · 상태: b.oilchemB168 (순수 JSON) — 액션은 전부 비용 지출 또는 무현금 토글(수익 창조 액션 0). 정제 판매대금은 다음 월 정산에서 입금(클릭 시 Δ=0).
- * · 훅: engine-sim.js 4곳(매출 대체 · 원가 대체 · x3BizRevMult 중화 · oilAct refine/upgrade) · app.js(운영 패널 대체 · x3sea 전용 섹션 · 액션 디스패치 · 함수 블록 · 3단 등급 숨김)
- * ───────────────────────────────────────────────────────────────────────────── */
+                                                                                                       
+                                                                                
+                                                                                                                               
+                                                                                                      
+                                                                                                                              
+                                                                                                                    
+                                                                                                
+                                                                                                                         
+                                                                                 
+                                                                                                
+                                                                                      
+                                                                                                
+                                                                                        
+                                                                                                       
+                                                                                                                                               
+                                                                                   
 (function(root){'use strict';
 var sim=root.RW_SIM;if(!sim)return;
 var INT=sim._int||{};
 var VERSION='OILCHEM-B168';
 var DAY=1440;
 var MONTH=30.44*DAY;
-var TA_CYCLE=36;            /* 정기보수(TA) 권장 주기(개월) = 3년 */
-var TA_MIN_GAP=6;           /* TA 최소 간격(개월) */
-var BASIS=82;               /* 기준 국제유가($/bbl) */
-var UNIT_WON=100000000;     /* 원유 1유닛 = 1억원 (oilAct importCrude 단가와 동일) */
-var BBL_PER_UNIT=7300;      /* 1유닛 ≈ 7,300배럴 (기존 안내문 일치) */
-var ETS_REF=0.018,ETS_CHEM=0.015;   /* 탄소배출권(ETS) 부담률 (매출 대비) */
-var INS_REF=0.006,INS_CHEM=0.005;   /* 화재·폭발 안전보험료율 (매출 대비) */
-var UP_COST=[300000000000,700000000000,1200000000000]; /* 고도화 1→2→3단: 3,000억 · 7,000억 · 1.2조 */
-var UP_EFF=0.33;            /* 고도화 단계별 효율 프리미엄 (수율 전환과 합산 시 레거시 1.35/1.70/2.05 상당) */
-var UP_REFINE=0.068;        /* 정제 판매대금 고도화 프리미엄 (레거시 refine 0.10+0.09×up 상당) */
-var REV_CAP_SYN=0.40;       /* 시너지 매출 가산 상한 */
-var FEED_CAP=0.10;          /* 상류 자체조달 원가 할인 상한 */
-var NAPH_CAP=0.12;          /* 나프타 직공급 원가 할인 상한 */
+var TA_CYCLE=36;                                         
+var TA_MIN_GAP=6;                             
+var BASIS=82;                                   
+var UNIT_WON=100000000;                                                   
+var BBL_PER_UNIT=7300;                                     
+var ETS_REF=0.018,ETS_CHEM=0.015;                               
+var INS_REF=0.006,INS_CHEM=0.005;                             
+var UP_COST=[300000000000,700000000000,1200000000000];                                         
+var UP_EFF=0.33;                                                                     
+var UP_REFINE=0.068;                                                           
+var REV_CAP_SYN=0.40;                         
+var FEED_CAP=0.10;                                
+var NAPH_CAP=0.12;                                
 
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function r2(v){return Math.round(v*100)/100;}
@@ -6413,7 +6413,7 @@ function countB(s,ids){var n=0;opBiz(s).forEach(function(x){if(ids.indexOf(x.typ
 function fail(msg){return{ok:false,msg:msg};}
 function ok(o){o=o||{};o.ok=true;return o;}
 
-/* ── 카탈로그 ─────────────────────────────────────────────────────────────── */
+                                                                             
 var TPL={
  refinery:{ico:'🛢',title:'🛢 정유 경영',short:'정유',
   tiers:[
@@ -6429,7 +6429,7 @@ var TPL={
   ]}
 };
 
-/* 5대 유종 — 기준 크랙 프리미엄($/bbl) */
+                               
 var PROD=[
  {key:'gasoline',name:'휘발유',ico:'⛽',prem:12,seas:'g'},
  {key:'diesel',name:'경유',ico:'🚛',prem:13,seas:'d'},
@@ -6437,14 +6437,14 @@ var PROD=[
  {key:'naphtha',name:'나프타',ico:'🧪',prem:4,seas:'n'},
  {key:'bunker',name:'벙커C유(중질유)',ico:'🚢',prem:-3,seas:'b'}
 ];
-/* 고도화(refineryUpgrade 0~3)별 수율 — 중질유→경질유 전환 (합 1.00) */
+                                                        
 var YIELD=[
  {g:0.26,d:0.32,j:0.09,n:0.11,b:0.22},
  {g:0.29,d:0.34,j:0.10,n:0.11,b:0.16},
  {g:0.32,d:0.36,j:0.11,n:0.11,b:0.10},
  {g:0.35,d:0.38,j:0.12,n:0.11,b:0.04}
 ];
-/* 월별 계절 지수 (1월..12월 · 평균 ≈ 1) — 여름 드라이빙(휘발유)·겨울 난방(경유)·여름 항공 성수기 */
+                                                                    
 var SEAS={
  g:[0.90,0.92,0.97,1.02,1.07,1.11,1.13,1.10,1.03,0.98,0.92,0.90],
  d:[1.10,1.06,1.00,0.94,0.92,0.92,0.93,0.94,0.97,1.01,1.06,1.08],
@@ -6453,7 +6453,7 @@ var SEAS={
  b:[1.02,1.02,1.01,1.00,0.99,0.98,0.98,0.99,1.00,1.00,1.00,1.01]
 };
 
-/* 다운스트림 6종 — w(가치가중) · cls(범용/준특화/스페셜티) · cyc(사이클별 스프레드 배수) */
+                                                               
 var DOWN=[
  {key:'pepp',name:'PE/PP',label:'범용 플라스틱',ico:'🧴',w:0.95,cls:'commodity',clsLabel:'범용',cyc:{boom:1.22,base:1.00,over:0.74}},
  {key:'pvc',name:'PVC',label:'건자재',ico:'🧱',w:0.90,cls:'commodity',clsLabel:'범용',cyc:{boom:1.20,base:1.00,over:0.72}},
@@ -6475,14 +6475,14 @@ var CONTRACT_MAP={};CONTRACTS.forEach(function(c){CONTRACT_MAP[c.key]=c;});
 
 function isOC(bt){return !!(bt&&bt.id&&TPL[bt.id]);}
 
-/* ── 시장(크랙스프레드) ──────────────────────────────────────────────────── */
+                                                                        
 function vAt(P,up,month,jetDem,bunkDem){
  var y=YIELD[clamp(up|0,0,3)],mi=clamp((month|0)-1,0,11);
  var pg=(P+12)*SEAS.g[mi],pd=(P+13)*SEAS.d[mi],pj=(P+14)*SEAS.j[mi]*jetDem,pn=(P+4)*SEAS.n[mi],pb=(P-3)*SEAS.b[mi]*bunkDem;
  return y.g*pg+y.d*pd+y.j*pj+y.n*pn+y.b*pb;
 }
 var V0=(function(){var sum=0;for(var m=1;m<=12;m++)sum+=vAt(BASIS,0,m,1,1);return sum/12;})();
-var PORT_AVG=(function(){ /* 6종 전부 가동 · 30개월 사이클 평균 = 1.0 정규화 */
+var PORT_AVG=(function(){                                       
  var s=0,keys=['boom','base','over'];
  for(var c=0;c<3;c++){var tot=0;DOWN.forEach(function(d){tot+=d.w*d.cyc[keys[c]];});s+=tot/DOWN.length;}
  return s/3;
@@ -6523,7 +6523,7 @@ function portMultOf(H,cycKey){
  return {mult:mult,active:act.map(function(d){return d.key;}),n:act.length,detail:detail,cycKey:cycKey};
 }
 
-/* ── 상태 초기화 (구 세이브 자동 초기화 포함) ──────────────────────────────── */
+                                                                  
 function ensure(s,b,bt){
  if(!b)return null;
  bt=bt||btOf(b);if(!isOC(bt))return null;
@@ -6555,7 +6555,7 @@ function ensure(s,b,bt){
    if(typeof H._lossRate!=='number')H._lossRate=0;
    return H;
  }
- H={v:168,id:bt.id,tier:Math.max(0,Math.min(2,(b.tier|0)-1)),util:80,wear:0, /* [B185-R3] 구세이브 b.tier(0~2) → H.tier 1회성 매핑(2→1·1→0·0→0) · tierInvest 소급 가산 없음 */
+ H={v:168,id:bt.id,tier:Math.max(0,Math.min(2,(b.tier|0)-1)),util:80,wear:0,                                                                                    
    lastTAAt:now,taCount:0,taCut:false,insurance:false,
    contracts:{gas_station:false,airline:false,battery:false,shipping:false,automaker:false},
    down:{pepp:true,pvc:true,abs:true,sbr:true,evmat:true,cfspec:true},
@@ -6571,7 +6571,7 @@ function firstBiz(s,typeId){var arr=opBiz(s).filter(function(x){return x.typeId=
 function monthKey(s){var d=dtOf(s&&s.clock);return d.y+'-'+d.m;}
 function taAgeOf(s,H){var age=Math.floor(((s&&s.clock)||0)-nz(H.lastTAAt,0))/MONTH;return Math.max(0,Math.floor(age));}
 
-/* ── 리스크 (가동률·노후·TA 미실시) ───────────────────────────────────────── */
+                                                                      
 function riskOf(s,b,bt,H){
  var taAge=taAgeOf(s,H),overdue=Math.max(0,taAge-TA_CYCLE);
  var util=clamp(nz(H.util,80),50,110),over=util>100,wear=clamp(nz(H.wear,0),0,100);
@@ -6581,7 +6581,7 @@ function riskOf(s,b,bt,H){
  return {taAge:taAge,overdue:overdue,over:over,wear:wear,pBreak:pBreak,pFire:pFire,util:util};
 }
 
-/* ── 시너지(수직계열화 풀) ──────────────────────────────────────────────────── */
+                                                                          
 function synergyOf(s,b,bt,H){
  var e=X(s),gs=e.gas||{},o=e.oil||{},sea=e.sea||{};
  var ref=bt.id==='refinery';
@@ -6611,7 +6611,7 @@ function synergyOf(s,b,bt,H){
    var on=!!(c[cd.key])&&owned;
    add('con_'+cd.key,cd.name,cd.ico,on,cd.rev,(on?('직납 계약 가동 · 매출 +'+Math.round(cd.rev*100)+'%'):(owned?('체결 가능 · 매출 +'+Math.round(cd.rev*100)+'%'):'🔒 상대 사업체 보유 필요')),'down',!owned);
  });
- /* 원가 할인(상류 자체조달 / 나프타 직공급) */
+                               
  if(ref){
    if(gsFields)feedDisc+=0.04;if(seabed)feedDisc+=0.02;if(gasFields)feedDisc+=0.01;if(vlcc)feedDisc+=0.02;if(depot)feedDisc+=0.01;
    feedDisc=Math.min(FEED_CAP,feedDisc);
@@ -6624,7 +6624,7 @@ function synergyOf(s,b,bt,H){
  return {revMult:1+capped,revRaw:rev,revCapped:capped,feedDisc:feedDisc,list:list,cap:REV_CAP_SYN};
 }
 
-/* ── 원가율 (레거시 cogs 대체) ─────────────────────────────────────────────── */
+                                                                          
 function costRatesOf(s,b,bt,H,syn,up,gs){
  var t=TPL[bt.id],ti=clamp(H.tier|0,0,2),tt=t.tiers[ti];
  var ref=bt.id==='refinery';
@@ -6635,12 +6635,12 @@ function costRatesOf(s,b,bt,H,syn,up,gs){
  var ets=(ref?ETS_REF:ETS_CHEM)*etsF;
  var ins=H.insurance?(ref?INS_REF:INS_CHEM):0;
  var repl=feed+opex+ets+ins;
- var raw=0;try{if(sim.bizKind&&sim.bizKind(bt.id)==='factory'){var _cm174=sim.bizCostModelOf?sim.bizCostModelOf(bt):{};raw=(_cm174&&_cm174.raw!=null)?+_cm174.raw:0.18;}}catch(eRaw174){} /* [B174] engine-sim rawCost(factory 0.18)는 legacy cogs 대체분과 별도 부과 — 표시 all-in 원가율에만 포함 */
+ var raw=0;try{if(sim.bizKind&&sim.bizKind(bt.id)==='factory'){var _cm174=sim.bizCostModelOf?sim.bizCostModelOf(bt):{};raw=(_cm174&&_cm174.raw!=null)?+_cm174.raw:0.18;}}catch(eRaw174){}                                                                                           
  var total=repl+raw;
  return {feed:feed,opex:opex,ets:ets,ins:ins,raw:raw,repl:repl,total:total,etsF:etsF,ccus:ccus};
 }
 
-/* ── 예측 (결정론 · 노이즈 없음) ──────────────────────────────────────────── */
+                                                                       
 function preview(s,b,bt){
  bt=bt||btOf(b);if(!isOC(bt))return null;
  var H=ensure(s,b,bt);if(!H)return null;
@@ -6677,7 +6677,7 @@ function preview(s,b,bt){
    taAge:risk.taAge,taOverdue:risk.overdue,wear:wear};
 }
 
-/* ── 월 정산 훅 ①: 매출 대체 ──────────────────────────────────────────────── */
+                                                                         
 function rollEvents(s,b,bt,H,pv){
  var out={revMul:1,lossRate:0,kind:null};
  var rk=pv.risk;
@@ -6706,7 +6706,7 @@ function monthRev(s,b,bt,ops,sum){
  var noise=1+(Math.random()-0.5)*2*variance;
  var rev=Math.max(0,Math.round(pv.rev*ev.revMul*noise));
  H._lossRate=ev.lossRate;
- if(H.taCut)H.taCut=false;   /* TA 감산 1개월 소비 */
+ if(H.taCut)H.taCut=false;                     
  var util=pv.util,over=util>100,overdue=pv.taOverdue>0;
  var dw=(0.30+0.50*(util/80)+(over?0.35:0))*(overdue?1.4:1);
  H.wear=clamp((H.wear||0)+dw,0,100);
@@ -6714,7 +6714,7 @@ function monthRev(s,b,bt,ops,sum){
  H.hist.push({at:s.clock,key:mkey,rev:rev,util:util,wear:Math.round(H.wear),crack:Math.round(pv.market.margin*100)/100,evt:ev.kind||''});
  if(H.hist.length>12)H.hist.shift();
  H.lastSettleAt=s.clock;H.lastMonthKey=mkey;
- /* 정제 가동 판매대금 정산(완료분 입금) */
+                            
  if(H.pending&&H.pending.value>0){
    var v=Math.round(H.pending.value);
    if(v>0){var p=s.player;p.cash+=v;if(p.lifetime)p.lifetime.earned=(p.lifetime.earned||0)+v;
@@ -6724,7 +6724,7 @@ function monthRev(s,b,bt,ops,sum){
  }
  return rev;
 }
-/* ── 월 정산 훅 ②: 원가 대체 (레거시 cogs 줄을 우리 원가율로 교체) ───────────── */
+                                                               
 function addCost(s,b,bt,rev){
  if(!isOC(bt))return 0;
  var H=ensure(s,b,bt);if(!H)return 0;
@@ -6734,15 +6734,15 @@ function addCost(s,b,bt,rev){
  try{if(sim.macroCostMult)macro=nz(sim.macroCostMult(s),1);}catch(eMC){}
  try{if(sim.farmSupplyCogsMult)farm=nz(sim.farmSupplyCogsMult(s,b,bt),1);}catch(eFS){}
  var legacyLine=(rev*(cm.cogs||0))*macro*farm;
- var target=rev*pv.cr.repl*macro; /* [B174] raw(0.18)는 engine-sim rawCost가 별도 부과 → 대체 대상은 legacy cogs 대체분(repl)만(이중 계산 0) */
+ var target=rev*pv.cr.repl*macro;                                                                                           
  var loss=Math.round(rev*nz(H._lossRate,0));
  H._lossRate=0;
  return Math.round(target+loss-legacyLine);
 }
-/* ── x3BizRevMult 중화 훅 (정유·석화 매출 배수는 위 모듈이 전담) ── */
+                                                     
 function bizMult(s,b,bt){return 1;}
 
-/* ── 액션 ─────────────────────────────────────────────────────────────────── */
+                                                                               
 function pay(s,p,cost,label,detail,items){
  p.cash-=cost;if(p.lifetime)p.lifetime.spent=(p.lifetime.spent||0)+cost;
  led(s,label,-cost,items||[{k:'사업',t:detail||label,a:-cost}]);
@@ -6756,7 +6756,7 @@ function upgradeTier(s,uid){
  var cost=priceOf(s,nt.upCost);
  if(p.cash<cost)return fail('증설 자금 부족 (필요 '+fmtW(cost)+')');
  pay(s,p,cost,'['+TPL[bt.id].short+'] '+nt.label+' 증설 — '+b.name,nt.label+' 증설 — '+b.name,[ {k:'사업',t:nt.label+' 증설 — '+b.name+' ('+nt.desc+')',a:-cost} ]);
- b.tierInvest=Math.round(Math.max(0,+b.tierInvest||0)+cost); /* [B174] 증설 투자분을 사업체 자산가치(tierInvest)에 반영 — 일반 bizUpgradeTier 동일 회계. 구세이브 소급 가산 없음(이후 증설분만 누적) */
+ b.tierInvest=Math.round(Math.max(0,+b.tierInvest||0)+cost);                                                                                                   
  if(b.registry){try{var _cap174=Math.round(cost*0.5);b.registry.capital=Math.round(+b.registry.capital||0)+_cap174;if(Array.isArray(b.registry.history)){var _dd174=dtOf(s.clock);b.registry.history.unshift({at:s.clock,date:_dd174.y+'.'+(_dd174.m<10?'0':'')+_dd174.m+'.'+(_dd174.d<10?'0':'')+_dd174.d,item:'사업 확장·증설 등기 — '+nt.label+' '+nt.name+' (자본금 +'+fmtW(_cap174)+')'});if(b.registry.history.length>30)b.registry.history.length=30;}}catch(eReg174){}}
  H.tier=ti+1;
  feed(s,'🏗️ '+b.name+' → '+nt.label+' 증설 완료 — '+nt.desc+' (매출 배율 ×'+nt.capMult+(nt.bpd?' · 처리량 '+(nt.bpd/10000)+'만 b/d':'')+')','good');
@@ -6820,7 +6820,7 @@ function toggleNaphtha(s,uid){
  feed(s,'🧪 '+r.b.name+' 나프타 원료 — '+(H.naphthaSelf?'자체 정유 부산물 직공급'+(ownRef?' (원가 -8%)':' (⚠ 정유사 미보유 — 효과 없음)'):'외부 매입'),'info');
  return ok({naphthaSelf:H.naphthaSelf});
 }
-/* 정제 가동: 원유 스톡 → 5대 유종 매출 명세 확정(다음 월 정산 입금 · 클릭 시 현금 이동 0) */
+                                                              
 function refineNow(s,uid,unitsArg){
  var r=OCof(s,uid);if(!r)return fail('정유 사업체가 아닙니다');
  if(r.bt.id!=='refinery')return fail('정유 회사(refinery) 전용입니다');
@@ -6850,12 +6850,12 @@ function refineStatement(s,b,bt,units){
  var d=dtOf(s.clock);
  var mk=marketOf(s,up,clamp(d.m||1,1,12));
  var upF=1+UP_REFINE*up;
- var total=Math.round(units*priceOf(s,UNIT_WON)*(mk.V/BASIS)*upF); /* [B174] 정제 판매대금도 물가지수 1회 반영(원유 도입가와 동일) */
+ var total=Math.round(units*priceOf(s,UNIT_WON)*(mk.V/BASIS)*upF);                                             
  var prod=mk.prod.map(function(p){return {key:p.key,name:p.name,ico:p.ico,yPct:r3(p.y*100),price:r2(p.price),crack:r2(p.crack),sharePct:r3(p.revShare*100),rev:Math.round(total*p.revShare)};});
  return {units:units,total:total,V:mk.V,margin:mk.margin,P:mk.P,up:up,upF:upF,prod:prod};
 }
 
-/* ── oilAct 훅: 정제(refine) · 고도화(upgrade) ─────────────────────────────── */
+                                                                            
 function oilAct(s,kind,arg,arg2){
  if(kind==='refine'){
    var b=firstBiz(s,'refinery');
@@ -6877,7 +6877,7 @@ function oilAct(s,kind,arg,arg2){
  return null;
 }
 
-/* ── 요약 (UI) ─────────────────────────────────────────────────────────────── */
+                                                                                
 function summary(s,b,bt){
  bt=bt||btOf(b);if(!isOC(bt))return null;
  var H=ensure(s,b,bt);if(!H)return null;
@@ -6890,13 +6890,13 @@ function summary(s,b,bt){
    crackF:pv.crackF,upF:pv.upF,wearF:pv.wearF,taF:pv.taF,cartelF:pv.cartelF,tariff:pv.tariff,
    revMult:pv.revMult,base:pv.base,rev:pv.rev,refineCap:pv.refineCap,
    refinedUnits:H.refinedUnits||0,pendingUnits:H.pending&&H.pending.units||0,pendingValue:H.pending&&H.pending.value||0,
-   hist:H.hist||[],cum:H.cum||{},upCostNext:(pv.tier<2?priceOf(s,TPL[bt.id].tiers[pv.tier+1].upCost):0)}; /* [B185-R4] UP_COST[pv.up] 인덱스 오류 수정 — 다음 설비 단계(tier+1) 증설비 ×물가지수 */
+   hist:H.hist||[],cum:H.cum||{},upCostNext:(pv.tier<2?priceOf(s,TPL[bt.id].tiers[pv.tier+1].upCost):0)};                                                                      
 }
 function upCostNext(s,b){var r=OCof(s,b.uid);if(!r||r.H.tier>=2)return 0;return priceOf(s,TPL[r.bt.id].tiers[r.H.tier+1].upCost);}
 function tierUpCost(s,b){var r=OCof(s,b.uid);if(!r||r.H.tier>=2)return 0;return priceOf(s,TPL[r.bt.id].tiers[r.H.tier+1].upCost);}
 function taCostOf(s,b){var r=OCof(s,b.uid);if(!r)return 0;return priceOf(s,TPL[r.bt.id].tiers[r.H.tier|0].taCost);}
 
-/* ── API 노출 ─────────────────────────────────────────────────────────────── */
+                                                                               
 var API={
  v:VERSION,TA_CYCLE:TA_CYCLE,BASIS:BASIS,BBL_PER_UNIT:BBL_PER_UNIT,V0:V0,PORT_AVG:PORT_AVG,
  TPL:TPL,PROD:PROD,YIELD:YIELD,SEAS:SEAS,DOWN:DOWN,CYC:CYC,CONTRACTS:CONTRACTS,UP_COST:UP_COST,
@@ -6916,55 +6916,55 @@ var API={
  statement:function(uid,units){var r=OCof(sim.state,uid);if(!r)return null;return refineStatement(sim.state,r.b,r.bt,units||1);}
 };
 sim.oilchemB168=API;root.RW_OILCHEM_B168=API;
-/* 일일 버스 훅: 구 세이브 자동 초기화 (refinery·fac_chem 사업체 보유 · oilchemB168 없음) */
+                                                                       
 try{if(sim.dailyBus&&sim.dailyBus.register)sim.dailyBus.register('oilchemB168',61,function(s,d){
   var p=s&&s.player;if(!p||!Array.isArray(p.businesses))return;var l=L();
   for(var i=0;i<p.businesses.length;i++){var b=p.businesses[i];if(!b)continue;var bt=l.BIZ_MAP&&l.BIZ_MAP[b.typeId];if(isOC(bt))ensure(s,b,bt);}
 });}catch(eReg){}
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [OILCHEM-B168] END ===== */
+                                    
 
-/* [B169] 구권 명목 억원/만원 하드코딩 메시지 전수 정리 — fmtWonX/h3Won 적용 */
+                                                          
 
-/* ===== [MKT-IMPACT-B172] START ===== */
-/* 172배치 📈 대규모 주식 매수·매도 → 실제 주가·체결가 시장 충격·슬리피지 (스퀘어루트 충격 법칙 · 돈복사 원천 차단)
- *   독립 모듈(engine-elect.js) + engine-sim.js 최소 훅(quote/commit) + dailyBus 일일 감쇠(priority 88)
- *
- *   모델
- *     · ADV = stockQuickMetrics(s,st).tradeKrw (실패 시 shares × turnover × price 로 대체)
- *     · 거래금액 V(원) = qty × mid × fx  ·  비율 r = V / ADV
- *     · 소액 (r < TH=0.5%) → 충격 0%
- *     · 대규모(r ≥ TH) → level(r) = clamp(K·sqrt(r − TH), 0, MAX_IMPACT)   [제곱근 충격 법칙]
- *         가격제한폭 없음(±30% 제한 제거) — 1회 충격 안전 상한 ±90%(MAX_IMPACT)만 유지, 가격 하한 1(0원·음수 금지)
- *     · 충격은 '당일 누적 순매수 대금(cum)'에 대한 제곱근 함수 → 소량 분할 매수를 50번 해도
- *       총 충격은 1회 대량 매수와 같음(분할 주문으로 √n 배 증폭 불가) · 반대매매(매도)가 누적을 되돌리면 가격도 되돌아옴
- *     · 충격 배분: 영구(perm) = 25% (절대 상한 ±2%) · 일시적(temp) = 75% → 매일 ×0.5 자연 감쇠
- *     · 체결가: 매수 = mid × (1 + impact + HALF_SPREAD) · 매도 = mid × (1 − impact − HALF_SPREAD)
- *         → buySlip·sellSlip = 실제충격 + 0.05% ≥ permanentImpact + 0.05% 항상 보장
- *     · 주문 직후 mid(m.price·u.price) 갱신 + 오늘 candles(m·d·mo·y) 고가/저가/종가/거래량 즉시 반영
- *     · |충격| ≥ 0.1% → 피드 1줄: 📊 대규모 매수 충격 +X.X% (체결가 …) / 📉 대규모 매도 충격 −X.X% (체결가 …)
- *
- *   상태 훅 (173 수급 생태계가 같은 객체에 필드를 붙여 쓸 수 있게 노출)
- *     s.x4.stock.impact[id] = { perm, temp, freeFloat, cum, day, at, last, lastSide }
- *       perm      영구 충격(비율, ±PERM_CAP) — 가격에 남는 흔적
- *       temp      일시적 충격 잔량(비율) — 매일 ×TEMP_DECAY
- *       freeFloat 유통주식수(주) = shares − 창업주 − 기관 − 자사주
- *       cum       당일 누적 순매수 대금(원, +매수/−매도)
- *     API: sim.mktImpactB172 = { version, params, quote, commit, preview, impactState, stateOf, ensureState,
- *                                 freeFloatOf, advOf, dayRefOf, level, shiftOf, dailyDecay }
- */
+                                         
+                                                                         
+                                                                                            
+  
+       
+                                                                                     
+                                                      
+                                 
+                                                                                    
+                                                                                     
+                                                              
+                                                                             
+                                                                            
+                                                                                           
+                                                                            
+                                                                                
+                                                                                     
+  
+                                               
+                                                                                      
+                                                   
+                                                 
+                                                     
+                                           
+                                                                                                             
+                                                                                             
+   
 (function(root){
 'use strict';
 var sim=root.RW_SIM; if(!sim) return;
 var VERSION='MKT-IMPACT-B172';
-var TH=0.005;             /* 소액 거래 임계: 거래금액/ADV < 0.5% → 충격 0 */
-var K=0.06;               /* 제곱근 충격 계수 */
-var PERM_SHARE=0.25;      /* 충격 중 영구 잔존 비율 */
-var PERM_CAP=0.02;        /* 영구 충격 절대 상한(±2%) */
-var HALF_SPREAD=0.0005;   /* 호가 반스프레드 0.05% */
-var TEMP_DECAY=0.5;       /* 일시적 충격 일일 감쇠율 */
-var MAX_IMPACT=0.90;      /* 1회 충격 안전 상한(±90%) — 가격제한폭(±30%) 없음. 0원·음수 방지 최후 상한 */
-var PRICE_FLOOR=1;        /* 주가 하한 1(0원·음수 금지) */
+var TH=0.005;                                                   
+var K=0.06;                              
+var PERM_SHARE=0.25;                         
+var PERM_CAP=0.02;                              
+var HALF_SPREAD=0.0005;                       
+var TEMP_DECAY=0.5;                          
+var MAX_IMPACT=0.90;                                                              
+var PRICE_FLOOR=1;                               
 var DAY_MIN=1440, EPOCH=Date.UTC(2000,0,1);
 
 function isNum(v){return typeof v==='number'&&isFinite(v);}
@@ -7006,7 +7006,7 @@ function freeFloatOf(s,st,m){
   return Math.max(0,sh-founderQty-instQty-treasury);
 }
 
-/* 전일 종가(기준가) 조회: 유니버스=u.prev[i] · 코어=x4 rec.prevClose · 그 외 m.prev — 표시·참고용(가격제한 클램프 없음) */
+                                                                                            
 function dayRefOf(s,st,m){
   var i=(st&&st._i!=null)?st._i:-1;
   if(i>=0&&s&&s.universe&&s.universe.prev&&s.universe.prev[i]>0) return s.universe.prev[i];
@@ -7016,7 +7016,7 @@ function dayRefOf(s,st,m){
   return (m&&m.price>0)?m.price:0;
 }
 
-/* 제곱근 충격 함수: ratio = |순매수 대금|/ADV (부호는 signSrc) */
+                                                   
 function levelOf(ratio,signSrc,cap){
   if(!(ratio>TH)) return 0;
   var v=K*Math.sqrt(ratio-TH);
@@ -7025,7 +7025,7 @@ function levelOf(ratio,signSrc,cap){
   return signSrc<0?-v:v;
 }
 
-/* 순수 견적(상태 변경 없음). side: 'buy' | 'sell' */
+                                           
 function quote(s,st,qty,side){
   if(!s||!st||!st.id||!s.stocks) return null;
   var id=st.id; var m=s.stocks[id]; if(!m) return null;
@@ -7035,7 +7035,7 @@ function quote(s,st,qty,side){
   var cur=st.cur||'KRW';
   var fx=(cur==='KRW')?1:((sim.fxRateSafe?sim.fxRateSafe(s,cur):1)||1);
   if(!(fx>0)) fx=1;
-  var V=P*fx*qty;                       /* 거래금액(원) */
+  var V=P*fx*qty;                                    
   var adv=advOf(s,st,m);
   var ratio=V/Math.max(1,adv);
   var capTr=capOf(st);
@@ -7054,7 +7054,7 @@ function quote(s,st,qty,side){
   var dSRaw=Lnew-Lold;
   var SRaw=S0+dSRaw;
   var priceRaw=P*(1+SRaw)/(1+S0);
-  /* 가격제한폭 없음 — ±30% 일일 밴드 클램프 제거. 1회 충격 안전 상한(±MAX_IMPACT)과 가격 하한 1원만 유지 */
+                                                                            
   var priceNew=priceRaw;
   if(!isNum(priceNew)) priceNew=P;
   var pMax=P*(1+capTr);
@@ -7063,18 +7063,18 @@ function quote(s,st,qty,side){
   if(!(priceNew>=PRICE_FLOOR)) priceNew=PRICE_FLOOR;
   priceNew=r2(priceNew);
   if(!isNum(priceNew)||priceNew<PRICE_FLOOR) priceNew=Math.max(PRICE_FLOOR,r2(P));
-  /* 체결 방향 기준 실제 가격 충격 */
+                         
   var impFrac=dir>0?(priceNew/P-1):(1-priceNew/P);
   if(!isNum(impFrac)||!(impFrac>0)) impFrac=0;
   var clipped=(Math.abs(priceRaw-priceNew)>1e-9);
-  /* 상태 보정: 실제 가격 변화(SnewEff − S0)를 perm·temp 로 분배 */
+                                                     
   var SnewEff=priceNew*(1+S0)/P-1;
   var dSActual=isNum(SnewEff)?(SnewEff-S0):0;
   var tempNew=temp0+(1-PERM_SHARE)*dSActual;
   var permNew=clampN(perm0+PERM_SHARE*dSActual,-PERM_CAP,PERM_CAP);
   if(!isNum(tempNew)) tempNew=temp0;
   if(!isNum(permNew)) permNew=perm0;
-  /* 영구 충격(체결 방향) — slip ≥ permanentImpact + HALF_SPREAD 보장용 */
+                                                               
   var permImpact=dir>0?(permNew-perm0)/(1+S0):(perm0-permNew)/(1+S0);
   if(!isNum(permImpact)||!(permImpact>0)) permImpact=0;
   if(permImpact>impFrac) permImpact=impFrac;
@@ -7103,7 +7103,7 @@ function quote(s,st,qty,side){
 function applyPrice(s,id,newPrice){
   var m=s.stocks&&s.stocks[id]; if(!m) return false;
   if(!isNum(newPrice)||!(newPrice>0)) return false;
-  m.price=newPrice;   /* lite 메타(_uni)는 u.price[i] setter */
+  m.price=newPrice;                                         
   try{
     var def=sim.universeOf?sim.universeOf(id):null;
     var i=(def&&def._i!=null)?def._i:-1;
@@ -7116,7 +7116,7 @@ function applyPrice(s,id,newPrice){
   return true;
 }
 
-/* 주문 직후 오늘 candles(m·d·mo·y)의 고가/저가/종가/거래량 즉시 반영 (rnd 미사용) */
+                                                              
 function updateCandles(s,id,price,qty){
   try{
     var key='st:'+id;
@@ -7147,7 +7147,7 @@ function updateCandles(s,id,price,qty){
   }catch(eC){ return false; }
 }
 
-/* 체결 확정: 상태 저장 + 가격/캔들 반영 + 충격 피드 1줄 */
+                                        
 function commit(s,st,qty,side){
   var q=quote(s,st,qty,side);
   if(!q) return null;
@@ -7165,7 +7165,7 @@ function commit(s,st,qty,side){
   return q;
 }
 
-/* 일일 감쇠(dailyBus priority 88): temp ×TEMP_DECAY · cum 0 · 가격에 반영 */
+                                                                    
 function dailyDecay(s){
   var map=storeOf(s,false); if(!map) return 0;
   var ids=Object.keys(map); if(!ids.length) return 0;
@@ -7222,25 +7222,25 @@ var API={
 sim.mktImpactB172=API; root.RW_MKT_IMPACT_B172=API;
 try{ if(sim.dailyBus&&sim.dailyBus.register) sim.dailyBus.register('mktImpactB172',88,function(s,d){ try{ return dailyDecay(s); }catch(eD172){ return 0; } }); }catch(eReg172){}
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [MKT-IMPACT-B172] END ===== */
+                                       
 
-/* ===== [ORDERFLOW-B173] BEGIN — 173배치: 주식 수급 생태계 4그룹(오너 잠금·기관·개인 FOMO·헤지펀드 공매도) + 유통물량(Free Float) + 돈복사 원천 차단 — engine-elect.js append 모듈
- * ─────────────────────────────────────────────────────────────────────────────
- * · 대상: 일반 주식(buyStock/sellStock) + 일일 수급 틱(dailyBus 'orderflowB173', priority 62).
- * · ① 오너 일가·최대주주: ownerLockPct(재벌·대주주형 35~60% / 오너 일가형 20~35% / 소유분산형 5~15%) — 상승 시 절대 매도 안 함(잠금, 0주 매도).
- *        gap ≤ −20% 급락 시 유한 방어 예산(defenseBudget = 시총 × 0.15%) 한도 내 자사주·장내 방어 매수(고갈 시 중단).
- * · ② 기관·연기금·가치투자: gap ≤ −15% 분할 저가 매수 / gap ≥ +20% 차익실현 매도.
- * · ③ 개인·모멘텀(FOMO/투매): 단기 급등 초반 추종 매수 → 과열(gap ≥ +25%·5일 +25%) 시 동반 매도 / 급락(gap ≤ −12%·일 −6%) 투매.
- * · ④ 헤지펀드·공매도: 펀더멘털 없는 폭등(gap ≥ +35%) 시 공매도 출회 → 가격 정상화(gap ≤ +5%) 시 숏커버링 반등 쿠션(상한 gap +8%·진입가 −3%).
- * · 유통물량(Free Float) = 1 − ownerLockPct. 얇은 유통물량은 제곱근 충격 × sqrt(0.55/freeFloat)로 더 크게 반영.
- * · 가격제한폭 없음(사용자 지시 2026-12-31) — 수급에 따라 큰 폭의 급등·급락 모두 허용. 대신 price ≥ 0.01 · 유한값 · 1틱 과열 완화(충격 상한 25%)로 붕괴를 막는다.
- * · 돈복사 차단: 유저 주문 충격은 제곱근 법칙(참여율 0.5% 미만 무충격) + 체결 슬리피지 = 충격 + 0.1%p(비대칭 보존).
- *   반응 수급은 ① 다음 거래일까지 지연(notBeforeDay = day+1) ② 예산·일일 집행 상한 ③ 부분 흡수(유저 낙폭의 ≤ 50% 되돌림, 유저 매도 직전가 초과 금지)
- *   ④ FOMO 추종 매수 ≤ 유저 순매수량 × 0.35, 체결 상한 ≤ 유저 매수 체결가 × (1 − 0.4%) ⑤ 공매도 잔고·커버 상한.
- * · 상태: s.orderflowB173 = {v, day, stocks:{[id]:{...}}} (순수 JSON). 지연 초기화 — 거래/일일 틱에서만 생성.
- * · API(노출): sim.orderflowB173 · root.RW_ORDERFLOW_B173 = {P, lockOf, freeFloatOf, ensure, stateOf, summary, previewOrder, preOrder, postOrder, daily, uiBadge}
- * · 훅: engine-sim.js buyStock/sellStock 각 2곳(체결가 preOrder · 체결 후 postOrder) · app.js stockModalHtml 1곳(1줄 수급 배지) · dailyBus 1곳.
- * ───────────────────────────────────────────────────────────────────────────── */
+                                                                                                                                            
+                                                                                
+                                                                                    
+                                                                                                          
+                                                                                          
+                                                             
+                                                                                                  
+                                                                                                      
+                                                                                          
+                                                                                                                 
+                                                                              
+                                                                                                        
+                                                                                  
+                                                                                           
+                                                                                                                                                                
+                                                                                                                                
+                                                                                   
 (function(root){'use strict';
 var sim=root.RW_SIM;if(!sim)return;
 var VERSION='ORDERFLOW-B173';
@@ -7268,16 +7268,16 @@ function pxIndex(s){try{if(sim.priceIndexOf)return sim.priceIndexOf(s);}catch(e)
 function dayOf(s){return Math.floor((s.clock||0)/DAY);}
 function wonTxt(v){v=Math.round(+v||0);var a=Math.abs(v),sg=v<0?'-':'';if(a>=1e12)return sg+(Math.round(a/1e11)/10)+'조';if(a>=1e8)return sg+(Math.round(a/1e8*10)/10)+'억';if(a>=1e4)return sg+Math.round(a/1e4).toLocaleString('ko-KR')+'만';return sg+a.toLocaleString('ko-KR');}
 
-/* ── 상태 컨테이너 ──────────────────────────────────────────────────────────── */
+                                                                             
 function ensureSt(s){var o=s.orderflowB173;if(!o||typeof o!=='object')o=s.orderflowB173={v:1,day:-1,stocks:{}};if(!o.stocks||typeof o.stocks!=='object')o.stocks={};if(typeof o.v!=='number')o.v=1;return o;}
 function stOf(s,id){var o=ensureSt(s);return o.stocks[id]||null;}
 
-/* ── 종목별 오너 잠금 비율(결정론적) ───────────────────────────────────────── */
+                                                                     
 function lockOf(id){
   var h=hash32('of173|'+id)>>>0;var kind=h%100;var h2=((h>>>8)%1000)/1000;
-  if(kind<30)return 0.35+h2*0.25;   /* 대주주·재벌형 35~60% */
-  if(kind<65)return 0.20+h2*0.15;   /* 오너 일가형 20~35% */
-  return 0.05+h2*0.10;              /* 소유분산형 5~15% */
+  if(kind<30)return 0.35+h2*0.25;                       
+  if(kind<65)return 0.20+h2*0.15;                      
+  return 0.05+h2*0.10;                               
 }
 function playerFounded(st,m){try{return !!(st&&(st.custom||st.ipo))||!!(m&&m.founder&&m.founder.factionId==='me')||!!(m&&m.controlledBy==='me');}catch(e){return false;}}
 function lockInfo(s,st,m){
@@ -7301,7 +7301,7 @@ function initOF(s,st,m){
     hist:[],lastDay:-1,lastGap:0,lastAct:'watch',act:'watch',
     flows:{},stats:{ownerDefBuy:0,instBuy:0,instSell:0,fomoBuy:0,fomoSell:0,panicSell:0,shortOpen:0,shortCover:0,ownerSell:0}};
   of.defenseBudget=of.defenseInit;
-  /* 오너 잠금 지분을 기존 최대주주 지분에 정렬(주주 명단·배지 일치) — 플레이어 창업/경영권 장악 종목은 미변경 */
+                                                                      
   if(!playerFounded(st,m)&&m.holders){
     var f0=Math.round(li.lockPct*10000)/10000;
     var inst=clamp(nz(m.holders.inst,0.22),0,1);var fr=clamp(nz(m.friendly,0),0,1);var tr=clamp((m.treasuryShares||0)/Math.max(1,m.shares||1),0,1);
@@ -7311,7 +7311,7 @@ function initOF(s,st,m){
   o.stocks[id]=of;return of;
 }
 
-/* ── 공통 유틸 ──────────────────────────────────────────────────────────────── */
+                                                                               
 function advSharesOf(s,st,m){
   var u=s.universe;var idx=(st&&st._i!=null)?st._i:-1;
   if(st&&st.uni&&u&&u.vola&&idx>=0&&u.vola[idx]>0)return u.vola[idx];
@@ -7322,7 +7322,7 @@ function syncUni(s,st,m){try{if(st&&st.uni&&s.universe&&st._i!=null&&s.universe.
 function safePrice(v){if(typeof v!=='number'||!isFinite(v)||!(v>0.01))return 0.01;return r2(v);}
 function touchCandle(s,id,px){try{var arr=sim.candleSeries?sim.candleSeries(s,'st',id,'d'):null;if(arr&&arr.length){var last=arr[arr.length-1];if(last&&last[0]===Math.floor(s.clock/DAY)*DAY){if(px>last[2])last[2]=px;if(px<last[3])last[3]=px;last[4]=px;}}}catch(e){}}
 
-/* ── 유저 주문: 체결가 산정(preOrder — 가격은 아직 변경하지 않음) ───────────── */
+                                                               
 function preOrder(s,st,side,qty){
   try{
     if(!s||!st||!s.stocks)return null;
@@ -7335,7 +7335,7 @@ function preOrder(s,st,side,qty){
     var part=(px*qty)/advV;
     var imp=0;
     if(part>=P.MIN_PART){var fm=floatMult(of);imp=P.K_IMP*Math.sqrt(part)*fm;if(imp>P.MAX_IMP)imp=P.MAX_IMP;}
-    /* 가격제한폭 없음 — 수급 충격을 그대로 반영하되 price 하한 0.01 · 유한값 보장(붕괴 방지) */
+                                                                  
     var target=side==='buy'?px*(1+imp):px*(1-imp);
     if(typeof target!=='number'||!isFinite(target)||!(target>0.01))target=0.01;
     if(!isFinite(imp)||imp<0)imp=0;
@@ -7348,14 +7348,14 @@ function preOrder(s,st,side,qty){
   }catch(e){return null;}
 }
 
-/* ── 유저 주문: 가격 충격 반영 + 수급 반응 예약(postOrder) ──────────────────── */
+                                                                   
 function scheduleReactions(s,st,side,qty,px0,imp,execLocal,fair,day,advS){
   var m=s.stocks[st.id];var of=initOF(s,st,m);
   var post=m.price;
   var gapNow=fair>0?post/fair-1:0;
   var msg=[];
   if(side==='sell'){
-    /* 반등 상한: 유저 낙폭의 50% 되돌림 · 절대 유저 매도 직전가(px0) 초과 금지 */
+                                                         
     var cap=Math.min(post+P.RETRACE_CAP*(px0-post),px0*(1-P.GUARD));
     if(!isFinite(cap)||cap<post)cap=post;
     of.sellEp={cap:cap,day:day,expiry:day+P.TTL_DAYS,px0:px0,imp:imp};of.hotDay=day;
@@ -7374,7 +7374,7 @@ function scheduleReactions(s,st,side,qty,px0,imp,execLocal,fair,day,advS){
     }
     if(msg.length)feed(s,'🏛️ '+st.name+' 대량 매도 −'+Math.round(imp*1000)/10+'% 충격 · gap '+(gapNow>=0?'+':'')+Math.round(gapNow*1000)/10+'% — '+msg.join('·')+' 반응 예약 (D+1, 오너 잠금 '+Math.round(of.lockPct*100)+'%·유통 '+Math.round(of.freeFloat*100)+'%)','warn');
   }else{
-    /* FOMO 추종: 유저 순매수량 × 0.35 이하 · 체결 상한 ≤ 유저 체결가 × (1 − 0.4%) */
+                                                                  
     var fq=Math.max(1,Math.floor(qty*P.FOMO_ALPHA));
     if(fq>=qty)fq=qty-1;if(fq<1)fq=0;
     var fcap=Math.min(execLocal*(1-P.GUARD),post);
@@ -7423,7 +7423,7 @@ function postOrder(s,st,side,qty,pre){
   }catch(e){return null;}
 }
 
-/* 172배치(MKT-IMPACT-B172) 적용본과 병행할 때: 172가 체결·충격·슬리피지를 담당하고 173은 4그룹 반응만 예약 */
+                                                                              
 function postOrderAfter172(s,st,side,qty){
   try{
     if(!s||!st||!sim.mktImpactB172)return null;
@@ -7460,7 +7460,7 @@ function addPending(of,pd){
   of.pending.push(pd);return pd;
 }
 
-/* ── 수급 유량 집행(가격 충격·캡·부분 흡수) ─────────────────────────────────── */
+                                                                    
 function roomQty(px,cap,floor,advS,fm,dir,qtyMax){
   if(!(px>0))return 0;
   if(dir>0){
@@ -7501,7 +7501,7 @@ function decayTemp(s,st,m,of){
   m.price=safePrice(px);syncUni(s,st,m);of.temp=t1;
 }
 
-/* ── pending(지연·예산 상한·부분 흡수) 집행 ─────────────────────────────────── */
+                                                                       
 function execPending(s,st,m,of,pd,day){
   var advS=advSharesOf(s,st,m);var fm=floatMult(of);
   var px=m.price;if(!(px>0))return 0;
@@ -7511,7 +7511,7 @@ function execPending(s,st,m,of,pd,day){
     var rem=nz(of.defenseBudget,0);if(!(rem>0)||rem<px){of.defenseBudget=0;pd.qtyLeft=0;pd.expiresDay=day-1;return 0;}
     var dayBudget=Math.min(rem*P.OWNER_DAILY_FRAC,advV*P.FLOW_DAY_ADV);
     qty=Math.floor(dayBudget/px);
-    if(qty<1)qty=1; /* 잔여 예산 ≥ 1주 가격(위 rem<px 가드 통과) → 최소 1주 방어 */
+    if(qty<1)qty=1;                                               
     qty=Math.floor(roomQty(px,pd.capPrice,0,advS,fm,+1,qty));
     if(qty<1)return 0;
     var e1=applyFlow(s,st,m,of,'owner',+1,qty,pd.capPrice,0);
@@ -7579,7 +7579,7 @@ function execPending(s,st,m,of,pd,day){
   return 0;
 }
 
-/* ── 일일 수급 틱 ───────────────────────────────────────────────────────────── */
+                                                                              
 function actLabel(act){
   return act==='ownerDefense'?'오너 방어':act==='instBuy'?'기관 저가 매수':act==='instSell'?'차익실현':act==='shortWatch'?'공매도 경계':act==='fomo'?'FOMO 추종':act==='panic'?'개인 투매':'관망';
 }
@@ -7597,14 +7597,14 @@ function stepStock(s,st,m,day){
   var gap=fair>0?px/fair-1:0;
   var advS=advSharesOf(s,st,m);var fm=floatMult(of);
 
-  /* 유저 주문 에피소드 캡(반응 기간 중 모든 상승 수급 금지선) */
+                                          
   var epSell=(of.sellEp&&day<=of.sellEp.expiry&&of.sellEp.cap>0)?of.sellEp.cap:0;
   var epBuy=(of.buyEp&&day<=of.buyEp.expiry&&of.buyEp.cap>0)?of.buyEp.cap:0;
   if(of.sellEp&&day>of.sellEp.expiry)of.sellEp=null;
   if(of.buyEp&&day>of.buyEp.expiry)of.buyEp=null;
   function upCap(c0){var c=c0||0;if(epSell>0)c=c>0?Math.min(c,epSell):epSell;if(epBuy>0)c=c>0?Math.min(c,epBuy):epBuy;return c;}
 
-  /* 1) 유저 주문 반응(pending) — 지연·예산 상한·부분 흡수 */
+                                             
   if(of.pending&&of.pending.length){
     var keep=[];
     for(var k=0;k<of.pending.length;k++){
@@ -7626,8 +7626,8 @@ function stepStock(s,st,m,day){
     gap=fair>0?px/fair-1:0;
   }
 
-  /* 2) 자발적 4그룹 수급(캡·예산·부분 흡수) */
-  /* ① 오너 방어 — gap ≤ −20% & 방어 예산 */
+                                 
+                                    
   if(gap<=P.OWNER_GAP&&nz(of.defenseBudget,0)>0){
     if(of.defenseBudget<m.price){of.defenseBudget=0;}
     var capO=upCap(fair*(1+P.OWNER_GAP));
@@ -7644,7 +7644,7 @@ function stepStock(s,st,m,day){
     }
   }
   gap=fair>0?m.price/fair-1:0;
-  /* ② 기관 저가 매수 / 차익실현 */
+                         
   if(gap<=P.INST_BUY_GAP){
     var capI=upCap(fair*(1+P.INST_BUY_GAP));
     if(m.price<capI){
@@ -7659,7 +7659,7 @@ function stepStock(s,st,m,day){
     }
   }
   gap=fair>0?m.price/fair-1:0;
-  /* ③ 개인·모멘텀 */
+                
   var qR=Math.max(1,Math.floor(advS*P.RETAIL_DAY_ADV));
   if(gap>=P.OVERHEAT_GAP||ret5>=0.25){
     var eR=applyFlow(s,st,m,of,'retail',-1,qR,0,Math.max(0.01,fair*(1+P.INST_SELL_GAP)));if(eR>=1)of.stats.fomoSell+=eR;
@@ -7670,7 +7670,7 @@ function stepStock(s,st,m,day){
     if(!(fcapR>0&&m.price>=fcapR*0.9999)){var eR3=applyFlow(s,st,m,of,'retail',+1,qR,fcapR,0);if(eR3>=1)of.stats.fomoBuy+=eR3;}
   }
   gap=fair>0?m.price/fair-1:0;
-  /* ④ 헤지펀드 공매도 / 숏커버링 */
+                         
   if(gap>=P.SHORT_GAP){
     var maxBook=Math.floor((m.shares||0)*of.freeFloat*P.SHORT_BOOK_FLOAT_FRAC);
     var roomB=Math.max(0,maxBook-Math.floor(nz(of.shortBook.qty,0)));
@@ -7695,7 +7695,7 @@ function stepStock(s,st,m,day){
   }
   gap=fair>0?m.price/fair-1:0;
 
-  /* 3) 상태 요약·전환 피드 */
+                      
   var hasOwnerPend=false,hasFomoPend=false;
   for(var z=0;z<of.pending.length;z++){var pz=of.pending[z];if(pz.grp==='owner')hasOwnerPend=true;if(pz.reason==='fomoChase')hasFomoPend=true;}
   var act='watch';
@@ -7730,7 +7730,7 @@ function orderflowDaily(s,dd){
   }catch(e){return null;}
 }
 
-/* ── 요약·UI 배지 ───────────────────────────────────────────────────────────── */
+                                                                               
 function summary(s,id){
   try{
     var st=sim.stockByIdIn?sim.stockByIdIn(s,id):null;var m=s.stocks&&s.stocks[id];if(!st||!m||m._uni)return null;
@@ -7751,7 +7751,7 @@ function uiBadge(s,id){
     var stB184=sim.stockByIdIn?sim.stockByIdIn(s,id):null;
     var li=of?{lockPct:of.lockPct,freeFloat:of.freeFloat}:lockInfo(s,stB184,m);
     var lockPct=Math.round(li.lockPct*100),ffPct=Math.round(li.freeFloat*100);
-    /* [B184-P2] 배지 유통% = 종목 상세의 '유통주식수'(총발행−최대주주·기관·자사주)와 동일 정의로 계산 — 같은 모달 내 66%↔50% 모순 제거 */
+                                                                                               
     try{
       var totB184=Math.max(0,Math.round((m&&m.shares)||0));
       if(totB184>0){
@@ -7775,7 +7775,7 @@ function uiBadge(s,id){
   }catch(e){return '';}
 }
 
-/* ── API 노출 ───────────────────────────────────────────────────────────────── */
+                                                                                 
 var API={
   v:VERSION,P:P,
   lockOf:lockOf,lockInfo:lockInfo,freeFloatOf:freeFloatOf,
@@ -7789,42 +7789,42 @@ var API={
 sim.orderflowB173=API;root.RW_ORDERFLOW_B173=API;
 try{if(sim.dailyBus&&sim.dailyBus.register)sim.dailyBus.register('orderflowB173',62,function(s,d){return orderflowDaily(s,d);});}catch(eReg){}
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [ORDERFLOW-B173] END ===== */
+                                      
 
-/* [AUTOBATT-B201] BEGIN — 201배치: 완성차(automaker · 50조)·2차전지(battery · 20조) 수직계열화 경영 심화 — engine-elect.js append 모듈
- * ─────────────────────────────────────────────────────────────────────────────
- * · 대상: automaker(완성차 메이커 · 기본 50조 / 월 5조) · battery(2차전지 배터리 · 기본 20조 / 월 2조)
- *         — 기존 세이브는 b.autobattB201 자동 초기화(1단 유지 · 소급 추징 0 · NaN 0).
- * · ① 규모 3단(증설): automaker 1단 50조 → 2단 +75조(대형 완성차 그룹 · ×2.5) → 3단 +125조(글로벌 메가 팩토리 · ×5.5)
- *                     battery  1단 20조 → 2단 +30조(기가 플랜트 · ×2.4) → 3단 +50조(기가팩토리 · ×5.2) · 전부 priceOf() 1회 적용.
- *                     증설비는 b.tierInvest(자산가치)에 누적 · 법인 registry.capital 50% (174배치 원칙 · 순자산 Δ=0).
- * · ② 2차전지 화학계: NCM 하이니켈(기본 · 단가 100% · 리튬·니켈 민감 · 리콜 보통) / LFP(저가·안전 · 단가 65% · 니켈 0) /
- *                     전고체 ASSB(프리미엄 단가 145% · 화재 위험 최소 · R&D 배터리 3단 또는 2단 이상 증설 해금) — 전환비 priceOf(2,000억).
- * · ③ 원자재 연동: LITHIUM·NICKEL·ALU 시세 편차(px/기준가 · priceIndex 이중 곱 없음)를 화학계별 가중치로 원자재 원가에 반영(±25% 상한).
- *                  기존 cmdtyB126 rawMult(0.18×)·cogs(0.60×) 줄은 addCost()에서 전액 상계 → 이중 계산 0.
- * · ④ 수율·열폭주 리콜·장기공급: 수율 투자 0~3단(+1.2%p/단 · 원자재 원가 ÷수율) · 열폭주 리콜 확률/손실(화학계·수율 차등) ·
- *                  장기공급 계약 토글(ESS · 글로벌 완성차) → 매출 가산 + 변동성 축소(매출 안정화).
- * · ⑤ 완성차: 파워트레인/플랫폼 믹스(내연 ICE / 하이브리드 HEV / EV / SDV) — 개업 후 경과 연수에 따른 수요 지수(내연 하락·EV/SDV 상승).
- *             수직계열화 풀: fac_auto(부품 −8%) · battery(−5%) · steel(−2%) · auto_rnd(+5% · OTA 가속) · specialty_auto(+3%) · fac_semi(+2%).
- *             SDV OTA 구독 매출 · 리콜(결함은폐 heat 연동) · 파업(자동화·휴머노이드 완화) · 수출 관세(x3 전력 관세 지수 0.86~1.12).
- * · 훅: engine-sim.js 3곳(매출 대체 · 원가 대체 · x3BizRevMult 중화) · app.js(운영 패널 대체 · 액션 디스패치 · 함수 블록 · 3단 등급 숨김 · 새 사업 1단 강제)
- * · 상태 b.autobattB201 (순수 JSON) · 액션은 전부 비용 지출 또는 무현금 토글(수익 창조 액션 0 · 돈복사 Δ≤0)
- * ───────────────────────────────────────────────────────────────────────────── */
+                                                                                                                  
+                                                                                
+                                                                               
+                                                                    
+                                                                                            
+                                                                                                             
+                                                                                                  
+                                                                                         
+                                                                                                           
+                                                                                                    
+                                                                                           
+                                                                                    
+                                                                       
+                                                                                                
+                                                                                                                                    
+                                                                                                  
+                                                                                                                      
+                                                                               
+                                                                                   
 (function(root){'use strict';
 var sim=root.RW_SIM;if(!sim)return;
 var INT=sim._int||{};
 var VERSION='AUTOBATT-B201';
 var YEAR=365.2425*1440;
 var MONTH=30.44*1440;
-var RAW_BASE=0.5568;      /* 배터리 원자재 기본률: 0.5568 / 0.96(NCM 기준수율) = 0.58 + opex 0.20 = 0.78 (레거시 raw 0.18 + cogs 0.60) */
-var PART_BASE=0.62;       /* 완성차 부품·소재 기본률: 0.62 + opex 0.18 = 0.80 (레거시 cogs 0.80) */
-var COMM_CAP=0.25;        /* 원자재 시세 편차 반영 상한 ±25% */
-var YIELD_STEP=0.012;     /* 수율 투자 1단 +1.2%p */
-var YIELD_COST=[300000000000,800000000000,2000000000000];   /* 수율 투자 0→1→2→3단: 3,000억 · 8,000억 · 2조 */
-var CHEM_SWITCH_COST=200000000000;                           /* 화학계 전환(라인 리툴링) 2,000억 */
-var SYN_REV_CAP=0.30;     /* 수직계열화·계약 매출 가산 상한 */
-var SYN_COST_CAP=0.15;    /* 완성차 원가 할인 상한 */
-var SYN_COST_CAP_BAT=0.10;/* 배터리 원가 할인 상한 */
+var RAW_BASE=0.5568;                                                                                                     
+var PART_BASE=0.62;                                                                   
+var COMM_CAP=0.25;                                  
+var YIELD_STEP=0.012;                          
+var YIELD_COST=[300000000000,800000000000,2000000000000];                                             
+var CHEM_SWITCH_COST=200000000000;                                                      
+var SYN_REV_CAP=0.30;                            
+var SYN_COST_CAP=0.15;                      
+var SYN_COST_CAP_BAT=0.10;                  
 
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function r2(v){return Math.round(v*100)/100;}
@@ -7844,7 +7844,7 @@ function opBiz(s){var p=s&&s.player;if(!p)return [];return(p.businesses||[]).fil
 function fail(msg){return{ok:false,msg:msg};}
 function ok(o){o=o||{};o.ok=true;return o;}
 
-/* ── 카탈로그 ─────────────────────────────────────────────────────────────── */
+                                                                             
 var TPL={
  automaker:{ico:'🚗',title:'🚗 완성차 경영',short:'완성차',
   tiers:[
@@ -7860,7 +7860,7 @@ var TPL={
   ]}
 };
 
-/* 2차전지 화학계 — 단가(에너지밀도)·원가·수율·열폭주 리콜 리스크 차등 */
+                                              
 var CHEM=[
  {key:'ncm',name:'NCM 하이니켈',ico:'🔋',revMult:1.00,rawMult:1.00,yieldBase:0.96,recall:0.0022,w:{LITHIUM:0.35,NICKEL:0.45,ALU:0.20},
   desc:'하이니켈 — 단가 100% · 리튬·니켈 비중 큼 · 리콜 리스크 보통'},
@@ -7872,7 +7872,7 @@ var CHEM=[
 var CHEM_MAP={};CHEM.forEach(function(c){CHEM_MAP[c.key]=c;});
 var COMM_IDS=['LITHIUM','NICKEL','ALU'];
 
-/* 완성차 파워트레인·플랫폼 믹스 — 개업 후 경과 연수에 따른 수요 지수(2026 기준 base 1.00) */
+                                                                
 var MIX=[
  {key:'ice',name:'내연기관 (ICE)',ico:'⛽',w:0.25,base:1.00,slope:-0.040,desc:'내연 — 매년 수요 감소 · 저가 물량'},
  {key:'hev',name:'하이브리드 (HEV)',ico:'🔄',w:0.25,base:1.00,slope:0.010,desc:'HEV — 전환기 주력 · 안정 수요'},
@@ -7881,7 +7881,7 @@ var MIX=[
 ];
 var MIX_MAP={};MIX.forEach(function(m){MIX_MAP[m.key]=m;});
 
-/* 2차전지 장기공급 계약 (무현금 토글 · 상대 사업체 보유 필요) */
+                                          
 var CONTRACTS=[
  {key:'ess',name:'ESS 장기공급',ico:'🔌',need:['power_plant','grid_equipment'],rev:0.06,desc:'발전소·전력기기(ESS) 장기공급 — 매출 +6% · 변동성 −40%(매출 안정화)'},
  {key:'oem',name:'글로벌 완성차 장기공급',ico:'🚗',need:['automaker'],rev:0.08,desc:'글로벌 완성차 장기공급(수주) — 매출 +8% · 변동성 −40%(매출 안정화)'}
@@ -7890,7 +7890,7 @@ var CONTRACT_MAP={};CONTRACTS.forEach(function(c){CONTRACT_MAP[c.key]=c;});
 
 function isAB(bt){return !!(bt&&(bt.id==='automaker'||bt.id==='battery'));}
 
-/* ── 상태 초기화 (구 세이브 자동 초기화 포함 · 소급 추징 0) ─────────────────── */
+                                                               
 function ensure(s,b,bt){
  if(!b)return null;
  bt=bt||btOf(b);if(!isAB(bt))return null;
@@ -7932,16 +7932,16 @@ function ABof(s,uid){var b=bizOf(s,uid);if(!b)return null;var bt=btOf(b);if(!isA
 function monthKey(s){var d=dtOf(s&&s.clock);return d.y+'-'+d.m;}
 function tierRevMultOf(bt,tierIdx){try{var td=sim.bizTierDef(bt,tierIdx==null?1:tierIdx);if(td&&typeof td.revMult==='number'&&td.revMult>0)return td.revMult;}catch(e){}return 1;}
 
-/* ── 화학계·수율·원자재 ────────────────────────────────────────────────────── */
+                                                                          
 function chemDef(key){return CHEM_MAP[key]||CHEM[0];}
 function yieldOf(H){var c=chemDef(H&&H.chem);return Math.min(1,c.yieldBase+YIELD_STEP*clamp(H&&H.yieldLv|0,0,3));}
 function chemUnlocked(s,bt,H,key){
  if(key!=='assb')return true;
- if((H&&H.tier|0)>=1)return true;          /* 2단 이상 증설 해금 */
+ if((H&&H.tier|0)>=1)return true;                           
  try{var au=autoOf(s);if(au&&((au.centers&&au.centers.battery)>=3||au.solidState))return true;}catch(e){}
  return false;
 }
-/* 원자재 시세 편차(px/기준가) — priceIndex 이중 곱 없음(실물 가격비만) */
+                                                     
 function commodityDev(s,chem){
  var C=sim.cmdtyB126;
  var w=(chem&&chem.w)||{},sum=0,wsum=0,parts=[];
@@ -7960,7 +7960,7 @@ function commodityDev(s,chem){
  return {dev:dev,mult:1+dev,parts:parts,cap:COMM_CAP};
 }
 
-/* ── 파워트레인 믹스 ───────────────────────────────────────────────────────── */
+                                                                           
 function yearsOf(b,H,s){
  var t0=(b&&typeof b.openedClock==='number')?b.openedClock:nz(H&&H.openedAt,0);
  return Math.max(0,((s&&s.clock)||0)-t0)/YEAR;
@@ -7983,7 +7983,7 @@ function sdvUnlocked(s,bt,H){
  return false;
 }
 
-/* ── SDV OTA 구독 ──────────────────────────────────────────────────────────── */
+                                                                                
 function otaInfo(s,b,H){
  var au=autoOf(s);
  var sdvOn=!!(H&&H.mix&&H.mix.sdv);
@@ -7996,7 +7996,7 @@ function otaInfo(s,b,H){
  return {on:!!(H&&H.ota&&eligible),eligible:eligible,sdvOn:sdvOn,ownedRnd:ownedRnd,sdvC:sdvC,models:models,bonus:bonus,cap:0.10};
 }
 
-/* ── 수직계열화 시너지 풀 ──────────────────────────────────────────────────── */
+                                                                         
 function synergyOf(s,b,bt,H){
  var list=[];var revAdd=0,costDisc=0;
  function add(key,label,ico,on,amt,kind,desc,locked){
@@ -8028,7 +8028,7 @@ function synergyOf(s,b,bt,H){
  return {revAdd:revAdd,revCapped:rc2,costDisc:costDisc,discCapped:dc2,list:list,revCap:SYN_REV_CAP,costCap:SYN_COST_CAP};
 }
 
-/* ── 원가율 (레거시 raw·cogs 줄 전액 대체) ─────────────────────────────────── */
+                                                                       
 function costRatesOf(s,b,bt,H,chem,yld,cm,syn,tt){
  if(bt.id==='battery'){
   var raw=RAW_BASE*chem.rawMult*cm.mult/yld;
@@ -8041,7 +8041,7 @@ function costRatesOf(s,b,bt,H,chem,yld,cm,syn,tt){
  return {raw:0,part:parts,opex:opex2,disc:syn.discCapped,total:parts+opex2};
 }
 
-/* ── 리스크 (열폭주 리콜 · 파업) ───────────────────────────────────────────── */
+                                                                        
 function riskOf(s,b,bt,H,chem,yld){
  if(bt.id==='battery'){
   var pRecall=clamp(chem.recall*(1+(1-yld)*12)*(H.tier>=2?0.9:1),0.0002,0.5);
@@ -8056,7 +8056,7 @@ function riskOf(s,b,bt,H,chem,yld){
  return {pRecall:pRecall2,pStrike:clamp(sb,0.0005,0.3),defectHeat:heat,automation:!!au.automation,humanoid:!!au.humanoid};
 }
 
-/* ── 거시 배수 (x3BizRevMult 중화분 재적용 · 정산 1회) ─────────────────────── */
+                                                                     
 function macroFactors(s,b,bt){
  var e=X(s),pw=e.power||{},gs=e.gas||{};
  var tariff=clamp(1-((pw.tariff&&nz(pw.tariff.industry,1))-1),0.86,1.12);
@@ -8071,7 +8071,7 @@ function macroFactors(s,b,bt){
  return {tariff:tariff,powerF:powerF,overseasF:overseasF,overseas:overseas,reOk:reOk,ncc:!!gs.ncc,total:total};
 }
 
-/* ── 예측 (결정론 · 노이즈 없음) ──────────────────────────────────────────── */
+                                                                       
 function preview(s,b,bt){
  bt=bt||btOf(b);if(!isAB(bt))return null;
  var H=ensure(s,b,bt);if(!H)return null;
@@ -8100,7 +8100,7 @@ function preview(s,b,bt){
   base:base,revMult:revMult,rev:rev};
 }
 
-/* ── 월 정산 훅 ①: 매출 대체 ──────────────────────────────────────────────── */
+                                                                         
 function rollEvents(s,b,bt,H,pv){
  var out={revMul:1,lossRate:0,kind:null};
  var r=Math.random();
@@ -8144,7 +8144,7 @@ function monthRev(s,b,bt,ops,sum){
  H.lastSettleAt=s.clock;H.lastMonthKey=mkey;
  return rev;
 }
-/* ── 월 정산 훅 ②: 원가 대체 (레거시 rawCost·cogs 줄을 전액 상계 후 우리 원가율로 교체) ── */
+                                                                    
 function addCost(s,b,bt,rev){
  if(!isAB(bt))return 0;
  var H=ensure(s,b,bt);if(!H)return 0;
@@ -8155,16 +8155,16 @@ function addCost(s,b,bt,rev){
  try{if(sim.farmSupplyCogsMult)farm=nz(sim.farmSupplyCogsMult(s,b,bt),1);}catch(eFS){}
  try{if(sim.cmdtyB126RawMult)rawHook=nz(sim.cmdtyB126RawMult(s,b,bt),1);}catch(eRH){}
  var kind='';try{kind=sim.bizKind?sim.bizKind(bt.id):'';}catch(eBK){}
- var rawLegacy=(kind==='factory')?Math.round(rev*(cm.raw==null?0.18:cm.raw)*macro*rawHook):0;   /* battery(factory) raw 18%×시세배수 */
- var cogsLegacy=Math.round(rev*(cm.cogs||0)*macro*farm);                                        /* battery 60% · automaker 80% */
+ var rawLegacy=(kind==='factory')?Math.round(rev*(cm.raw==null?0.18:cm.raw)*macro*rawHook):0;                                      
+ var cogsLegacy=Math.round(rev*(cm.cogs||0)*macro*farm);                                                                         
  var target=Math.round(rev*pv.cr.total*macro)+Math.round(rev*nz(H._lossRate,0));
  H._lossRate=0;
  return target-rawLegacy-cogsLegacy;
 }
-/* ── x3BizRevMult 중화 훅 (완성차·2차전지 매출 배수는 이 모듈이 단독 전담 · 이중 곱 0) ── */
+                                                                    
 function bizMult(s,b,bt){return 1;}
 
-/* ── 액션 ─────────────────────────────────────────────────────────────────── */
+                                                                               
 function pay(s,p,cost,label,detail,items){
  p.cash-=cost;if(p.lifetime)p.lifetime.spent=(p.lifetime.spent||0)+cost;
  led(s,label,-cost,items||[{k:'사업',t:detail||label,a:-cost}]);
@@ -8178,7 +8178,7 @@ function upgradeTier(s,uid){
  var cost=priceOf(s,nt.upCost);
  if(p.cash<cost)return fail('증설 자금 부족 (필요 '+fmtW(cost)+')');
  pay(s,p,cost,'['+TPL[bt.id].short+'] '+nt.label+' 증설 — '+b.name,nt.label+' 증설 — '+b.name,[{k:'사업',t:nt.label+' 증설 — '+b.name+' ('+nt.desc+')',a:-cost}]);
- b.tierInvest=Math.round(Math.max(0,+b.tierInvest||0)+cost); /* [B174 원칙] 증설 투자분을 사업체 자산가치(tierInvest)에 반영 — 순자산 Δ=0 · 구세이브 소급 가산 없음 */
+ b.tierInvest=Math.round(Math.max(0,+b.tierInvest||0)+cost);                                                                           
  if(b.registry){try{var _cap=Math.round(cost*0.5);b.registry.capital=Math.round(+b.registry.capital||0)+_cap;if(Array.isArray(b.registry.history)){var _dd=dtOf(s.clock);b.registry.history.unshift({at:s.clock,date:_dd.y+'.'+(_dd.m<10?'0':'')+_dd.m+'.'+(_dd.d<10?'0':'')+_dd.d,item:'사업 확장·증설 등기 — '+nt.label+' '+nt.name+' (자본금 +'+fmtW(_cap)+')'});if(b.registry.history.length>30)b.registry.history.length=30;}}catch(eReg){}}
  H.tier=ti+1;
  feed(s,'🏗️ '+b.name+' → '+nt.label+' 증설 완료 — '+nt.desc+' (매출 배율 ×'+nt.capMult+' · 누적 투자 '+fmtW(Math.max(0,+b.tierInvest||0))+')','good');
@@ -8248,7 +8248,7 @@ function toggleOta(s,uid){
  return ok({ota:H.ota});
 }
 
-/* ── 요약 (UI) ─────────────────────────────────────────────────────────────── */
+                                                                                
 function summary(s,b,bt){
  bt=bt||btOf(b);if(!isAB(bt))return null;
  var H=ensure(s,b,bt);if(!H)return null;
@@ -8266,7 +8266,7 @@ function summary(s,b,bt){
 function tierUpCost(s,b){var r=ABof(s,b.uid);if(!r||r.H.tier>=2)return 0;return priceOf(s,TPL[r.bt.id].tiers[r.H.tier+1].upCost);}
 function yieldCostOf(s,b){var r=ABof(s,b.uid);if(!r||r.bt.id!=='battery'||r.H.yieldLv>=3)return 0;return priceOf(s,YIELD_COST[r.H.yieldLv|0]);}
 
-/* ── API 노출 ─────────────────────────────────────────────────────────────── */
+                                                                               
 var API={
  v:VERSION,TPL:TPL,CHEM:CHEM,MIX:MIX,CONTRACTS:CONTRACTS,
  RAW_BASE:RAW_BASE,PART_BASE:PART_BASE,COMM_CAP:COMM_CAP,YIELD_STEP:YIELD_STEP,YIELD_COST:YIELD_COST,SWITCH_COST:CHEM_SWITCH_COST,
@@ -8284,10 +8284,10 @@ var API={
  toggleOta:function(uid){return toggleOta(sim.state,uid);}
 };
 sim.autobattB201=API;root.RW_AUTOBATT_B201=API;
-/* 일일 버스 훅: 구 세이브 자동 초기화 (automaker·battery 사업체 보유 · autobattB201 없음) */
+                                                                        
 try{if(sim.dailyBus&&sim.dailyBus.register)sim.dailyBus.register('autobattB201',62,function(s,d){
   var p=s&&s.player;if(!p||!Array.isArray(p.businesses))return;var l=L();
   for(var i=0;i<p.businesses.length;i++){var b=p.businesses[i];if(!b)continue;var bt=l.BIZ_MAP&&l.BIZ_MAP[b.typeId];if(isAB(bt))ensure(s,b,bt);}
 });}catch(eReg){}
 })(typeof window!=='undefined'?window:globalThis);
-/* ===== [AUTOBATT-B201] END ===== */
+                                     
