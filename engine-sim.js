@@ -34605,19 +34605,19 @@ const nx=phases[(lv.macro.phaseIdx+1)%phases.length]||phases[0];
 return{text:ph.outlook||'',nextId:nx.id,nextName:nx.name,nextIcon:nx.icon};
 }
 const Z_BLOCKS={
-A:{x0:424,x1:736,y0:0,y1:256},B:{x0:0,x1:336,y0:0,y1:256},C:{x0:864,x1:1176,y0:0,y1:256},
-D:{x0:424,x1:736,y0:344,y1:536},E:{x0:864,x1:1176,y0:344,y1:536},
-F:{x0:424,x1:736,y0:664,y1:856},G:{x0:864,x1:1176,y0:664,y1:856},
-H:{x0:0,x1:336,y0:344,y1:536},I:{x0:1264,x1:1600,y0:344,y1:536},
-J:{x0:0,x1:336,y0:664,y1:856},K:{x0:1264,x1:1600,y0:664,y1:856},
-L:{x0:0,x1:336,y0:944,y1:1200},M:{x0:424,x1:736,y0:944,y1:1200},
-N:{x0:864,x1:1176,y0:944,y1:1200},O:{x0:1264,x1:1600,y0:944,y1:1200}
+A:{x0:848,x1:1472,y0:0,y1:512},B:{x0:0,x1:672,y0:0,y1:512},C:{x0:1728,x1:2352,y0:0,y1:512},
+D:{x0:848,x1:1472,y0:688,y1:1072},E:{x0:1728,x1:2352,y0:688,y1:1072},
+F:{x0:848,x1:1472,y0:1328,y1:1712},G:{x0:1728,x1:2352,y0:1328,y1:1712},
+H:{x0:0,x1:672,y0:688,y1:1072},I:{x0:2528,x1:3200,y0:688,y1:1072},
+J:{x0:0,x1:672,y0:1328,y1:1712},K:{x0:2528,x1:3200,y0:1328,y1:1712},
+L:{x0:0,x1:672,y0:1888,y1:2400},M:{x0:848,x1:1472,y0:1888,y1:2400},
+N:{x0:1728,x1:2352,y0:1888,y1:2400},O:{x0:2528,x1:3200,y0:1888,y1:2400}
 };
 const Z_PARK_BLOCKS=['C','H','I','J','K','M','N'];
 const Z_FIXED_ZONE={A:'public',B:'public',D:'residential',E:'commercial',F:'commercial',G:'commercial',L:'industrial',O:'commercial'};
 const Z_LANDMARK_BLOCKS={A:1,B:1,D:1,E:1,F:1,G:1,L:1,O:1};
-const Z_ROAD_MAIN_H={x0:0,x1:1600,y0:552,y1:648};
-const Z_ROAD_MAIN_V={x0:752,x1:848,y0:0,y1:1200};
+const Z_ROAD_MAIN_H={x0:0,x1:3200,y0:1152,y1:1248};
+const Z_ROAD_MAIN_V={x0:1552,x1:1648,y0:0,y1:2400};
 const Z_AI_FACTIONS=['capital','seocho','songpa','jongno','world'];
 const _zPlanCache={};
 function zHash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=(h*16777619)>>>0;}return h>>>0;}
@@ -34627,7 +34627,7 @@ const dy=Math.max(band.y0-blk.y1,blk.y0-band.y1,0);
 return Math.max(dx,dy);
 }
 function zRoadInfo(blk){
-const nmh=zRectGap(blk,Z_ROAD_MAIN_H)<=20,nmv=zRectGap(blk,Z_ROAD_MAIN_V)<=20;
+const nmh=zRectGap(blk,Z_ROAD_MAIN_H)<=40,nmv=zRectGap(blk,Z_ROAD_MAIN_V)<=40;
 if(nmh&&nmv)return{road:'corner',roadMult:1.30,roadLabel:'대로변 코너'};
 if(nmh||nmv)return{road:'main',roadMult:1.12,roadLabel:'대로변'};
 return{road:'back',roadMult:0.82,roadLabel:'이면·외곽'};
@@ -34639,7 +34639,7 @@ const gapX=Math.max(r2.x0-r1.x1,r1.x0-r2.x1,0);
 const gapY=Math.max(r2.y0-r1.y1,r1.y0-r2.y1,0);
 const overlapX=Math.min(r1.x1,r2.x1)-Math.max(r1.x0,r2.x0);
 const overlapY=Math.min(r1.y1,r2.y1)-Math.max(r1.y0,r2.y0);
-return((gapX>0&&gapX<=140&&overlapY>80)||(gapY>0&&gapY<=140&&overlapX>80));
+return((gapX>0&&gapX<=280&&overlapY>160)||(gapY>0&&gapY<=280&&overlapX>160));
 }
 function zoneProfileOf(reg){
 const pol=(reg&&reg.politics)||'주거';const ind=(reg&&reg.industry)||'유통';
@@ -34685,25 +34685,17 @@ Object.keys(Z_BLOCKS).forEach(function(bk){
 const b=blocks[bk];if(b.park)return;
 const r=Z_BLOCKS[bk];
 if(bk==='L'){
-const py0=1102,py1=1190,pw=148;
-addPlot(bk,0,r.x0+12,py0,r.x0+12+pw,py1);
-addPlot(bk,1,r.x1-12-pw,py0,r.x1-12,py1);
+const py0=2204,py1=2380,pw=148,lxGap=16,lyGap=14,lCols=4,lRows=2,lph=Math.floor((py1-py0-lyGap)/lRows);let lIdx=0;
+for(let lr=0;lr<lRows;lr++)for(let lc=0;lc<lCols;lc++){const lx0=r.x0+12+lc*(pw+lxGap),ly0=py0+lr*(lph+lyGap);addPlot(bk,lIdx++,lx0,ly0,lx0+pw,ly0+lph);}
 return;
 }
 if(Z_LANDMARK_BLOCKS[bk])return;
-const w=r.x1-r.x0,h=r.y1-r.y0,mx=12,gapX=16;
-const pw=Math.floor((w-mx*2-gapX)/2);
-if(h>=240){
-const my=14,gapY=14,ph=Math.floor((h-my*2-gapY)/2);
-addPlot(bk,0,r.x0+mx,r.y0+my,r.x0+mx+pw,r.y0+my+ph);
-addPlot(bk,1,r.x0+mx+pw+gapX,r.y0+my,r.x0+mx+pw*2+gapX,r.y0+my+ph);
-addPlot(bk,2,r.x0+mx,r.y0+my+ph+gapY,r.x0+mx+pw,r.y0+my+ph*2+gapY);
-addPlot(bk,3,r.x0+mx+pw+gapX,r.y0+my+ph+gapY,r.x0+mx+pw*2+gapX,r.y0+ph*2+my+gapY);
-}else{
-const ph=118,py=r.y0+Math.floor((h-ph)/2);
-addPlot(bk,0,r.x0+mx,py,r.x0+mx+pw,py+ph);
-addPlot(bk,1,r.x0+mx+pw+gapX,py,r.x0+mx+pw*2+gapX,py+ph);
-}
+const w=r.x1-r.x0,h=r.y1-r.y0,mx=12,gapX=16,gapY=14,my=14;
+const cols=Math.max(1,Math.round((w-mx*2+gapX)/(136+gapX)));
+const rows=Math.max(1,Math.round((h-my*2+gapY)/(118+gapY)));
+const pw=Math.floor((w-mx*2-gapX*(cols-1))/cols);
+const ph=Math.floor((h-my*2-gapY*(rows-1))/rows);
+let idxG=0;for(let rrG=0;rrG<rows;rrG++)for(let ccG=0;ccG<cols;ccG++){const gx0=r.x0+mx+ccG*(pw+gapX),gy0=r.y0+my+rrG*(ph+gapY);addPlot(bk,idxG++,gx0,gy0,gx0+pw,gy0+ph);}
 });
 plots.forEach(function(pl){const bk=blocks[pl.block];pl.road=bk.road;pl.roadLabel=bk.roadLabel;pl.roadMult=bk.roadMult;pl.zoneMult=bk.zoneMult;pl.adjBonus=bk.adjBonus;pl.areaPyeong=Math.max(12,Math.round(pl.w*pl.h/300));});
 const plan={regionId:rid,profile:profileId,profileName:profile.name,profileDesc:profile.desc,parkKey:parkKey,zones:zones,blocks:blocks,plots:plots};
