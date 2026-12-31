@@ -39168,6 +39168,7 @@ if(execVice1Plus(s))return true;
 if(p.pol&&p.pol.office&&p.pol.office.type==='presidential'&&(!p.pol.office.until||s.clock<=p.pol.office.until))return true;
 if(b231ProxyPresident(s))return true;
 if(b231OverseasDelegateCountry(s))return true;
+if(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.hasDiploAuthority&&root.RW_LINE_CAREER.hasDiploAuthority(s))return true; /* [B232] 내 라인 외교부 1차관(Lv.5+) — 외교·통상 개방 */
 return false;
 }
 function diploAuthorityLabel(s){
@@ -39183,6 +39184,7 @@ const px=b231ProxyPresident(s);
 if(px)return'내 라인 대통령'+(px.name?' — '+px.name:'');
 const dc=b231OverseasDelegateCountry(s);
 if(dc){try{return b218CountryDelegateLabel(s,dc);}catch(e0){}const c0=W.COUNTRY_MAP[dc];return'해외 군정총독 — '+(c0?c0.name:dc);}
+try{const _lc=root.RW_LINE_CAREER;if(_lc&&_lc.diploAuthorityLabel){const _ll=_lc.diploAuthorityLabel(s);if(_ll)return _ll;}}catch(e232){} /* [B232] 내 라인 외교부 1차관/장관 라벨 */
 return'';
 }
 function hasMonetaryAuthority(s){
@@ -39228,7 +39230,7 @@ if(dlcOverseasLocked(s))return fail(DLC_OVERSEAS_MSG);
 if(kind==='tradeSanctioned')cid=cid||e.diplo.sanctions[0]||'cn';
 if(kind==='immunity')cid=cid||'us';
 const country=W.COUNTRY_MAP[cid];if(!country)return fail('국가 없음');
-if(['summit','fta','aid','sanction','expel','break'].indexOf(kind)>=0&&!hasDiploAuthority(s)){
+if(['summit','fta','aid','sanction','expel','break','reestablish'].indexOf(kind)>=0&&!hasDiploAuthority(s)){ /* [B233] 국교 복원도 외교 권한 필요 */
 return fail('국가 외교·통상 권한이 없습니다 — 대통령 · 행정부 1차관 이상 · 내 라인 대통령(또는 군정총독 파견 해외 점령지)만 가능합니다 (일반 시민은 여권 파워·투자이민·밀거래·인도 조회 등 민간 영역만 가능)');
 }
 if((kind==='fta'||kind==='sanction')&&!hasTradeAuthority(s)){
@@ -39249,10 +39251,23 @@ try{const dgB=ensureGeoState(s);dgB.alliances=(dgB.alliances||[]).filter(functio
 try{const rdB=extradRecord(s,cid);rdB.sanctioned=true;}catch(eBd){}
 pushFeed(s,'단교 선언 — '+country.name+' (인도 청구 100% 거부·경제 제재·동맹/FTA 해제)','warn');return ok();
 }
+if(kind==='reestablish'){
+if(rel>0)return fail('단교 상태인 국가만 국교를 복원할 수 있습니다');
+const cost=priceOf(s,300000000);if(p.cash<cost)return fail('국교 복원 비용 부족 ('+fmtWonX(cost)+')');
+cashDelta(p,-(cost));p.lifetime.spent+=cost;
+diploSetRel(s,cid,2);
+e.diplo.sanctions=(e.diplo.sanctions||[]).filter(function(x){return x!==cid;});
+try{const rdR=e.diplo.extrad&&e.diplo.extrad[cid];if(rdR)rdR.sanctioned=false;}catch(eR33){}
+try{const dgR=ensureGeoState(s);dgR.alliances=(dgR.alliances||[]).filter(function(x){return x!==cid;});dgR.fta=(dgR.fta||[]).filter(function(x){return x!==cid;});}catch(eG33){}
+p.pol.diploAt=s.clock+3*DAY_MIN; /* [B233] 국교 복원 쿨타임 3일 */
+pushFeed(s,'국교 복원 — '+country.name+' 단교·경제 제재 해제 · 외교 관계 정상화 ('+diploLevel(s,cid).name+')','good');
+pushNews(s,{tag:'[외교]',cat:'diplomacy',headline:country.name+'과 국교 복원 — 단교·경제 제재 해제',body:'외교 관계 정상화 · 관계 등급 '+diploLevel(s,cid).name+' 회복',kind:'good'});
+return ok({cid:cid,rel:diploRel(s,cid),cost:cost});
+}
 if(kind==='demandExtradition'){
 const can=(p.job&&p.job.id==='executive'&&p.job.rankIdx>=EXEC_RANK.MINISTER)||(p.job&&(p.job.id==='prosecution'||p.job.id==='cio')&&p.job.rankIdx>=4)||(p.pol.office&&p.pol.office.type==='presidential');
 if(!can)return fail('법무부·외교부 장관, 검찰·공수처 고위직, 대통령만 가능합니다');
-p.pol.diploAt=s.clock+3*DAY_MIN;
+p.pol.diploAt=s.clock+30*DAY_MIN; /* [B233] 송환 청구 30일 — 타 세력 cash −12%·power ×0.9 반복 공격 밸런스 보호 */
 const f=s.factions[Object.keys(s.factions).filter(function(x){return x!=='me';})[0]];
 if(f){const seize=Math.round(f.cash*0.12);f.cash=Math.max(0,f.cash-seize);f.power=round2(f.power*0.9);}
 pushNews(s,{tag:'[외교]',cat:'diplomacy',headline:country.name+'에 AI 세력 수장 강제 송환 청구 — 외교 압박',body:'강제추방·재산 동결 압박으로 해외 도피 자금 차단',kind:'good'});return ok();

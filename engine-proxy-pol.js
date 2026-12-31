@@ -60,8 +60,9 @@ var REFUSE_CD_DAYS=1;              /* 지시 거부에도 1일 쿨다운 — 같
 var MULT_FLOOR=0.5;                /* 지가·세수 배수 전역 하한 (engine-elect.js settle · engine-sim.js 37747/37751) */
 var MULT_CAP_PRICE=5;              /* 지가 배수 전역 상한 (engine-sim.js 26214 · 33365 clamp(...,5)) */
 var MULT_CAP_INCOME=4;             /* 세수 배수 전역 상한 (engine-elect.js settle · engine-sim.js 37747 clamp(...,4)) */
-var MAX_NODES=120; /* [B221] 내 라인 노드 상한 120 (1차 포함) */
-var MAX_CHILDREN=3;
+var MAX_NODES=2000; /* [B221] 내 라인 노드 상한 120 → [B232] 500 → [B232-4] 2,000 (전 계층 직속 하위 8~15 × 5단계 · 성능 보호 상한 · UI 20명 페이징 유지) */
+var MAX_CHILDREN=8; /* [B232] 직속 하위 정원 기본 8명 (동적 childCapOf 8~15 — 이전 3명 제한 해제) */
+var MAX_CHILDREN_MAX=15; /* [B232] 최대 15명 — 본체 subordinateCap 8~15 와 동일 철학(성장·공직·영토·자금) */
 /* [B226] #9 대리 출마 경쟁 기준선 — 공직 등급별 현실화(구청장·국회의원 48~58 · 시·도지사 54~64 · 대통령 60~70) */
 var RIVAL_RANGE={group:[48,58],general:[48,58],sido:[54,64],presidential:[60,70]};
 var RIVAL_FUNDS_K=0.04;   /* [B226] 선거 자금(노드 활동 자금) 보너스 계수 — 최대 +4.8 */
@@ -143,6 +144,8 @@ function ensureLine(s){
   }
   sub.subAgents.length=0;for(var c=0;c<n.children.length;c++)sub.subAgents.push(n.children[c]);
  }
+ /* [B232] 1차 심복 절대 충성 — 1차 노드·직속 심복 충성도 항상 100 고정 */
+ for(var _l232=0;_l232<subs.length;_l232++){var _s232=subs[_l232];if(!_s232||!_s232.uid)continue;var _n232=pp.nodes[_s232.uid];if(_n232&&_n232.depth===1){_n232.loyalty=100;_s232.loyalty=100;}}
  for(var uid in pp.nodes){
   var nd=pp.nodes[uid];if(!nd)continue;
   if(nd.depth===1&&!alive[uid])removeSubtree(s,pp,uid);
@@ -168,11 +171,13 @@ function ensureLine(s){
 }
 function nodeLoyalty(s,node){
  if(!node)return 0;
+ if(node.depth===1)return 100; /* [B232] 1차 심복 무조건 절대 충성 — 100% 고정 */
  if(node.depth===1&&node.subUid){var sb=subByUid(s,node.subUid);if(sb)return clamp(sb.loyalty==null?node.loyalty:sb.loyalty,0,100);}
  return clamp(node.loyalty==null?0:node.loyalty,0,100);
 }
 function setNodeLoyalty(s,node,v){
  v=clamp(Math.round(v),0,100);
+ if(node.depth===1)v=100; /* [B232] 1차 심복 절대 충성 고정 */
  node.loyalty=v;
  if(node.depth===1&&node.subUid){var sb=subByUid(s,node.subUid);if(sb)sb.loyalty=v;}
 }
@@ -223,7 +228,8 @@ function recruitLineNode(s,parentUid){
  var newDepth=pd+1;
  if(newDepth>DEPTH_MAX)return fail('최대 5단계 점조직까지 확장 가능 — '+pd+'차 노드 아래로는 더 영입할 수 없습니다');
  if(!Array.isArray(parent.children))parent.children=[];
- if(parent.children.length>=MAX_CHILDREN)return fail('이 노드의 하위 라인은 최대 '+MAX_CHILDREN+'명까지입니다');
+ var _cap232=(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.childCapOf)?root.RW_LINE_CAREER.childCapOf(s,parent):MAX_CHILDREN; /* [B232] 전 계층 직속 하위 정원 8~15(기본 8) */
+ if(parent.children.length>=_cap232)return fail('이 노드의 직속 하위 정원('+_cap232+'명)에 도달했습니다 — 본체·1차~4차 모두 기본 8명 → 최대 15명(등급·성장·공직·영토·자금), 다른 노드에 영입하세요');
  if(Object.keys(pp.nodes).length>=MAX_NODES)return fail('내 라인 규모 한도('+MAX_NODES+'명)에 도달했습니다');
  var cost=recruitCost(s,newDepth);
  if((p.cash||0)<cost)return fail('공작비 부족 — 필요 '+fmtWon(cost));
@@ -338,7 +344,7 @@ function electionPower(s,node,scope){
  /* [B226] #9 자금·조직이 승패를 가른다 — 노드 활동 자금(최대 +4.8) + 직속 하위 조직(최대 +2.4) */
  var funds=clamp(node.funds==null?0:node.funds,0,120);
  var fundsBonus=r1(funds*RIVAL_FUNDS_K);
- var orgBonus=r1(Math.min(MAX_CHILDREN,(node.children||[]).length)*RIVAL_ORG_K);
+ var orgBonus=r1(Math.min(3,(node.children||[]).length)*RIVAL_ORG_K); /* [B232] 선거 조직 보너스 상한은 B226 그대로 3명(+2.4) 유지 */
  score+=fundsBonus+orgBonus;
  return {score:r1(score),chief:chief,rootLevel:rootLevel,rootType:rootType,loyalty:loy,fundsBonus:fundsBonus,orgBonus:orgBonus};
 }
@@ -900,7 +906,8 @@ function expandNode(s,nodeUid,targetGid,opts){
   for(var ti=0;ti<targets.length;ti++)if(targets[ti].gid===targetGid){tgt=targets[ti];break;}
   if(!tgt)return fail('인접 확장 불가 — '+targetGid+'은(는) '+node.name+'의 영향 구역과 맞닿은 무주지/타 세력 구역이 아니거나 이미 우리 라인 영향권입니다');
  }else tgt=targets[0];
- if((node.children||[]).length>=MAX_CHILDREN)return fail(node.name+'의 하위 심복 정원('+MAX_CHILDREN+'명)이 가득 차 공천할 수 없습니다 — 꼬리 자르기로 정리 필요');
+ var _cap232b=(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.childCapOf)?root.RW_LINE_CAREER.childCapOf(s,node):MAX_CHILDREN; /* [B232] */
+ if((node.children||[]).length>=_cap232b)return fail(node.name+'의 직속 하위 정원('+_cap232b+'명)이 가득 차 공천할 수 없습니다 — 성장·공직·영토로 최대 15명까지 확장 또는 꼬리 자르기로 정리');
  if(Object.keys(pp.nodes).length>=MAX_NODES)return fail('내 라인 규모 한도('+MAX_NODES+'명)에 도달했습니다');
  if((node.funds||0)<EXPAND_FUNDS)return fail(node.name+' 활동 자금 부족 — 확장 시도에 '+EXPAND_FUNDS+' 필요 (보유 '+(node.funds||0)+')');
  node.funds=node.funds-EXPAND_FUNDS;
@@ -1071,7 +1078,8 @@ function challengeSido(s,nodeUid,sidoArg){
   for(var i=0;i<kids.length;i++){var k=pp.nodes[kids[i]];if(k&&!activeOfficeOf(s,k)){cand=k;break;}}
   if(!cand){
    if((node.depth||1)>=DEPTH_MAX)return fail('5차 노드는 더 심복을 영입할 수 없습니다');
-   if(kids.length>=MAX_CHILDREN)return fail('하위 심복 정원('+MAX_CHILDREN+'명)이 가득 차 공천할 후보가 없습니다');
+   var _cap232c=(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.childCapOf)?root.RW_LINE_CAREER.childCapOf(s,node):MAX_CHILDREN; /* [B232] */
+   if(kids.length>=_cap232c)return fail('하위 심복 정원('+_cap232c+'명)이 가득 차 공천할 후보가 없습니다 — 기본 8명·최대 15명(성장·공직·영토)');
    var rec=recruitLineNode(s,node.uid);
    if(!rec.ok)return fail(rec.msg);
    cand=pp.nodes[rec.node.uid];appointed=true;
@@ -1167,7 +1175,8 @@ function dailyTick(s,d){
  if(!s||!s.player||!s.proxyPol)return null;
  var pp=s.proxyPol;
  var now=s.clock||0;
- if((pp.exposure||0)>0)pp.exposure=clamp(r1(pp.exposure-0.4),0,100);
+ var _lc232d=root.RW_LINE_CAREER;var _dec232=(_lc232d&&_lc232d.exposureDecayMult)?(+_lc232d.exposureDecayMult(s)||1):1; /* [B232] 검사장 노출 자연 감쇠 2배 */
+ if((pp.exposure||0)>0)pp.exposure=clamp(r1(pp.exposure-0.4*_dec232),0,100);
  for(var uid in pp.nodes){
   var n=pp.nodes[uid];
   if(n&&n.office&&now>=(n.office.until||0)){
@@ -1178,6 +1187,7 @@ function dailyTick(s,d){
  pp.officials=(pp.officials||[]).filter(function(o){var n2=pp.nodes[o.nodeUid];return !!(n2&&n2.office);});
  checkBetrayals(s);
  try{autoTickB220(s);}catch(_eAuto){}
+ try{if(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.dailyTick)root.RW_LINE_CAREER.dailyTick(s);}catch(_e232){} /* [B232] 1차 절대충성 동기화·하극상 자동 경쟁 */
  pp.lastDay=dayIdx(s);
  void d;
  return null;
@@ -1214,9 +1224,10 @@ function nodeBadgesHtml(s,node){
  if(node.rival&&node.rival.upperUid&&node.rival.until&&now<node.rival.until)h+=' <span class="tag warn px-state px-state-rival">⚔️ 상위 견제 중</span>';
  if(node.challenge&&node.challenge.active)h+=' <span class="tag good px-state px-state-challenge">⬆️ 광역 승격 가능</span>';
  if(isCrisisNode(s,node))h+=' <span class="tag warn px-state px-state-crisis">⚠️ 몰락 위기</span>';
+ try{if(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.nodeBadgeHtml)h+=root.RW_LINE_CAREER.nodeBadgeHtml(s,node);}catch(_e232b){} /* [B232] 취업 직위 배지·절대충성 배지 */
  return h;
 }
-function nodeHtml(s,pp,node,level){
+function nodeHtml(s,pp,node,level,noKids){ /* [B232] noKids=true → 상세 전용(직속 하위 재귀 생략) */
  var loy=nodeLoyalty(s,node);
  var d=node.depth||1;
  var uid=esc(node.uid);
@@ -1258,9 +1269,10 @@ function nodeHtml(s,pp,node,level){
  h+='<button type="button" class="chip sm" data-a="pxAct" data-k="suppress" data-uid="'+uid+'" title="개입: 억제 공작비 '+fmtWon(priceOf(s,Math.round(SUPPRESS_BASE*costMultOf(d))))+' · 도전권 회수·30일 봉쇄">🛑 개입: 억제</button>';
  if(_ag.length)h+='<button type="button" class="chip sm" data-a="pxAct" data-k="recall" data-uid="'+uid+'" title="영향 구역 1곳 강제 회수">↩️ 강제 회수</button>';
  h+='<button type="button" class="chip sm px-danger" data-a="pxAct" data-k="cut" data-uid="'+uid+'">✂️ 꼬리 자르기</button>';
+ try{if(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.nodeChipsHtml)h+=root.RW_LINE_CAREER.nodeChipsHtml(s,pp,node);}catch(_e232c){} /* [B232] 취업·승진 지원·로비·하극상 도전 칩 */
  h+='</div>';
- var kids=(node.children||[]).map(function(c){return pp.nodes[c];}).filter(Boolean);
- for(var i=0;i<kids.length;i++)h+=nodeHtml(s,pp,kids[i],level+1);
+ var kids=noKids?[]:(node.children||[]).map(function(c){return pp.nodes[c];}).filter(Boolean); /* [B232] */
+ for(var i=0;i<kids.length;i++)h+=nodeHtml(s,pp,kids[i],level+1,false);
  h+='</div>';
  return h;
 }
@@ -1358,9 +1370,9 @@ var API={
  DEPTH_MAX:DEPTH_MAX,DEPTH_EXPOSURE:DEPTH_EXPOSURE,DEPTH_BETRAY:DEPTH_BETRAY,DEPTH_RATE:DEPTH_RATE,DEPTH_COST:DEPTH_COST,
  OFFICES:OFFICES,DIRECTIVES:DIRECTIVES,RECRUIT_BASE:RECRUIT_BASE,REWARD_BASE:REWARD_BASE,DIRECTIVE_BASE:DIRECTIVE_BASE,
  RUN_EXPOSURE:RUN_EXPOSURE,DIRECTIVE_EXPOSURE:DIRECTIVE_EXPOSURE,DIRECTIVE_CD_DAYS:DIRECTIVE_CD_DAYS,REWARD_CD_DAYS:REWARD_CD_DAYS,
- REFUSE_LOYALTY:REFUSE_LOYALTY,BETRAY_LOYALTY:BETRAY_LOYALTY,BETRAY_DEFIANCE:BETRAY_DEFIANCE,MAX_NODES:MAX_NODES,MAX_CHILDREN:MAX_CHILDREN,
+ REFUSE_LOYALTY:REFUSE_LOYALTY,BETRAY_LOYALTY:BETRAY_LOYALTY,BETRAY_DEFIANCE:BETRAY_DEFIANCE,MAX_NODES:MAX_NODES,MAX_CHILDREN:MAX_CHILDREN,MAX_CHILDREN_MAX:MAX_CHILDREN_MAX, /* [B232] */
  REFUSE_CD_DAYS:REFUSE_CD_DAYS,MULT_FLOOR:MULT_FLOOR,MULT_CAP_PRICE:MULT_CAP_PRICE,MULT_CAP_INCOME:MULT_CAP_INCOME,
- ensure:ensureLine,act:act,panelHtml:panelHtml,nodeView:nodeView,dailyTick:dailyTick,
+ ensure:ensureLine,act:act,panelHtml:panelHtml,nodeView:nodeView,dailyTick:dailyTick,nodeDetailHtml:function(uid,s0){var _s=s0||STATE();var _pp=ensureLine(_s);var _n=_pp&&_pp.nodes[uid];return _n?nodeHtml(_s,_pp,_n,0,true):''}, /* [B232] 조직도·표 상세용 노드 HTML */
  onPurge:function(uid,s0){return onPurgeSubordinate(s0||STATE(),uid);}, /* [B226] #15 심복 숙청 연동 */
  state:function(s){return ensureLine(s||STATE());},
  recruitLineNode:function(uid,s0){return recruitLineNode(s0||STATE(),uid);},

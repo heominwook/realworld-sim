@@ -18,7 +18,7 @@
 var VERSION='b221-1.0.0';
 var DAY_MIN=1440;
 var CORE=root.RW_PROXY_POL||null;
-var MAX_LINE_NODES=120;
+var MAX_LINE_NODES=2000; /* [B232] 120 → 500 → [B232-4] 2,000 (본체·1~4차 직속 하위 8~15 × 5단계 · 성능 보호 상한, UI 20명 페이징 유지) */
 var UI_PAGE=20;
 var EXP_TRIGGER=100;
 var INV_CD_DAYS=60;
@@ -122,7 +122,7 @@ function resolveInvestigation(s,choiceId){
  if(choiceId==='auto')choiceId='indict';
  var ch=INVEST_CHOICES[choiceId];if(!ch)return fail('수사 대응 방식 오류 (cut·fight·indict)');
  var p=s.player,now=s.clock||0;
- var cost=priceOf(s,ch.costBase);
+ var _lm232=(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.legalCostMult)?(+root.RW_LINE_CAREER.legalCostMult(s)||1):1;var cost=priceOf(s,Math.round(ch.costBase*_lm232)); /* [B232] 검사장 221 수사 법무비 −40% */
  if(choiceId!=='indict'&&(p.cash||0)<cost)return fail('법무비용 부족 — 필요 '+fmtWon(cost));
  /* 표적: 막후 공직자 중 노출도 높은 순 → 사퇴·직무정지 인원(resign)만큼 공직 상실 */
  var targetUids=(inv.targets||[]).filter(function(uid){var n=pp.nodes[uid];return !!(n&&n.office&&now<(n.office.until||0));});
@@ -221,7 +221,8 @@ function invBannerHtml(s,pp){
  var dl=Math.max(0,Math.ceil(((inv.deadline||0)-now)/DAY_MIN));
  var tg=(inv.targetOffices||[]).map(function(t){return t.name+'('+t.label+' '+t.regionName+' · 노출 '+r1(t.exposure)+'%)';});
  var tgTxt=tg.length?tg.join(', '):'현직 막후 공직자 없음';
- var cCut=fmtWon(priceOf(s,INVEST_CHOICES.cut.costBase)),cFight=fmtWon(priceOf(s,INVEST_CHOICES.fight.costBase)),cInd=fmtWon(priceOf(s,INVEST_CHOICES.indict.costBase));
+ var _lm232b=(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.legalCostMult)?(+root.RW_LINE_CAREER.legalCostMult(s)||1):1; /* [B232] 검사장 법무비 −40% 표시 */
+ var cCut=fmtWon(priceOf(s,Math.round(INVEST_CHOICES.cut.costBase*_lm232b))),cFight=fmtWon(priceOf(s,Math.round(INVEST_CHOICES.fight.costBase*_lm232b))),cInd=fmtWon(priceOf(s,Math.round(INVEST_CHOICES.indict.costBase*_lm232b)));
  var h='';
  h+='<div class="px-inv" id="px221-inv" data-inv-id="'+esc(inv.id)+'">';
  h+='<div class="px-inv-h">🚨 검찰·언론 비선 수사 개시 — D-'+dl+'일</div>';
@@ -313,7 +314,7 @@ function pagedPanelHtml(s,p,pp){
    h+='<div class="px-meta">장기 세이브 성능 보호 — 20명 단위 페이징으로 표시 중 ('+shown+' / '+total+'명 표시)</div>';
   }
  }
- h+='<div class="note">💡 상한 '+MAX_LINE_NODES+'명(1차 포함) · 노출도 100 도달 시 검찰 수사(60일 쿨다운) → 꼬리 자르기·법무비용·기소 중 처리, 처리 후 노출도 45~55로 리셋. 내 라인 당선 국회의원 1명당 국회 법안 가결 확률 +3%p(상한 +24%p) · 당선 대통령 +8%p.</div>';
+ h+='<div class="note">💡 상한 '+MAX_LINE_NODES+'명(1차 포함) · 직속 하위 정원 기본 8→최대 15명(본체·1~4차 전 계층) · 노출도 100 도달 시 검찰 수사(60일 쿨다운) → 꼬리 자르기·법무비용·기소 중 처리, 처리 후 노출도 45~55로 리셋. 내 라인 당선 국회의원 1명당 국회 법안 가결 확률 +3%p(상한 +24%p) · 당선 대통령 +8%p.</div>';
  h+='</div>';
  return h;
 }
@@ -359,7 +360,7 @@ function panelHtml(s,p){
     var limit=clamp(Math.round(pp.uiLimit||UI_PAGE),UI_PAGE,total);
     try{var col=collapseCoreHtml(s,pp,html,total,limit);if(col)html=col;}catch(e){}
    }
-   var tip='<div class="px-meta" data-px221-note="1">상한 '+MAX_LINE_NODES+'명 · 노출 100 시 수사(60일 쿨다운) · 내 라인 국회의원 1명당 법안 +3%p(상한 +24%p) · 대통령 +8%p</div>';
+   var tip='<div class="px-meta" data-px221-note="1">상한 '+MAX_LINE_NODES+'명 · 직속 하위 정원 기본 8→최대 15명(본체·1~4차 전 계층) · 노출 100 시 수사(60일 쿨다운) · 내 라인 국회의원 1명당 법안 +3%p(상한 +24%p) · 대통령 +8%p</div>';
    var endIdx=html.lastIndexOf('</div>');
    if(endIdx>=0)html=html.slice(0,endIdx)+tip+html.slice(endIdx);
    return html;
