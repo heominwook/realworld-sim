@@ -20278,7 +20278,7 @@ function enterBuilding(placeId,regionId){
 const s=S(),p=s.player;ensurePlayerExtras(p);const pp=ensurePlayerPos(s);if(!pp)return fail('위치 없음');
 const rid0=regionId||pp.regionId||p.regionId;
 placeId=resolvePlaceId(placeId);
-const allowed=['home','edu','bank','hospital','shop','gov','industrial','night','cafe','realestate','gym','clothes_shop','outlet','dept_store','furniture_shop','living_hall','lifestyle_store','mart','car_domestic','car_import','car_used','car_moto'];
+const allowed=['home','edu','bank','hospital','shop','gov','industrial','night','cafe','realestate','gym','clothes_shop','outlet','dept_store','furniture_shop','living_hall','lifestyle_store','mart','car_domestic','car_import','car_used','car_moto',/*[BF-DRY]*/'sports_complex','neighborhood_plaza'];
 if(allowed.indexOf(placeId)<0)return fail('건물 오류');
 if(placeId==='home'&&!homeAllowedInRegion(s,rid0))return fail('이 동네에는 '+homeSignB109(p)+'이 없습니다 — 집이 있는 동네(부동산 > 이사·매입)에만 들어갈 수 있습니다');
 if(placeId==='night'){const _adFail=requireAdult(s);if(_adFail)return _adFail;}
@@ -20287,7 +20287,7 @@ pp.moving=false;pp.joystick=false;pp.path=[];pp.pathIdx=0;pp.targetLat=pp.lat;pp
 pp.insidePlace=placeId;pp.insideRegion=rid0;
 if(s.town){s.town.moving=false;s.town.place=null;}
 if(placeId==='home')ensureHouseInterior(p);
-let nm=({home:'우리 집',edu:(p.job?'회사·빌딩':'학교·직장'),bank:'은행·증권',hospital:'병원',shop:'편의점 「24올데이」',gov:'관공서',industrial:'공단·물류',cafe:'카페',realestate:'부동산',gym:'헬스장',clothes_shop:'동네 옷가게 「코디네」',outlet:'아울렛 「세일즈온」',dept_store:'백화점 「루미에르백화점」',furniture_shop:'가구점 「목수네 가구」',living_hall:'리빙관 「모던하우스온」',lifestyle_store:'생활용품점 「모두의가게」',mart:'대형마트 「한바구니마트」',car_domestic:'국산 신차 전시장 「바퀴온」',car_import:'수입·프리미엄 모터스 「모터스퀘어」',car_used:'중고차 매매단지 「든든중고차」',car_moto:'바이크·자전거 샵 「라이더온」'})[placeId]||'건물';
+let nm=({home:'우리 집',edu:(p.job?'회사·빌딩':'학교·직장'),bank:'은행·증권',hospital:'병원',shop:'편의점 「24올데이」',gov:'관공서',industrial:'공단·물류',cafe:'카페',realestate:'부동산',gym:'헬스장',clothes_shop:'동네 옷가게 「코디네」',outlet:'아울렛 「세일즈온」',dept_store:'백화점 「루미에르백화점」',furniture_shop:'가구점 「목수네 가구」',living_hall:'리빙관 「모던하우스온」',lifestyle_store:'생활용품점 「모두의가게」',mart:'대형마트 「한바구니마트」',car_domestic:'국산 신차 전시장 「바퀴온」',car_import:'수입·프리미엄 모터스 「모터스퀘어」',car_used:'중고차 매매단지 「든든중고차」',car_moto:'바이크·자전거 샵 「라이더온」',/*[BF-DRY]*/sports_complex:'복합 스포츠센터 「스포츠허브」',neighborhood_plaza:'근린 상가 「다온플라자」'})[placeId]||'건물';
 if(placeId==='home')nm=homeSignB109(p);
 if(placeId==='gov'){const coE=civicOfficeFor(rid0);if(coE)nm=coE.full||coE.short||nm;}
 pushFeed(s,'🚪 '+nm+' 안으로 들어갔습니다','info');
