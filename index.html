@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <!-- [B235] PWA — 홈 화면 설치·테마·아이콘 -->
 <link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#0B1420">
+<meta name="theme-color" content="#142234">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,24 +17,25 @@
 <style>
   /* 다크 테마 기본 — 오픈월드 다크 지도(#06101A)와 같은 네이비·슬레이트 계열로 HUD·탭 바 통일 */
   :root {
-    --ground: #0B1420;
-    --card: #152232;
-    --fill: rgb(255 255 255 / .08);
-    --fill2: rgb(255 255 255 / .14);
-    --text: #F2F6FB;
-    --quiet: #B8C8DA;
-    --faint: #9FB2C4;
-    --key: #EAF2FA;
-    --on-key: #0B1420;
+    color-scheme: dark;
+    --ground: #142234;
+    --card: #1F3046;
+    --fill: rgb(255 255 255 / .10);
+    --fill2: rgb(255 255 255 / .17);
+    --text: #F4F8FD;
+    --quiet: #C4D5E8;
+    --faint: #A9BDD3;
+    --key: #F5FAFF;
+    --on-key: #0C1826;
     --red: #FFB0B0;
     --amber: #FBBF24;
     --green: #4ADE80;
     --blue: #82A8FF;
-    --tabbar: rgb(9 17 27 / .98);
+    --tabbar: rgb(13 23 37 / .98);
     --overlay: rgb(0 0 0 / .62);
     --shadow: 0 8px 28px rgb(0 0 0 / .5);
     --map-bg: #06101A;
-    --hud-map: #0A131F;
+    --hud-map: #142234;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -1788,6 +1789,7 @@
     .jp-btn { width: 100%; }
     .jp-sec .jp-sel { max-width: 100%; width: 100%; }
   }
+  #job-directory .job-cat-sec{margin:0 0 6px}#job-directory .job-cat-sec>.sec-h{min-height:40px;padding:5px 10px;border-radius:12px}#job-directory .job-cat-sec.open>.sec-h{border-radius:12px 12px 0 0}#job-directory .job-cat-sec>.sec-body{border-radius:0 0 12px 12px}#job-directory .job-cat-sec>.sec-body>.list{padding:0 2px 4px}#job-directory .ce-sec{margin:8px 0 4px}
   /* ── 2026-12-25 2단계(B3) — 공무원 9·7·5급 공채 UI (360×800 · 다크 글래스) ── */
   .ce-card { border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 12px; margin: 10px 0 12px;
     background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018));

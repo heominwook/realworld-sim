@@ -528,7 +528,7 @@ function dailyTick(s,d){
 }
 
 /* ─────────────────────────── 액션 디스패치 (app.js handleAction 훅) ─────────────────────────── */
-var UI={tab:'boutique',brand:'orfe'};
+var UI={tab:'boutique',brand:''};
 function act(a,el){
   try{
     var sim=SIM(),s=sim&&sim.state,p=s&&s.player;if(!s||!p)return {ok:false,msg:'상태 없음'};
@@ -604,8 +604,8 @@ function panelHtml(s,p){
   var val=_estateValue(s,st);
   var cb=charmBonus(s), sb=socialBonus(s);
   var h='';
-  h+='<div class="card lux-card" id="lux223-card">';
-  h+='<h3>💎 명품관 · 컬렉션 <small class="muted" style="font-weight:600">HAUTE MAISON</small></h3>';
+  h+='<div class="card lux-card" id="lux223-card" data-sec-key="luxury-panel" data-sec-title="💎 내 명품 컬렉션" data-sec-sum="'+st.owned.length+'점 · 감정가 '+won(val)+'">';
+  h+='<h3>💎 내 명품 컬렉션 <small class="muted" style="font-weight:600">HAUTE MAISON</small></h3>';
   h+='<p class="sub" style="margin:2px 0 6px">⌚ 시계 · 👜 가방 · 💠 하이주얼리 · 🖼️ 리미티드 — 부티크 VIP, 웨이팅, 오픈런 드로우, 리셀 시세, 정품 감정까지.</p>';
   h+='<div class="kv"><span class="k">내 컬렉션</span><span class="v">'+st.owned.length+'점 · 감정가 '+won(val)+'</span></div>';
   h+='<div class="kv"><span class="k">착용 버프</span><span class="v">매력 +'+cb+'/'+CHARM_CAP+' · 사교·계약 +'+r2(sb*100)+'%p</span></div>';
@@ -625,6 +625,7 @@ function panelHtml(s,p){
   var tabs=[['boutique','🛍️ 부티크·웨이팅'],['draw','🏃 오픈런 드로우'],['resell','🔄 리셀·감정'],['collection','👑 내 컬렉션']];
   h+='<div class="lux-tabs">'+tabs.map(function(t){return '<button type="button" class="chip'+(UI.tab===t[0]?' on':'')+'" data-a="luxAct" data-do="tab" data-tab="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
 
+  if(UI.tab!=='collection')h+=brandBarHtml();
   if(UI.tab==='boutique')h+=tabBoutique(s,st,p);
   else if(UI.tab==='draw')h+=tabDraw(s,st,p);
   else if(UI.tab==='resell')h+=tabResell(s,st,p);
@@ -634,10 +635,14 @@ function panelHtml(s,p){
   return h;
 }
 
+function brandBarHtml(){
+  var bid=(BRANDS[UI.brand])?UI.brand:'';
+  return '<div class="lux-brands">'+BRAND_ORDER.map(function(b){var br=BRANDS[b];return '<button type="button" class="chip'+(bid===b?' on':'')+'" data-a="luxAct" data-do="brand" data-brand="'+b+'">'+br.icon+' '+ESC(br.short)+'</button>';}).join('')+'</div>';
+}
 function tabBoutique(s,st,p){
   var h='';
-  var bid=(BRANDS[UI.brand])?UI.brand:'orfe';
-  h+='<div class="lux-brands">'+BRAND_ORDER.map(function(b){var br=BRANDS[b];return '<button type="button" class="chip'+(bid===b?' on':'')+'" data-a="luxAct" data-do="brand" data-brand="'+b+'">'+br.icon+' '+ESC(br.short)+'</button>';}).join('')+'</div>';
+  var bid=(BRANDS[UI.brand])?UI.brand:'';
+  if(!bid)return '<div class="note">👆 브랜드 칩을 하나 고르면 취급 품목·VIP 등급이 표시됩니다.</div>';
   var br=BRANDS[bid],vp=vipOf(s,bid);
   h+='<div class="lux-vip">';
   h+='<div class="lux-h"><div class="lux-nm">'+br.icon+' '+ESC(br.name)+' <span class="tag '+(vp.tier>=2?'good':'')+'">VIP '+ESC(vp.name)+'</span></div><div class="lux-pr">'+won(vp.spend)+'</div></div>';
@@ -670,6 +675,8 @@ function tabBoutique(s,st,p){
 
 function tabDraw(s,st,p){
   var h='';
+  var bid=(BRANDS[UI.brand])?UI.brand:'';
+  if(!bid)return '<div class="note">👆 브랜드 칩을 하나 고르면 오픈런 드로우 응모 품목이 표시됩니다 — 응모 무료 · <b>1일 1회</b> · 월 최대 '+DRAW_MONTH_CAP+'회.</div>';
   var d=DT(s),dayKey=d.dayKey,mk=monthKeyOf(s);
   if(st.draw.monthKey!==mk){st.draw.monthKey=mk;st.draw.wins=0;}
   var drawnToday=(st.draw.dayKey===dayKey);
@@ -677,7 +684,7 @@ function tabDraw(s,st,p){
   h+='<div class="note">🏃 <b>오픈런 드로우</b> — 하이엔드·메종 원오브원 한정판. 응모 무료 · <b>1일 1회</b> · <b>월 당첨 최대 '+DRAW_MONTH_CAP+'회</b> · 당첨 시 48시간 내 정가 수령(리셀 프리미엄 가능, 수량 캡으로 차익 제한).</div>';
   h+='<div class="kv"><span class="k">오늘 응모</span><span class="v">'+(drawnToday?'완료 (1/1)':'가능 (0/1)')+'</span></div>';
   h+='<div class="kv"><span class="k">이번 달 당첨</span><span class="v">'+wins+' / '+DRAW_MONTH_CAP+'</span></div>';
-  CATALOG.filter(function(it){return it.drawable;}).forEach(function(it){
+  CATALOG.filter(function(it){return it.drawable&&it.brand===bid;}).forEach(function(it){
     var pitem=price(s,it.price),vip=vipOf(s,it.brand).tier,ch=drawChance(it.tier,vip);
     var isAlloc=!!(st.alloc&&st.alloc.itemId===it.id&&Math.floor(s.clock||0)<=st.alloc.expires);
     var blocked=(!isAlloc)&&(drawnToday||wins>=DRAW_MONTH_CAP);
@@ -693,6 +700,7 @@ function tabDraw(s,st,p){
 
 function tabResell(s,st,p){
   var h='';
+  var bid=(BRANDS[UI.brand])?UI.brand:'';
   var m=refreshMarket(s)||st.market;
   h+='<div class="lux-vip"><div class="lux-meta" style="font-weight:800;color:var(--key);margin:0 0 2px">📈 오늘의 리셀 시세 <span class="muted" style="font-weight:600">경기·소비심리 '+Math.round(m.sent)+' · 트렌드 해시</span></div>';
   CAT_ORDER.forEach(function(cat){
@@ -700,9 +708,10 @@ function tabResell(s,st,p){
     h+='<div class="lux-viprow"><span>'+CATS[cat].icon+' '+CATS[cat].name+'</span><span class="tag">×'+tr.toFixed(2)+'</span><span class="bar'+(tr>=1?' green':'')+'" style="height:6px"><i style="width:'+pct+'%"></i></span></div>';
   });
   h+='</div>';
-  var list=resellList(s);
-  h+='<div class="lux-sec">🔄 오늘의 리셀 매물 ('+list.length+'건)</div>';
-  if(!list.length)h+='<div class="note">오늘은 리셀 매물이 없습니다 — 내일 새 매물이 올라옵니다.</div>';
+  if(!bid){h+='<div class="note">👆 브랜드 칩을 하나 고르면 오늘의 리셀 매물이 표시됩니다.</div>';return h;}
+  var list=resellList(s).filter(function(L){var it=CATALOG_MAP[L.itemId];return it&&it.brand===bid;});
+  h+='<div class="lux-sec">🔄 '+ESC(BRANDS[bid].short)+' 오늘의 리셀 매물 ('+list.length+'건)</div>';
+  if(!list.length)h+='<div class="note">오늘은 이 브랜드의 리셀 매물이 없습니다 — 내일 새 매물이 올라옵니다.</div>';
   list.forEach(function(L){
     var it=CATALOG_MAP[L.itemId];
     h+='<div class="lux-item">';
@@ -713,8 +722,7 @@ function tabResell(s,st,p){
     h+='<button type="button" class="btn" data-a="luxAct" data-do="resbuy" data-id="'+it.id+'" data-app="0">미감정 구매 '+won(L.ask)+'</button>';
     h+='</div></div>';
   });
-  h+='<div class="note">🔎 정품 감정료 = 호가의 3%(최소 3만원×π) → 100% 정품 판별. <b>미감정 구매는 가품 사기 위험</b>(엔트리 18% · 부티크 16% · 하이엔드 12% · 원오브원 8%). 가품은 감정·매각 검수에서 적발됩니다.</div>';
-  h+='<div class="note">💰 매각 수수료 8~12%(등급별) · 풀세트(박스+보증서) 누락 시 감가 12% · <b>부티크 구매 후 30일 내 즉시 매각은 신품 감가(×0.82)</b> → 단타 차익 불가(Δcash ≤ 0).</div>';
+  h+='<div class="note">🔎 정품 감정 = 100% 정품(수수료 3%) · 미감정 구매는 가품 위험(등급별 8~18%) · 매각 수수료 8~12% · 30일 내 단타 매각은 신품 감가(×0.82).</div>';
   return h;
 }
 

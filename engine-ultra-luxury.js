@@ -82,7 +82,7 @@
 
   /* ─────────────────────────── 유틸 ─────────────────────────── */
   var _A = null;
-  var _ui = {tab: 'yacht'};
+  var _ui = {tab: ''};
   function num(v, d) { var n = Number(v); return isFinite(n) ? n : (d || 0); }
   function clamp(v, a, b) { v = num(v, 0); return v < a ? a : (v > b ? b : v); }
   function escH(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
@@ -729,15 +729,15 @@
     if (!s || !s.player) return '';
     var p = pArg || s.player;
     var st = ensure(s);
-    var tab = CAT_META[_ui.tab] ? _ui.tab : 'yacht';
-    var meta = CAT_META[tab];
+    var tab = CAT_META[_ui.tab] ? _ui.tab : '';
+    var meta = tab ? CAT_META[tab] : null;
     var assets = st.assets || [];
     var totalV = ulNetValue(s);
     var monthly = totalMonthlyDue(s);
     var prestige = prestigeOf(s);
-    var owned = assets.filter(function (a) { return a.cat === tab; });
+    var owned = tab ? assets.filter(function (a) { return a.cat === tab; }) : [];
     var h = '';
-    h += '<div class="card ulx-card" id="ultra-luxury-card" data-ulx-tab="' + tab + '">';
+    h += '<div class="card ulx-card" id="ultra-luxury-card" data-ulx-tab="' + tab + '" data-sec-key="ultra-lux-panel" data-sec-title="🍾 초고가 사치품 · VVIP 자산" data-sec-sum="' + escH(summaryText(s)) + '">';
     h += '<h3>🍾 VVIP 사치품 · 자산 <small class="ulx-sub">요트·전용기·와인·아트·클럽</small></h3>';
     h += '<div class="ulx-top">'
       + '<div class="ulx-stat"><span>품격 지수</span><b id="ulx-prestige">' + prestige + '<small>/100</small></b></div>'
@@ -757,6 +757,7 @@
         + '<span>' + escH(CAT_META[c].label) + '</span>' + (n ? '<span class="ulx-n">' + n + '점</span>' : '') + '</button>';
     });
     h += '</div>';
+    if (!tab) { h += '<div class="ulx-empty">카테고리(요트·전용기·와인·아트·클럽)를 하나 고르면 보유·매입 목록이 표시됩니다.</div></div>'; return h; }
     /* 보유 목록 */
     h += '<div class="ulx-cat-h">' + escH(meta.icon + ' 보유 ' + meta.name + ' · ' + owned.length + '점') + '</div>';
     if (owned.length) {
