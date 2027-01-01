@@ -1843,6 +1843,8 @@ function bizOpsSummary(s,b,bt){
 const p=s.player;const ops=ensureBizOps(b);const kind=ops.kind;
 try{if(sim&&sim.finFixB147)sim.finFixB147(s,b,ops,kind);}catch(eFix147){}                      
 let revMult=1,riskMult=1,variance=0.10;
+/* [B269] 동네 소상공인(분식집 등) 저수익 완화 — 표준 자영업 매출 ×1.30 */
+if(SB269_IDS.indexOf(bt.id)>=0)revMult*=1.30;
 if(s&&s.player)revMult*=1+selfdevBonus(s,'business')*0.01;
 const q=ops.quality||0,rm=ops.remodel||0;
 if(kind==='food'||kind==='edu'||kind==='service'||kind==='estate'){
@@ -2069,8 +2071,27 @@ if(b.premise){try{revMult*=premiseRevMult(s,b,bt);}catch(ePrm3){}}
 else if(b.homeBase){revMult*=0.95;}
 return{revMult:revMult,riskMult:riskMult,variance:variance,kind:kind,tier:b.tier,staffFilled:staffFilled,staffHired:staffHired};
 }
+/* [B269] 동네 소상공인(표준 자영업) 업종 — 분식집·치킨집·카페 등 소규모 점포 */
+const SB269_IDS=['bunsik','hansik','chinese','japanese','western','burger','pizza','bakery','dessert','chicken','pub','cafe','restaurant','agri','secondhand','healthfood','cosmetics_shop','fashion','nail','carwash','travelagency','studycafe','optical','hairsalon','pet','pcbang','coinlaundry','unmanned','moving','supermarket','motel','gallery'];
+function sbEventPick269(s,b,bt,ops){
+const r=rnd();
+const food=(bt.cat==='외식');
+let renting=false;
+try{renting=!!(b&&b.premise&&(s.player.premises||[]).some(function(x){return x&&x.uid===b.premise&&x.tenure==='lease';}));}catch(eR269){}
+if(food&&r<0.22)return'biz_food_viral';
+if(r<0.45)return'sb_hygiene_check269';
+if(r<0.66)return'sb_regular269';
+if(food&&r<0.84)return'sb_delivery_fee269';
+if(renting&&r<0.94)return'sb_rent_negotiate269';
+return sbEvent169269(s,b,bt,ops);
+}
+function sbEvent169269(s,b,bt,ops){
+try{if(ops&&ops.kind==='service'&&bt&&bt.id==='nail')return'sb_regular269';}catch(e){}
+return'sb_regular269';
+}
 function bizEventFor(s,b,bt,ops){
 const kind=ops.kind;
+if(SB269_IDS.indexOf(bt.id)>=0)return sbEventPick269(s,b,bt,ops);
 if(kind==='food')return rnd()<0.55?'biz_food_viral':'biz_hygiene';
 if(kind==='edu')return rnd()<0.55?'biz_academy_top':'biz_academy_scout';
 if(kind==='retail'){
@@ -3102,6 +3123,7 @@ return pay;
 }
 function proOwnerSettle(s,ri){
 const p=s.player;ensurePlayerExtras(p);ensureInsurance(p);const tw=ensureTaxWin(p);
+try{taxAutoSafetyB269(s,ri.job.name+' 개원');}catch(eTa269b){}
 const rk=ri.rank||{};
 const econ=econOf(s);const ph=(s.living&&s.living.macro&&s.living.macro.phase)||'boom';
 let _msRev=(rk.bizRev||30000000);try{if(ri.job&&ri.job.id==='doctor'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.clinicYieldMult)_msRev*=(root.RW_MED_SPEC.clinicYieldMult(s)||1);else if(ri.job&&(ri.job.id==='dentist'||ri.job.id==='hanui')&&root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.clinicYieldMult)_msRev*=(root.RW_DENTAL_HANUI_SPEC.clinicYieldMult(s)||1);}catch(eMsR){}
@@ -3718,6 +3740,7 @@ if(newAge===18&&!p.flags.leaveHome)pushPending('leave_home',{});
 if(newAge===19&&!p.flags.adultNotice){
 p.flags.adultNotice=true;
 pushFeed(s,'성인이 되었습니다.','info');
+if(p.flags.parentLand){const _pt269=parentTrustOfB269(s);pushFeed(s,'🏛️ 가문 신탁 운용 시작 — 부모 땅 세수는 신탁에 적립되고 매월 분배금(물가연동 최대 '+fmtWonX(parentTrustCapB269(s))+')만 지급됩니다'+(+(_pt269&&_pt269.bal)>0?' · 적립 원금 '+fmtWonX(_pt269.bal):''),'info');}
 }
                                                                                                       
 if(newAge===18&&sys.military&&sys.military.required&&p.gender==='m'&&!p.flags.militaryEvent&&p.military&&p.military.status==='none'&&!milStatusSettled(p)){
@@ -4202,7 +4225,7 @@ const costModel=bizCostModelOf(bt);
 let rawCost=b.listedFinance?0:(sum.kind==='factory'?Math.round(rev*(costModel.raw==null?0.18:costModel.raw)*macroCostMult(s)*(sim.cmdtyB126RawMult?sim.cmdtyB126RawMult(s,b,bt):1)):0);
 let cogsCost=b.listedFinance?0:Math.round(rev*(costModel.cogs||0)*macroCostMult(s)*farmSupplyCogsMult(s,b,bt)+(sim.cmdtyB126CogsAdd?sim.cmdtyB126CogsAdd(s,b,bt,rev):0)+(sim.hotelB144?sim.hotelB144.addCost(s,b,bt,rev):0)+(sim.oilchemB168?sim.oilchemB168.addCost(s,b,bt,rev):0)+(sim.autobattB201?sim.autobattB201.addCost(s,b,bt,rev):0)+(sim.pceB215?sim.pceB215.addCost(s,b,bt,rev):0)             );                                                              
 if(!b.listedFinance&&sum.kind!=='factory'&&p.pol&&p.pol.dawnSavingUntil>s.clock&&FARM_SUPPLY_CATS.indexOf(bt.cat)>=0)cogsCost=Math.round(cogsCost*0.9);
-let rentCost=b.listedFinance?0:Math.round(rev*(costModel.rent||0)*macroLandMult(s));
+let rentCost=b.listedFinance?0:Math.round(rev*(costModel.rent||0)*macroLandMult(s)*(ops.rentMult||1));
 try{if(sim.finOps118){const _fo118c=sim.finOps118.costOverride(s,b,bt,ops,sum,rev,rentCost);if(_fo118c!=null)cogsCost=_fo118c;}}catch(eFo118c){}
 let extraNote='';
 if(sum.kind==='finance_bank'){
@@ -4341,9 +4364,67 @@ logistics:['산업'],it:['산업','상업','대학'],franchise:['상업','부촌
 _rw_q_2:[],_rw_q_3:[],sportsclub:['주거','서민']
 };
 function rr2_industrial(s,regionId){const r=s.regions[regionId]&&s.regions[regionId].recon;return!!(r&&r.type==='industrial'&&r.stage>=2);}
+/* [B269] 금수저 부모 땅(출생지) — 가문 신탁: 미성년 세수는 지급 보류(적립), 성인 후에는 매월 물가연동 1,000만원 한도 분배금만 지급.
+   부모 땅 구역(구역 세수·건물 영토세)에만 적용. 플레이어가 직접 차지한 다른 영토·기존 세이브의 현금은 그대로 둔다. */
+const PARENT_TRUST_ADULT_MONTH_B269=10000000;
+function parentTrustOfB269(s){
+const p=s&&s.player;if(!p)return null;
+let t=p.parentTrustB269;if(!t||typeof t!=='object'||Array.isArray(t))t=p.parentTrustB269={bal:0,paid:0,month:'',paidMonth:0,lastAt:0};
+if(!isFinite(t.bal))t.bal=0;if(!isFinite(t.paid))t.paid=0;if(!isFinite(t.paidMonth))t.paidMonth=0;
+if(typeof t.month!=='string')t.month='';
+return t;
+}
+function parentTrustRegionB269(s,reg){
+const p=s&&s.player;if(!p||!reg)return false;
+if(!(p.flags&&p.flags.parentLand))return false;
+return String(reg.id)===String(p.regionId);
+}
+function parentTrustCapB269(s){return Math.max(0,Math.round(priceOf(s,PARENT_TRUST_ADULT_MONTH_B269)));}
+function parentTrustCreditB269(s,amt,label){
+const p=s&&s.player;if(!p)return 0;amt=Math.round(+amt||0);if(!(amt>0))return 0;
+const t=parentTrustOfB269(s);if(!t)return 0;
+const age=ageOf(s);const d=dt(s.clock);const mk=d.y+'-'+d.m;
+let pay=0,cap=0;
+if(age>=19){
+if(t.month!==mk){t.month=mk;t.paidMonth=0;}
+cap=parentTrustCapB269(s);
+pay=Math.max(0,Math.min(amt,cap-t.paidMonth));
+}
+const rest=amt-pay;
+if(pay>0){
+t.paidMonth+=pay;t.paid+=pay;t.lastAt=s.clock;
+cashDelta(p,+(pay));p.lifetime.earned+=pay;
+ledgerAdd(s,'영토','가문 신탁 분배금 — '+label,pay,false,[{k:'영토',t:'가문 신탁 분배금 (부모 땅 '+label+' 중 월 최대 '+fmtWonX(cap)+' · 물가연동 지급)',a:pay}]);
+pushFeed(s,'🏛️ 가문 신탁 분배금 '+fmtWonX(pay)+' — '+label,'money');
+}
+if(rest>0){
+t.bal+=rest;t.lastAt=s.clock;
+ledgerAdd(s,'영토','가문 신탁 적립 — '+label,0,true,[{k:'영토',t:(age<19?'가문 신탁 적립 (미성년 지급 보류) — ':'가문 신탁 원금 적립 — ')+label+' '+fmtWonX(rest)+' (플레이어 현금 아님)',a:0}]);
+if(pay<=0)pushFeed(s,'🏛️ '+label+' '+fmtWonX(rest)+' → 가문 신탁 적립 ('+(age<19?'성인 전 지급 보류':'원금 적립 · 현금 지급 아님')+')','info');
+}
+return pay;
+}
+/* [B269] 부모 땅(출생지) 보유세(재산세·종부세)는 가문 신탁 잔액에서 납부 — 세수는 신탁으로 가는데 세금을 아이 현금으로 내지 않게.
+   미성년: 보유세 전액이 부모 땅 몫. 성인: 보유세 중 부모 땅(공시가격 비중) 몫만 신탁이 부담. */
+function trustHoldingTaxPayB269(s,amtTotal){
+const p=s&&s.player;if(!p)return 0;
+if(!(p.flags&&p.flags.parentLand))return 0;
+const reg=W.REGIONS[p.regionId];const rs=s.regions&&s.regions[p.regionId];
+if(!reg||!rs||rs.owner!=='me')return 0;
+const t=parentTrustOfB269(s);if(!t||!(t.bal>0))return 0;
+let share=1;
+if(ageOf(s)>=19){
+try{const pb=propertyTaxBreakdown(s);const mine=Math.round(reg.priceEok*1e8*regionPriceMult(s,reg)*0.6*priceIndexOf(s));if(pb&&pb.published>0&&mine>0)share=Math.min(1,mine/Math.max(1,pb.published));}catch(e){share=1;}
+}
+const want=Math.round(Math.max(0,+amtTotal||0)*share);
+const pay=Math.min(want,Math.round(t.bal));
+if(pay<=0)return 0;
+t.bal-=pay;return pay;
+}
 function regionIncome(s,d){
 const p=s.player;
 let total=0;
+let parentInc269=0;
 const regionItems=[];
 const dongDeposits={};
 const fbR=familyBonus(s);const mfxR=familyMottoFx(s);
@@ -4370,8 +4451,8 @@ const sub=directSub||delegateForRegion(s,reg);
 if(directSub){
 if(inc)dongDeposits[directSub.uid]=(dongDeposits[directSub.uid]||0)+inc;
 }else if(!sub){
-total+=inc;
-if(inc)regionItems.push({k:'영토',t:reg.fullName+' 세수 (주민·기업 지방세·수수료)',a:Math.round(inc)});
+if(parentTrustRegionB269(s,reg)){parentInc269+=inc;}
+else{total+=inc;if(inc)regionItems.push({k:'영토',t:reg.fullName+' 세수 (주민·기업 지방세·수수료)',a:Math.round(inc)});}
 }
 if(sub){
 if(sub.type==='politics'){rs.support=clamp(rs.support+2+sub.level,0,100);}
@@ -4423,6 +4504,7 @@ try{settleSubFiscal(s,sub,gInc+bonus);}catch(eS2){}
 let mottoTaxBonus=0;
 const rtR=mfxR.regionTax||0;
 if(rtR>0&&total>0){mottoTaxBonus=Math.round(total*rtR);total+=mottoTaxBonus;regionItems.push({k:'영토',t:'가훈 「개척과 정복」 영토 세수 보너스 (+'+Math.round(rtR*100)+'%)',a:mottoTaxBonus});}
+if(parentInc269>0)parentTrustCreditB269(s,parentInc269,'구역 세수');
 cashDelta(p,+(total));p.lifetime.earned+=total;
 if(total!==0)ledgerAdd(s,'영토','영토 세수 수입 ('+ownedRegions(s).length+'개 구역'+(mottoTaxBonus>0?' · 가훈 보너스':'')+')',total,false,ledgerFitItems(regionItems,total));
 if(total>0)pushFeed(s,'영토 세수 수입: '+fmtWonX(total)+' (보유 '+ownedRegions(s).length+'개 구역'+(mottoTaxBonus>0?' · 가훈 보너스 포함':'')+')','money');
@@ -6487,7 +6569,7 @@ tierAiClaim:tierAiClaim,tierAiRetaliate:tierAiRetaliate,tc3DominionUpkeep:tc3Dom
 tierZoneDeputyTick:tierZoneDeputyTick,tc3NapBlocks:tc3NapBlocks,
 clothesOf:clothesOf,rankInfo:rankInfo,commandBonus:commandBonus,ownedRegions:ownedRegions,
 netWorth:netWorth,monthlyIncomeEstimate:monthlyIncomeEstimate,dividendMonthlyEstimate:dividendMonthlyEstimate,regionNetIncome:regionNetIncome,
-assetBreakdown:assetBreakdown,registerBiz:registerBiz,bizReqItems:bizReqItems,ensureBizReg:ensureBizReg,troopMoraleMult:troopMoraleMult,sanitizePending:sanitizePending,ledgerAdd:ledgerAdd,ledgerSync:ledgerSync,ledgerTrim:ledgerTrim,ledgerProtected:ledgerProtected,taxKindOfText:taxKindOfText,TROOP_UPKEEP:TROOP_UPKEEP,GANG_UPKEEP:GANG_UPKEEP,LEDGER_MAX:LEDGER_MAX,LEDGER_BIG_AMT:LEDGER_BIG_AMT,
+assetBreakdown:assetBreakdown,registerBiz:registerBiz,bizReqItems:bizReqItems,bizOpenChecklistB269:bizOpenChecklistB269,ensureBizReg:ensureBizReg,troopMoraleMult:troopMoraleMult,sanitizePending:sanitizePending,ledgerAdd:ledgerAdd,ledgerSync:ledgerSync,ledgerTrim:ledgerTrim,ledgerProtected:ledgerProtected,taxKindOfText:taxKindOfText,TROOP_UPKEEP:TROOP_UPKEEP,GANG_UPKEEP:GANG_UPKEEP,LEDGER_MAX:LEDGER_MAX,LEDGER_BIG_AMT:LEDGER_BIG_AMT,
 enrolledSubjects:enrolledSubjects,hasFurniture:hasFurniture,sleepMultOf:sleepMultOf,hasVehicle:hasVehicle,
 ensureHouseInterior:ensureHouseInterior,houseInteriorSize:houseInteriorSize,houseInteriorSizeOf:houseInteriorSizeOf,houseOwnedCount:houseOwnedCount,
 houseRoomZones:houseRoomZones,houseRoomZonesOf:houseRoomZonesOf,houseRoomOfCell:houseRoomOfCell,houseRoomStyle:houseRoomStyle,
@@ -13077,6 +13159,37 @@ items.push({key:'bizcount',label:'기존 사업체 '+req.minBizCount+'개 이상
 }
 return items;
 }
+/* [B269] 자영업 개업 체크리스트 — ① 사업자등록 → ② 상가계약 → ③ 인테리어 → ④ 영업신고 → ⑤ 개업.
+   개업 실패 때 뒤늦게 "사업자등록증 없음"이 뜨지 않도록 순서·다음 할 일을 돌려준다. */
+function bizOpenChecklistB269(s,typeId,regionId,opts){
+try{
+opts=opts||{};const p=s&&s.player;if(!p)return{ok:false,steps:[],ready:false,next:null};
+if(L.bizTypeAlias)typeId=L.bizTypeAlias(typeId);
+const bt=L.BIZ_MAP[typeId]||null;if(!bt)return{ok:false,steps:[],ready:false,next:null};
+const req=bizReqItems(s,bt,opts).filter(function(it){return it.key!=='age'&&it.key!=='adult';});
+const bizreg=req.find(function(it){return it.key==='bizreg';})||null;
+const otherUnmet=req.filter(function(it){return it.key!=='bizreg'&&!it.met;});
+let pr=null;
+if(opts.premiseUid){pr=(p.premises||[]).find(function(x){return x&&x.uid===opts.premiseUid&&!x.endedAt;})||null;}
+if(!pr){const cands=(p.premises||[]).filter(function(x){return x&&!x.endedAt&&!x.bizUid&&(x.planType===typeId||!x.planType);});if(cands.length)pr=cands[cands.length-1];}
+const ilv=pr?((pr.interior&&pr.interior.lv)||0):0;
+const ilBusy=!!(pr&&ilv>=1&&pr.interior&&pr.interior.readyAt&&pr.interior.readyAt>s.clock);
+const ilReady=!!(pr&&ilv>=1&&!ilBusy);
+const permitOk=!!(pr&&pr.permit&&pr.permit.status==='ok');
+const permitBusy=!!(pr&&pr.permit&&pr.permit.status==='applied'&&pr.permit.dueAt>s.clock);
+const opened=!!(pr&&pr.bizUid);
+const openName=opened?(((p.businesses||[]).find(function(b){return b.uid===pr.bizUid;})||{}).name||''):'';
+const steps=[
+{key:'bizreg',label:'① 사업자등록증 발급',done:!!(bizreg&&bizreg.met),cur:bizreg?String(bizreg.cur||''):'',hint:'사업 탭 > 사업자등록증 발급 (개인 무료 · 홈택스). 상가계약·인테리어·영업신고보다 먼저!'},
+{key:'premise',label:'② 상가 계약',done:!!pr,cur:pr?('계약: '+pr.name):'없음',hint:'부동산 > 상가·창업 > ① 탐색 → 이 상가로 계약'},
+{key:'interior',label:'③ 인테리어 1단',done:ilReady,cur:pr?(ilv<1?'미착공':(ilBusy?'공사 중 D-'+Math.max(0,Math.ceil((pr.interior.readyAt-s.clock)/DAY_MIN)):'완료')):'상가 계약 필요',hint:'내 상가 카드 > 인테리어 1단 (14일)'},
+{key:'permit',label:'④ 영업신고·허가',done:permitOk,cur:pr?(permitOk?'완료':(permitBusy?'심사 중 D-'+Math.max(0,Math.ceil((pr.permit.dueAt-s.clock)/DAY_MIN)):'신청 전')):'상가 계약 필요',hint:'인테리어 1단 완료 후 내 상가 카드 > 영업신고'},
+{key:'open',label:'⑤ 개업',done:opened,cur:opened?('영업 중: '+openName):'대기',hint:'④ 완료 후 내 상가 카드 > 개업 (또는 사업 탭 > 새 사업)'}
+];
+const next=steps.find(function(st){return !st.done;})||null;
+return{ok:true,typeId:typeId,name:bt.name,steps:steps,next:next?next.key:null,nextLabel:next?next.label:'개업 가능',ready:!next&&otherUnmet.length===0,blocking:otherUnmet.concat((bizreg&&!bizreg.met)?[bizreg]:[]),premiseUid:pr?pr.uid:null};
+}catch(e){return{ok:false,steps:[],ready:false,next:null};}
+}
 function x3AssetValue(s){
 const rows=[];let total=0;
 const add=function(name,v,sub){v=Math.round(v||0);if(v>0){rows.push({name:name,v:v,sub:sub});total+=v;}};
@@ -13656,7 +13769,13 @@ if(bt.adult&&!false)return { ok: false, reason: 'public_disabled', msg: '이용�
 if(ageOf(s)<19)return fail('미성년자는 창업할 수 없습니다 (성인 · 대리대표 구조도 성인부터)');
 if(p.prisonUntil>s.clock)return fail('수감 중');
 const reqUnmet=bizReqItems(s,bt,opts).filter(function(it){return!it.met&&it.key!=='license'&&it.key!=='adult';});
-if(reqUnmet.length)return fail('개업 조건 미충족: '+reqUnmet.map(function(it){return it.label+' ['+it.cur+']';}).join(' · '));
+if(reqUnmet.length){
+let _guide269='';
+if(reqUnmet.some(function(it){return it.key==='bizreg';})){
+try{const _ck269=bizOpenChecklistB269(s,typeId,regionId,opts);const _nd269=(_ck269&&_ck269.steps||[]).filter(function(st){return !st.done;}).map(function(st){return st.label;}).join(' → ');_guide269=' — 선행 순서: '+(_nd269||'① 사업자등록증 발급')+' (사업자등록증이 없으면 상가계약·인테리어·영업신고를 마쳐도 개업 불가 · 사업 탭 > 사업자등록증 발급: 개인 무료·홈택스)';}catch(eG269){_guide269=' — 사업자등록증(개인 무료·홈택스)을 먼저 발급하세요 (① 사업자등록 → ② 상가계약 → ③ 인테리어 → ④ 영업신고 → ⑤ 개업)';}
+}
+return fail('개업 조건 미충족: '+reqUnmet.map(function(it){return it.label+' ['+it.cur+']';}).join(' · ')+_guide269);
+}
 const reg=W.REGIONS[regionId];if(!reg)return fail('구역 없음');
 let _h3Pr=null,_h3Plot=null,_homeOk124=false,_h3Adj135=0;
 const _bkt124=bizPremiseBucket(bt);
@@ -13783,6 +13902,7 @@ region:reg.fullName,taxRate:bt.taxRate,date:d.y+'.'+pad(d.m)+'.'+pad(d.d),licens
 tierName:tierDef.name,tierLabel:tierDef.label,juris:juris?juris.name:null,franchise:brand?brand.name:null
 };
 pushFeed(s,'사업자등록증 발급: '+biz.name+' (사업자번호 '+regNo+' · '+tierDef.label+' '+tierDef.name+(juris?' · '+juris.name:'')+(brand?' · 가맹 '+brand.name:'')+')','good');
+try{if(!bt.illegal)taxAutoSafetyB269(s,'개업');}catch(eTa269a){}
 return ok({biz:biz,cert:cert});
 }
 function hireManager(bizUid){
@@ -13878,6 +13998,7 @@ b.sec=null;b.watch=null;
 try{markBizClosure(s,b,'폐업','대표 자진 폐업 신고','불가 — [새 사업]에서 새 사업체로 다시 개업');             }
 catch(eMbc124){b.seizedReason='대표 자진 폐업 신고';b.closureKind='폐업';b.seizedAt=s.clock;b.seizedCure='불가';}             
 b.seized=true;b.seizedAt=s.clock;b.seizedCure='불가 — [새 사업]에서 새 사업체로 다시 개업';             
+try{finPurgeSeizedB266(b);}catch(ePS266c){}
 let closedAll=false;
 try{
 closedAll=!(p.businesses||[]).some(function(x){return x&&!x.seized;});
@@ -17332,8 +17453,10 @@ unitKind:ls.unitKind,footTraffic:ls.footTraffic,grade:ls.grade,tenure:'lease',ho
 deposit:ls.deposit,monthly:ls.monthly,keyMoney:ls.keyMoney,startedAt:s.clock,endAt:s.clock+2*YEAR_MIN,renewCount:0,
 interior:{lv:0,spent:0,readyAt:0},permit:{status:'none',dueAt:0,kind:'신고'},bizUid:null,vacant:true,arrears:0,endedAt:0};
 p.premises.push(pr);
-pushFeed(s,'🏪 상가 임대차 계약 — '+ls.name+' (보증금 '+h3Won(ls.deposit)+' · 월 '+h3Won(ls.monthly)+' · 권리금 '+h3Won(ls.keyMoney)+') · 다음: 인테리어 → 영업신고','info');
-return ok({premise:pr,cost:need,listing:ls});
+pushFeed(s,'🏪 상가 임대차 계약 — '+ls.name+' (보증금 '+h3Won(ls.deposit)+' · 월 '+h3Won(ls.monthly)+' · 권리금 '+h3Won(ls.keyMoney)+') · 다음: 인테리어 → 영업신고 → 개업','info');
+let _warn269='';
+if(bt0){const _rq269=(L.bizReqOf?L.bizReqOf(bt0):bt0.req)||{};if(_rq269.reg!==null&&_rq269.reg!==undefined){const _br269=ensureBizReg(p);if(!(_br269.sole||_br269.corps.length)){_warn269='사업자등록증 미보유 — 상가계약·인테리어·영업신고를 마쳐도 개업 전에 사업자등록증(개인 무료·홈택스 · 사업 탭)이 먼저 필요합니다';pushFeed(s,'⚠️ '+_warn269+' (순서: ① 사업자등록 → ② 상가계약 → ③ 인테리어 → ④ 영업신고 → ⑤ 개업)','warn');}}}
+return ok({premise:pr,cost:need,listing:ls,warn:_warn269});
 }
 function premiseBuy(s,pid){
 const p=s&&s.player;if(!p)return fail('플레이어 없음');
@@ -17407,7 +17530,9 @@ const days=kind==='허가'?14:3;
 pr.planType=bt.id;
 pr.permit={status:'applied',kind:kind,dueAt:s.clock+days*DAY_MIN,appliedAt:s.clock};
 pushFeed(s,'📜 영업'+kind+' 신청 — '+pr.name+' ('+bt.name+' · '+days+'일 심사 · D-'+days+')','info');
-return ok({status:'applied',kind:kind,dueAt:pr.permit.dueAt,days:days,premise:pr});
+let _pw269='';
+{const _rqp269=(L.bizReqOf?L.bizReqOf(bt):bt.req)||{};if(_rqp269.reg!==null&&_rqp269.reg!==undefined){const _brp269=ensureBizReg(p);if(!(_brp269.sole||_brp269.corps.length)){_pw269='사업자등록증 미보유 — 영업신고가 끝나도 개업 전에 사업자등록증(무료·홈택스 · 사업 탭) 발급이 필요합니다';pushFeed(s,'⚠️ '+_pw269,'warn');}}}
+return ok({status:'applied',kind:kind,dueAt:pr.permit.dueAt,days:days,premise:pr,warn:_pw269});
 }
 function premiseMonthly(s,d){
 const p=s&&s.player;if(!p)return;
@@ -17438,7 +17563,7 @@ const pr=premiseFind(s,pid);if(!pr||pr.endedAt)return fail('상가 계약을 찾
 if(pr.tenure==='own')return fail('내 소유 상가입니다 — 매각·임대 전환은 [내 부동산]의 상가 카드에서 하세요');
 if(pr.bizUid){
 const b=(p.businesses||[]).find(function(x){return x.uid===pr.bizUid;});
-if(b){try{markBizClosure(s,b,'폐쇄',opts.reason||'상가 임대차 해지 — 사업장 폐업','체납 정산 후 재계약 가능');}catch(ePeB){b.seized=true;}b.premise=null;}
+if(b){try{markBizClosure(s,b,'폐쇄',opts.reason||'상가 임대차 해지 — 사업장 폐업','체납 정산 후 재계약 가능');}catch(ePeB){b.seized=true;try{finPurgeSeizedB266(b);}catch(ePS266d){}}b.premise=null;}
 pr.bizUid=null;
 }
 const refund=Math.max(0,Math.round(pr.deposit||0));
@@ -22329,7 +22454,7 @@ const p=s&&s.player;if(!p)return null;
 const owned=ownedRegions(s);if(!owned.length)return null;
 const dNow=d||dt(s.clock);
 const monthKey=dNow.y+'-'+(dNow.m<10?'0':'')+dNow.m;
-let collected=0,ownTax=0,bldTotal=0,vacTotal=0,regCount=0,busy=0;
+let collected=0,ownTax=0,bldTotal=0,vacTotal=0,regCount=0,busy=0,parentAI269=0;
 owned.forEach(function(reg){
 const rid=reg.id;const rs=s.regions&&s.regions[rid];if(!rs)return;
 const tk=ensureTerritoryTax(s,rid);if(!tk)return;
@@ -22396,8 +22521,9 @@ tk.tkStat.lastMonth=monthKey;tk.tkStat.avgEff=Math.round(avgEff*10)/10;
 tk.tkStat.aiTax=Math.round(regAI);tk.tkStat.ownTax=Math.round(regOwn);
 tk.tkStat.vacant=regVac;tk.tkStat.buildings=regBld;tk.tkStat.at=s.clock;
 tk.tkStat.lastTax=Math.round(regAI);
-ownTax+=regOwn;collected+=regAI;
+ownTax+=regOwn;if(regAI>0&&parentTrustRegionB269(s,reg))parentAI269+=regAI;else collected+=regAI;
 });
+if(parentAI269>0)parentTrustCreditB269(s,parentAI269,'건물 영토세');
 if(collected>0){
 cashDelta(p,+(collected));p.lifetime.earned+=collected;
 ledgerAdd(s,'영토','건물 영토세 수입 (영토 금고 귀속)',collected,false,[{k:'영토',t:'건물 영토세 — 내 영토의 타 세력·상인 건물 '+(bldTotal-vacTotal)+'곳 순수익에 단일 세율 과세 (이중과세 없음 · 순수익 상한 캡)',a:collected}]);
@@ -28687,6 +28813,24 @@ choices:[
 {label:'거절한다',run:function(){const s=S();pushFeed(s,'요청을 정중히 거절했습니다.','info');}}
 ]
 };
+/* [B269] 동네 소상공인 현실 이벤트 — 위생점검·단골·배달앱 수수료·임대 협상 */
+EVENTS.sb_hygiene_check269={title:'구청 위생 점검',text:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});return (b?b.name:'매장')+'에 구청 위생과 점검원이 방문했습니다. 조리장·냉장고 온도·소독 기록을 확인합니다.';},choices:[
+{label:'꼼꼼히 정비하고 응대 (₩30만)',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});const c=priceOf(s,300000);if(p.cash>=c){cashDelta(p,-(c));p.lifetime.spent+=c;}if(b){if(rnd()<0.85){b.boostUntil=s.clock+30*DAY_MIN;b.boostMult=Math.max(b.boostMult||1,1.05);pushFeed(s,'위생 점검 A등급 — '+b.name+' 한 달간 매출 +5% (위생 신뢰)','good');}else{const f=priceOf(s,500000);if(p.cash>=f){cashDelta(p,-(f));p.lifetime.spent+=f;}pushFeed(s,'위생 지적 1건 — 과태료 '+fmtWonX(f)+' 부과, 시정 후 통과','warn');}}}},
+{label:'그대로 응대',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(rnd()<0.7){pushFeed(s,'위생 점검 무사 통과 — '+((b&&b.name)||'매장'),'info');}else{const f=priceOf(s,800000);if(p.cash>=f){cashDelta(p,-(f));p.lifetime.spent+=f;}pushFeed(s,'위생법 위반 과태료 '+fmtWonX(f)+' — 시정명령','warn');}}}
+]};
+EVENTS.sb_regular269={title:'단골 손님이 데려온 손님',text:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});return '단골손님이 회사 동료들을 데리고 '+(b?b.name:'매장')+'을 찾았습니다. 단체 주문이 터질지도 모릅니다.';},choices:[
+{label:'단골 대접 — 서비스·샘플 제공 (₩10만)',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});const c=priceOf(s,100000);if(p.cash>=c){cashDelta(p,-(c));p.lifetime.spent+=c;}if(b){b.boostUntil=s.clock+30*DAY_MIN;b.boostMult=Math.max(b.boostMult||1,1.08);pushFeed(s,'단골 입소문 — '+b.name+' 한 달간 매출 +8%','good');}}},
+{label:'보통 응대',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(b){b.boostUntil=s.clock+30*DAY_MIN;b.boostMult=Math.max(b.boostMult||1,1.04);}pushFeed(s,'단골 방문 — '+((b&&b.name)||'매장')+' 소폭 반가운 한 달 (+4%)','info');}}
+]};
+EVENTS.sb_delivery_fee269={title:'배달앱 수수료 인상 통보',text:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});return '배달앱 본사가 '+(b?b.name:'매장')+'의 중개 수수료를 인상하겠다고 통보했습니다. 수수료를 그대로 내거나, 홍보비를 들여 직접 배달·전화 주문으로 돌릴 수 있습니다.';},choices:[
+{label:'수수료 인상 수용',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(b){b.boostUntil=s.clock+60*DAY_MIN;b.boostMult=Math.min(b.boostMult||1,0.96);}pushFeed(s,'배달앱 수수료 인상 수용 — '+((b&&b.name)||'매장')+' 60일간 수수료 부담(매출 −4%)','warn');}},
+{label:'직접 배달·전화 주문 홍보 (₩50만)',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});const c=priceOf(s,500000);if(p.cash>=c){cashDelta(p,-(c));p.lifetime.spent+=c;}if(b){b.boostUntil=s.clock+45*DAY_MIN;b.boostMult=Math.max(b.boostMult||1,1.05);}pushFeed(s,'전단·전화 주문 홍보 — '+((b&&b.name)||'매장')+' 45일간 매출 +5% (수수료 절약)','good');}},
+{label:'메뉴 가격 3% 인상',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(b){b.boostUntil=s.clock+60*DAY_MIN;b.boostMult=Math.max(b.boostMult||1,1.03);}pushFeed(s,'배달 메뉴 가격 3% 인상 — '+((b&&b.name)||'매장')+' 60일간 매출 +3%','info');}}
+]};
+EVENTS.sb_rent_negotiate269={title:'임대인과 임대료 협상',text:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});const pr=b&&b.premise?(p.premises||[]).find(function(x){return x&&x.uid===b.premise;}):null;return '장사가 자리 잡자 건물주가 '+(pr?pr.name:'상가')+' 갱신 협상을 제안했습니다. 협상력(사업 스탯)으로 임대료를 낮추거나 현행을 유지할 수 있습니다.'+(pr?(' · 월세 '+fmtWonX(pr.monthly)):'');},choices:[
+{label:'상생 협의 — 임대료 인하 요청',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});if(!b)return;const o=ensureBizOps(b);const ch=0.45+(p.stats.business||0)/250;if(rnd()<ch){o.rentMult=Math.max(0.7,(o.rentMult||1)*0.92);pushFeed(s,'임대료 협상 성공 — '+b.name+' 월세 부담 −8% (임대인 동의)','good');}else{o.rentMult=Math.max(0.7,(o.rentMult||1)*1.05);pushFeed(s,'임대료 협상 결렬 — '+b.name+' 월세 부담 +5%','warn');}}},
+{label:'현행 유지',run:function(params){const s=S(),p=s.player;const b=p.businesses.find(function(x){return x.uid===params.bizUid;});pushFeed(s,'임대료 현행 유지 — '+((b&&b.name)||'매장'),'info');}}
+]};
 EVENTS.tax_refund={
 title:'종합소득세 환급',text:'국세청에서 세금 환급 안내가 왔습니다. 신청할까요?',
 choices:[
@@ -28695,7 +28839,7 @@ choices:[
 ]
 };
 const AUTO_SAFE_B116={
-scam:0,friend_loan:1,health_scare:0,security_incident:2,
+scam:0,friend_loan:1,health_scare:0,security_incident:2,rent_hike:1,
 joint_raid_intel:1,night_office_ban:1,night_fire_inspect:1,night_nts_audit:2,
 biz_academy_scout:1,am_manip_probe:1,sec_insider_tip:1,nts_impeach:1,
 rail_disaster:1,credit_downgrade:1,side_job_detect:0,leave_home:2,
@@ -32634,7 +32778,7 @@ let need=owed;
 const list=(p.businesses||[]).filter(function(b){return b&&!b.seized;});
 for(let bi=0;bi<list.length&&need>0;bi++){
 const b=list[bi];const val=Math.round(bizAssetValueOf(b)*0.85);if(val<=0)continue;
-try{markBizClosure(s,b,'압류','담보(설비·사업체 자산) 강제 처분','재담보 불가 — 처분 완료');}catch(eMbc){b.seized=true;b.seizedAt=s.clock;}
+try{markBizClosure(s,b,'압류','담보(설비·사업체 자산) 강제 처분','재담보 불가 — 처분 완료');}catch(eMbc){b.seized=true;b.seizedAt=s.clock;try{finPurgeSeizedB266(b);}catch(ePS266e){}}
 recovered+=val;need-=val;
 notes.push('사업체 담보 처분 '+loanWon(val));
 }
@@ -34088,7 +34232,7 @@ function taxBillCreate(s,kind,period,due,meta){
 const p=s.player,tw=ensureTaxWin(p);const auto=!!tw.autoPay;
 if(due>0){
 tw.bill[kind]={period:period,due:due,since:s.clock,meta:meta||null};
-pushFeed(s,'홈택스 '+taxBillLabel(kind)+' 신고 안내 ('+period+') — 납부세액 '+fmtWonX(due)+' · 기한 내 미신고 시 가산세 20~40%','info');
+pushFeed(s,'홈택스 '+taxBillLabel(kind)+' 신고 안내 ('+period+') — 납부세액 '+fmtWonX(due)+' · 기한 내 미신고 시 가산세 20~40% (30일 내 미납 시 국세 체납 이관)'+(auto?'':' · 자동 납부 OFF — 세금 탭에서 켜면 기한 내 자동 납부'),'info');
 if(auto)taxSettleBill(s,kind,'normal',true);
 }else if(due<0){
 cashDelta(p,+(-due));p.lifetime.earned+=-due;tw.filed[kind]=period;tw.billed[kind]=period;
@@ -34163,10 +34307,23 @@ return taxSettleBill(s,kind,mode==='under'?'under':'normal');
 }
 return fail('신고 종류 오류');
 }
+/* [B269] 사업소득·전문직 세금 미납 함정 방지 — 개업·전문직 개원 전환 시 자동 납부 기본 ON (사용자가 직접 해제한 경우는 존중) */
+function taxAutoSafetyB269(s,where){
+try{
+const p=s&&s.player;if(!p)return false;
+if(ageOf(s)<19)return false;
+const tw=ensureTaxWin(p);
+if(tw.autoPay)return false;
+if(tw.autoPayUserB269===1)return false;
+tw.autoPay=true;tw.autoPayAutoB269=s.clock;tw.autoPayAutoWhere=where||'개업';
+pushFeed(s,'🧾 세금 자동 납부 ON ('+(where||'개업')+' 기본 안전장치) — 종합소득세·부가가치세 신고·납부를 기한 내 자동 처리해 체납·가산세(20~40%)를 막습니다. 세금 탭에서 언제든 해제할 수 있습니다.','info');
+return true;
+}catch(e){return false;}
+}
 function taxPrepayAuto(on){
 const s=S(),p=s.player;ensurePlayerExtras(p);const tw=ensureTaxWin(p);
 if(on&&ageOf(s)<19&&!(p.tax.agent||p.secOffice))return fail('성인이면 자동 납부를 바로 켤 수 있습니다 — 미성년은 세무사 고용 또는 비서실 보유 시 이용할 수 있습니다');
-tw.autoPay=!!on;
+tw.autoPay=!!on;tw.autoPayUserB269=1;
 pushFeed(s,on?'자동 납부 ON — 정기 신고·보유세·지방세 자동 신고납부 (연체·신고 실수 0%)'+((p.tax.agent||p.secOffice)?' · 세무사·비서실 연동':''):'자동 납부 해제 — 직접 신고·납부','info');
 return ok({autoPay:tw.autoPay});
 }
@@ -34330,7 +34487,8 @@ if(tw.ntsDue>0){
 if(!tw.ntsBeganAt)tw.ntsBeganAt=tw.ntsDueSince||s.clock;
 if(s.clock-tw.ntsBeganAt<TAX_LATE_CAP_MONTHS*30.44*DAY_MIN)tw.ntsDue+=Math.round(tw.ntsDue*E.ntsLateRate*30);
 if(tw.ntsDue>TAX_DUE_HARD_CAP)tw.ntsDue=TAX_DUE_HARD_CAP;
-}else tw.ntsBeganAt=0;
+if(!tw.ntsWarnB269At||s.clock-tw.ntsWarnB269At>=1*30.44*DAY_MIN){tw.ntsWarnB269At=s.clock;pushFeed(s,'🚨 국세 체납 '+fmtWonX(tw.ntsDue)+' — 연체이자 월 '+(E.ntsLateRate*30*100).toFixed(1)+'% 복리로 불어납니다. 방치하면 압류·공매로 이어집니다 — 세금 탭에서 즉시 납부하거나 자동 납부를 켜세요.','bad');}
+}else{if(tw.ntsWarnB269At)tw.ntsWarnB269At=0;tw.ntsBeganAt=0;}
 if(tw.lvtDue>0){
 if(!tw.lvtBeganAt)tw.lvtBeganAt=tw.lvtDueSince||s.clock;
 if(s.clock-tw.lvtBeganAt<LVT_LATE_CAP_MONTHS*30.44*DAY_MIN)tw.lvtDue+=Math.round(tw.lvtDue*E.lvtLateRate*30);
@@ -34380,16 +34538,16 @@ const pkey=d.y+(d.m===7?'-H1':'-H2');
 const pb=propertyTaxBreakdown(s);const amt=Math.round(pb.propertyYear/2);
 if(amt>0&&!tw.lvt.propertyPaid[pkey]){
 const minorTax=ageOf(s)<19;
-if(auto||minorTax){const _taxPay=minorTax?Math.min(amt,Math.max(0,Math.round(p.cash))):amt;if(_taxPay>0){cashDelta(p,-(_taxPay));p.lifetime.spent+=_taxPay;tw.lvtPaid=(tw.lvtPaid||0)+_taxPay;tw.lvt.propertyPaid[pkey]=_taxPay;ledgerAdd(s,'세금','재산세 ('+(d.m===7?'1기':'2기')+' · 위택스·지자체'+(minorTax?' · 보호자 대리납부':'')+')',-_taxPay,false,[{k:'세금',t:'재산세 — 공시가격 '+fmtWonX(pb.published)+' × 연 '+(pb.propertyRate*100).toFixed(2)+'% ÷ 2'+(pb.lowOneHome?' (저가 1주택 50% 완화)':'')+(minorTax?' · 미성년 보호자 대리납부':'')+' · 지급처: 지자체(위택스)',a:-_taxPay}]);pushFeed(s,'재산세 '+fmtWonX(_taxPay)+' '+(minorTax?'보호자 대리납부 — 미성년 재산 (위택스)':'자동 납부 (위택스)'),'info');}else{tw.lvt.propertyPaid[pkey]=1;if(minorTax)pushFeed(s,'재산세 '+fmtWonX(amt)+' — 미성년 보호자 대리납부 면제 처리','info');}}
-else{if(tw.lvtDue<=0)tw.lvtDueSince=s.clock;tw.lvtDue+=amt;pushFeed(s,'위택스 재산세 '+fmtWonX(amt)+' 고지 ('+(d.m===7?'1기':'2기')+') — 미납 시 연체이자·압류','warn');taxAdultNoticePush(s,pb);}
+if(auto||minorTax){const _trPayTax=trustHoldingTaxPayB269(s,amt);const _taxPay=minorTax?Math.min(Math.max(0,amt-_trPayTax),Math.max(0,Math.round(p.cash))):Math.max(0,amt-_trPayTax);if(_trPayTax>0){tw.lvtPaid=(tw.lvtPaid||0)+_trPayTax;tw.lvt.propertyPaid[pkey]=_trPayTax+_taxPay;ledgerAdd(s,'세금','재산세 ('+(d.m===7?'1기':'2기')+' · 위택스·지자체 · 가문 신탁 납부)',0,true,[{k:'세금',t:'재산세 — 공시가격 '+fmtWonX(pb.published)+' × 연 '+(pb.propertyRate*100).toFixed(2)+'% ÷ 2 · 부모 땅 보유세 몫은 가문 신탁 잔액에서 납부 (현금 변동 없음)',a:0}]);pushFeed(s,'재산세 '+fmtWonX(_trPayTax)+' — 부모 땅 보유세 몫은 가문 신탁에서 납부','info');}if(_taxPay>0){cashDelta(p,-(_taxPay));p.lifetime.spent+=_taxPay;tw.lvtPaid=(tw.lvtPaid||0)+_taxPay;tw.lvt.propertyPaid[pkey]=_trPayTax+_taxPay;ledgerAdd(s,'세금','재산세 ('+(d.m===7?'1기':'2기')+' · 위택스·지자체'+(minorTax?' · 보호자 대리납부':'')+')',-_taxPay,false,[{k:'세금',t:'재산세 — 공시가격 '+fmtWonX(pb.published)+' × 연 '+(pb.propertyRate*100).toFixed(2)+'% ÷ 2'+(pb.lowOneHome?' (저가 1주택 50% 완화)':'')+(minorTax?' · 미성년 보호자 대리납부':'')+' · 지급처: 지자체(위택스)',a:-_taxPay}]);pushFeed(s,'재산세 '+fmtWonX(_taxPay)+' '+(minorTax?'보호자 대리납부 — 미성년 재산 (위택스)':'자동 납부 (위택스)'),'info');}if(!(_trPayTax>0||_taxPay>0)){tw.lvt.propertyPaid[pkey]=1;if(minorTax)pushFeed(s,'재산세 '+fmtWonX(amt)+' — 미성년 보호자 대리납부 면제 처리','info');}}
+else{const _restPT=Math.max(0,amt-_trPayTax);if(_restPT>0){if(tw.lvtDue<=0)tw.lvtDueSince=s.clock;tw.lvtDue+=_restPT;pushFeed(s,'위택스 재산세 '+fmtWonX(_restPT)+' 고지 ('+(d.m===7?'1기':'2기')+') — 미납 시 연체이자·압류','warn');taxAdultNoticePush(s,pb);}else{tw.lvt.propertyPaid[pkey]=1;}}
 }
 }
 if(d.m===12&&d.d===1){
 const pbj=propertyTaxBreakdown(s);const jb=pbj.jongbuseYear;
 if(jb>0){
 const minorJb=ageOf(s)<19;
-if(auto||minorJb){const _jbPay=minorJb?Math.min(jb,Math.max(0,Math.round(p.cash))):jb;if(_jbPay>0){cashDelta(p,-(_jbPay));p.lifetime.spent+=_jbPay;tw.ntsPaid=(tw.ntsPaid||0)+_jbPay;ledgerAdd(s,'세금','종합부동산세 (국세청 · 12월'+(minorJb?' · 보호자 대리납부':'')+')',-_jbPay,false,[{k:'세금',t:'종합부동산세 — 공시가격 합계 '+fmtWonX(pbj.published)+' − 기본공제 '+fmtWonX(pbj.published-pbj.jbBase)+' = 과세표준 '+fmtWonX(pbj.jbBase)+' × '+(pbj.jbRate*100).toFixed(1)+'%'+(minorJb?' · 미성년 보호자 대리납부':'')+' · 지급처: 국세청',a:-_jbPay}]);pushFeed(s,'종합부동산세 '+fmtWonX(_jbPay)+' '+(minorJb?'보호자 대리납부 — 미성년 재산 (국세청)':'자동 납부 (국세청)'),'info');}else if(minorJb){pushFeed(s,'종합부동산세 '+fmtWonX(jb)+' — 미성년 보호자 대리납부 면제 처리','info');}}
-else{if((tw.ntsDue||0)<=0)tw.ntsDueSince=s.clock;tw.ntsDue=(tw.ntsDue||0)+jb;pushFeed(s,'국세청 종합부동산세 '+fmtWonX(jb)+' 고지 (12월 · 공시가격 '+fmtWonX(pbj.published)+' · 과세표준 '+fmtWonX(pbj.jbBase)+' × '+(pbj.jbRate*100).toFixed(1)+'%) — 홈택스 국세 체납 납부','warn');taxAdultNoticePush(s,pbj);}
+if(auto||minorJb){const _trPayJb=trustHoldingTaxPayB269(s,jb);const _jbPay=minorJb?Math.min(Math.max(0,jb-_trPayJb),Math.max(0,Math.round(p.cash))):Math.max(0,jb-_trPayJb);if(_trPayJb>0){tw.ntsPaid=(tw.ntsPaid||0)+_trPayJb;ledgerAdd(s,'세금','종합부동산세 (국세청 · 12월 · 가문 신탁 납부)',0,true,[{k:'세금',t:'종합부동산세 — 공시가격 합계 '+fmtWonX(pbj.published)+' − 기본공제 '+fmtWonX(pbj.published-pbj.jbBase)+' = 과세표준 '+fmtWonX(pbj.jbBase)+' × '+(pbj.jbRate*100).toFixed(1)+'% · 부모 땅 보유세 몫은 가문 신탁 잔액에서 납부 (현금 변동 없음)',a:0}]);pushFeed(s,'종합부동산세 '+fmtWonX(_trPayJb)+' — 부모 땅 보유세 몫은 가문 신탁에서 납부','info');}if(_jbPay>0){cashDelta(p,-(_jbPay));p.lifetime.spent+=_jbPay;tw.ntsPaid=(tw.ntsPaid||0)+_jbPay;ledgerAdd(s,'세금','종합부동산세 (국세청 · 12월'+(minorJb?' · 보호자 대리납부':'')+')',-_jbPay,false,[{k:'세금',t:'종합부동산세 — 공시가격 합계 '+fmtWonX(pbj.published)+' − 기본공제 '+fmtWonX(pbj.published-pbj.jbBase)+' = 과세표준 '+fmtWonX(pbj.jbBase)+' × '+(pbj.jbRate*100).toFixed(1)+'%'+(minorJb?' · 미성년 보호자 대리납부':'')+' · 지급처: 국세청',a:-_jbPay}]);pushFeed(s,'종합부동산세 '+fmtWonX(_jbPay)+' '+(minorJb?'보호자 대리납부 — 미성년 재산 (국세청)':'자동 납부 (국세청)'),'info');}else if(!(_trPayJb>0)&&minorJb){pushFeed(s,'종합부동산세 '+fmtWonX(jb)+' — 미성년 보호자 대리납부 면제 처리','info');}}
+else{const _restJB=Math.max(0,jb-_trPayJb);if(_restJB>0){if((tw.ntsDue||0)<=0)tw.ntsDueSince=s.clock;tw.ntsDue=(tw.ntsDue||0)+_restJB;pushFeed(s,'국세청 종합부동산세 '+fmtWonX(_restJB)+' 고지 (12월 · 공시가격 '+fmtWonX(pbj.published)+' · 과세표준 '+fmtWonX(pbj.jbBase)+' × '+(pbj.jbRate*100).toFixed(1)+'%) — 홈택스 국세 체납 납부','warn');taxAdultNoticePush(s,pbj);}}
 }
 }
 if((d.m===6||d.m===12)&&d.d===1){
