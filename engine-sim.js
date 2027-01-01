@@ -500,6 +500,8 @@ const e=p.edu;
 if(e.csat===undefined)e.csat=null;
 if(e.csatBest===undefined)e.csatBest=null;
 if(typeof e.csatPrep!=='number')e.csatPrep=0;
+if(!Array.isArray(e.admissions))e.admissions=[];/* [B254] 합격·등록 포기 이력 */
+if(typeof e.dropoutCount!=='number')e.dropoutCount=0;/* [B254] 자퇴 횟수 */
 if(typeof e.schoolDays!=='number')e.schoolDays=0;/* [B252] 구세이브 등교일수 기본값 */
 if(typeof e.csatAttempts!=='number')e.csatAttempts=0;
 if(typeof e.csatNextAt!=='number')e.csatNextAt=0;
@@ -8183,12 +8185,73 @@ cdDays:cdDays,chance:chance,msg:msg,effects:labels,exposed:exposed,
 corruption:corrupt,cdUntil:p.job.powerCd[cdKey]
 });
 }
-function enterUniversity(majorId,tierId){
+/* [B254] 대학 합격 확인 모달 — 자격 통과 후 즉시 입학하지 않고 합격 정보(미리보기)를 반환 → 사용자가 [🎓 입학하기]를 눌러야 실제 입학 */
+function univScholarshipPreview(s,p,tid){
+if((p.edu.gpa||0)>=70&&!(p.edu.penalties>0))return tid==='S'?5000000:tid==='A'?4000000:3000000;
+return 0;
+}
+function previewUnivAdmission(kind,majorId,tierId,extra){
+const s=S(),p=s&&s.player;if(!p||!p.edu)return null;
+ensureEduExtras(p);
+const ex=extra||{};const td=tierDefOf(tierId)||{};
+if(kind==='academy'){
+const ac=(L.ACADEMY_MAP&&L.ACADEMY_MAP[majorId])||ex.academy||{};
+return{kind:'academy',mode:'academy',school:ac.name||'사관학교·경찰대학',tier:'ACAD',tierLabel:td.label||'사관학교·경찰대학',majorId:ac.id||majorId,major:ac.name||'',years:ac.years||4,months:0,tuition:0,scholarship:0,stipend:priceOf(s,ac.stipend||0),entryGrade:1};
+}
+if(kind==='special'){
+const sp=(L.SPECIAL_UNIV_MAP&&L.SPECIAL_UNIV_MAP[ex.specialId||majorId])||{};
+const mjS=L.MAJOR_MAP[majorId]||{};
+return{kind:'special',mode:'fresh',specialId:sp.id||ex.specialId||'',school:sp.name||'과기특성화대학',tier:'TECH',tierLabel:td.label||'과기특성화대학',majorId:majorId,major:mjS.name||'',years:mjS.years||4,months:0,tuition:priceOf(s,effectiveTuitionOf(majorId,'TECH')),scholarship:0,entryGrade:1};
+}
+const mj=L.MAJOR_MAP[majorId]||{};
+if(kind==='advanced'){
+return{kind:'advanced',mode:'advanced',school:schoolNameOf(s,'D',0),tier:'D',tierLabel:'전문대 전공심화',majorId:majorId,major:mj.name||'',years:(mj.years||2)+2,months:(mj.years||2)*12,tuition:priceOf(s,effectiveTuitionOf(majorId,'D')),scholarship:0,entryGrade:3};
+}
+const base={kind:kind,mode:kind,school:schoolNameOf(s,tierId,0),tier:tierId||'',tierLabel:td.label||'',majorId:majorId,major:mj.name||'',years:mj.years||4,months:kind==='transfer'?24:0,tuition:priceOf(s,effectiveTuitionOf(majorId,tierId||'A')),scholarship:0,entryGrade:kind==='transfer'?3:1};
+if(kind==='fresh')base.scholarship=univScholarshipPreview(s,p,tierId);
+return base;
+}
+function declineUnivAdmission(pv){
+const s=S(),p=s.player;ensureEduExtras(p);
+if(!pv||!pv.school)return fail('합격 정보가 없습니다');
+if(!Array.isArray(p.edu.admissions))p.edu.admissions=[];
+const rec={id:'ad_'+(p.edu.admissions.length+1)+'_'+Math.round(s.clock/1440),at:s.clock,kind:pv.kind||'fresh',mode:pv.mode||pv.kind||'fresh',school:pv.school,tier:pv.tier||'',tierLabel:pv.tierLabel||'',majorId:pv.majorId||'',major:pv.major||'',tuition:pv.tuition||0,scholarshipDeclined:pv.scholarship||0,status:'declined'};
+p.edu.admissions.push(rec);if(p.edu.admissions.length>30)p.edu.admissions.shift();
+p.edu.declinedCount=(p.edu.declinedCount||0)+1;
+pushFeed(s,'🎓 '+pv.school+' '+(pv.major||'')+' 합격 — 등록을 포기했습니다 (등록 포기 '+p.edu.declinedCount+'회 · 입학·장학금 미지급)','info');
+return ok({declined:true,record:rec,declinedCount:p.edu.declinedCount});
+}
+function dropoutUniversity(opts){
+const s=S(),p=s.player;ensureEduExtras(p);
+if(p.edu.stage!=='univ')return fail('대학교 재학 중에만 자퇴할 수 있습니다');
+const acD=p.edu.academy?((L.ACADEMY_MAP||{})[p.edu.academy]||null):null;
+const mjD=acD?null:((L.MAJOR_MAP||{})[p.edu.major]||null);
+const schoolD=acD?acD.name:schoolNameOf(s,p.edu.schoolTier||'D',0);
+const majorD=acD?acD.name:(mjD?mjD.name:'');
+const monthsD=p.edu.univMonths||0;
+const tierD=p.edu.schoolTier||(acD?'ACAD':'');
+if(!(opts&&opts.confirmed)){
+return ok({needConfirm:true,preview:{kind:'dropout',school:schoolD,major:majorD,months:monthsD,tier:tierD,academy:!!acD}});
+}
+const prevDegD=p.edu.degree;const degCountD=(p.edu.degrees||[]).length;
+p.edu.stage='grad';
+p.edu.major=null;p.edu.schoolTier=null;p.edu.academy=null;p.edu.univMonths=0;p.edu.leave=null;
+p.edu.mode=null;p.edu.special=null;p.edu.specialUniv=null;p.edu.college=null;p.edu.freeMajor=null;p.edu.entryGrade=null;p.edu.entryAt=0;p.edu.gpaAtEntry=0;p.edu.csatAtEntry=null;
+p.edu.advancedBaseMonths=0;p.edu.advancedYears=0;p.edu.advancedFrom=null;
+p.edu.electives=[];
+p.edu.degree=prevDegD;
+p.edu.dropoutCount=(p.edu.dropoutCount||0)+1;
+p.edu.lastDropout={at:s.clock,school:schoolD,major:majorD,months:monthsD,tier:tierD,dropoutCount:p.edu.dropoutCount};
+pushFeed(s,'🚪 자퇴 — '+schoolD+' '+majorD+' (재학 '+monthsD+'개월 초기화 · 자퇴 '+p.edu.dropoutCount+'회 · 보유 학위 '+degCountD+'개·최고 학력 보존)','warn');
+return ok({droppedOut:true,dropoutCount:p.edu.dropoutCount,months:monthsD,degrees:degCountD,degree:prevDegD});
+}
+function enterUniversity(majorId,tierId,opts){
 const s=S(),p=s.player;ensureEduExtras(p);
 if(L.ACADEMY_MAP&&L.ACADEMY_MAP[majorId]){
 const chk=checkAcademyReq(s,majorId);
 if(!chk.ok)return fail(chk.reasons.join(', '));
 const ac=chk.academy;
+if(!(opts&&opts.confirmed))return ok({needConfirm:true,preview:previewUnivAdmission('academy',majorId,null)});/* [B254] 합격 확인 모달 */
 if(p.military&&p.military.status==='serving'&&!p.edu.academy){
 const milFrom=p.military.branch||'active';
 p.military={status:'done',branch:'officer',startClock:p.military.startClock||s.clock,endClock:s.clock,academyId:ac.id,convertedFrom:milFrom};
@@ -8225,6 +8288,7 @@ if((p.edu.gpa||0)+gpaB<tc.gpa)return fail('내신 미달 — '+mj.name+' '+tc.gp
 return fail('수능 등급 미달 — '+mj.name+' 커트라인 '+tc.cut+'등급 이내 (내 수능 '+cs.grade+'등급 · 백분위 '+cs.percentile+') · 재수(수능 재응시) 후 다시 도전하거나 바로 취업·알바를 선택하세요');
 }
 }
+if(!(opts&&opts.confirmed))return ok({needConfirm:true,preview:previewUnivAdmission('fresh',majorId,tid)});/* [B254] 합격 확인 모달 */
 p.edu.stage='univ';p.edu.major=majorId;p.edu.schoolTier=tid;p.edu.college=mj.college;
 p.edu.special=null;p.edu.mode='fresh';p.edu.entryGrade=1;p.edu.entryAt=s.clock;
 p.edu.gpaAtEntry=p.edu.gpa||0;p.edu.csatAtEntry=csatBestOf(s);
@@ -8243,7 +8307,7 @@ pushFeed(s,schoolNameOf(s,tid,0)+'('+tid+'티어) '+mj.name+' 입학! ('+mj.year
 try{if(p.tierId==='dirt'){const _t170=L.TIERS[p.tierId]||L.TIERS.middle;const _sup170=(_t170.passive&&_t170.passive.tuitionSupport)||0;if(_sup170<0.5){p.edu.aidGuideB170=1;pushFeed(s,'🎓 첫 학기 학자금 안내 — 흙수저 학부생은 국가장학금 I유형(등록금 50%)이 자동 적용되고, 부족분은 학자금대출(ICL · 재학 중 이자 유예 · 취업 후 상환)이 자동 연결됩니다. 등록금 마련을 위해 일찍 일하고 싶다면 [커리어 → 학업 → 휴학] 후 전일제 취업이 가능합니다(흙수저는 첫 학기부터 휴학 가능).','info');}}}catch(eB170Guide){}
 return ok({tier:tid,school:schoolNameOf(s,tid,0),major:majorId});
 }
-function reenterUniversity(majorId,tierId){
+function reenterUniversity(majorId,tierId,opts){
 const s=S(),p=s.player;ensureEduExtras(p);
 if(p.edu.stage==='univ')return fail('이미 재학 중입니다');
 if(p.edu.stage==='grad_m'||p.edu.stage==='grad_p')return fail('대학원 재학 중에는 재입학할 수 없습니다');
@@ -8263,6 +8327,7 @@ if(!cs)return fail('수능 성적이 없습니다 — 신입 재입학은 수능
 return fail('수능 등급 미달 — '+mj.name+' '+univCutsText(majorId)+' (내 수능 '+cs.grade+'등급)');
 }
 }
+if(!(opts&&opts.confirmed))return ok({needConfirm:true,preview:previewUnivAdmission('reentry',majorId,tid)});/* [B254] 합격 확인 모달 */
 const prevDeg=p.edu.degree;
 p.edu.stage='univ';p.edu.major=majorId;p.edu.schoolTier=tid;p.edu.college=mj.college;
 p.edu.special=null;p.edu.mode='reentry';p.edu.entryGrade=1;p.edu.entryAt=s.clock;
@@ -8274,7 +8339,7 @@ p.edu.degree=prevDeg;
 pushFeed(s,'재입학! '+schoolNameOf(s,tid,0)+'('+tid+'티어) '+mj.name+' 신입 ('+p.edu.reentryCount+'번째 학사 과정 · 이전 학위 '+(p.edu.degrees||[]).length+'개 보존)','good');
 return ok({tier:tid,mode:'reentry',reentryCount:p.edu.reentryCount,degrees:(p.edu.degrees||[]).length});
 }
-function enterAdvancedMajor(majorId){
+function enterAdvancedMajor(majorId,opts){
 const s=S(),p=s.player;ensureEduExtras(p);
 if(p.edu.stage==='univ'||p.edu.stage==='grad_m'||p.edu.stage==='grad_p')return fail('이미 학업 과정 중입니다');
 if(p.prisonUntil>s.clock||p.prison)return fail('수감 중에는 진학할 수 없습니다');
@@ -8286,6 +8351,7 @@ const assoc=(p.edu.degrees||[]).filter(function(d){return d&&d.degree==='associa
 if(!assoc.length)return fail('전문학사(전문대 졸업) 학위가 있어야 전공심화과정에 진학할 수 있습니다');
 if(!assoc.some(function(d){return d.majorId===majorId;}))return fail(mj.name+' 전문학사 학위자만 전공심화과정에 진학할 수 있습니다');
 if((p.edu.advancedCount||0)>=1)return fail('전공심화과정은 1회만 이수할 수 있습니다');
+if(!(opts&&opts.confirmed))return ok({needConfirm:true,preview:previewUnivAdmission('advanced',majorId,'D')});/* [B254] 합격 확인 모달 */
 const base=mj.years*12;
 p.edu.stage='univ';p.edu.major=majorId;p.edu.schoolTier='D';p.edu.college='college';
 p.edu.special=null;p.edu.mode='advanced';p.edu.entryGrade=3;p.edu.entryAt=s.clock;
@@ -8297,7 +8363,7 @@ if(!Array.isArray(p.edu.electives))p.edu.electives=[];
 pushFeed(s,'🎓 전공심화과정 진학! '+schoolNameOf(s,'D',0)+'(D티어) '+mj.name+' — 3학년 편입(24개월) · 졸업 시 4년제 학사 학위','good');
 return ok({mode:'advanced',major:majorId,tier:'D',months:24,baseMonths:base});
 }
-function transferUniversity(majorId,tierId){
+function transferUniversity(majorId,tierId,opts){
 const s=S(),p=s.player;ensureEduExtras(p);
 if(p.edu.stage==='univ')return fail('이미 재학 중입니다');
 if(p.edu.stage==='grad_m'||p.edu.stage==='grad_p')return fail('대학원 재학 중에는 편입할 수 없습니다');
@@ -8333,6 +8399,7 @@ if(passesT(t)){tid=t;break;}
 }
 }
 if(!tid)return fail('편입 요건 미달 — '+mj.name+' 편입 컷 '+univCutsText(majorId)+' 기준 완화(+1등급)에도 미달합니다 (내신 '+Math.round(p.edu.gpa||0)+'점)');
+if(!(opts&&opts.confirmed))return ok({needConfirm:true,preview:previewUnivAdmission('transfer',majorId,tid)});/* [B254] 합격 확인 모달 */
 p.edu.stage='univ';p.edu.major=majorId;p.edu.schoolTier=tid;p.edu.college=mj.college;
 p.edu.special=null;p.edu.mode='transfer';p.edu.entryGrade=3;p.edu.entryAt=s.clock;
 p.edu.gpaAtEntry=p.edu.gpa||0;p.edu.csatAtEntry=csatBestOf(s);
@@ -8384,7 +8451,7 @@ const mth=((p.edu.mastery||{}).math||0),sci=((p.edu.mastery||{}).sci||0);
 if((mth+sci)/2<60)reasons.push('수학·과학 숙련 평균 60% 이상 (현재 '+Math.round((mth+sci)/2)+'%)');
 return{ok:reasons.length===0,reasons:reasons};
 }
-function enterSpecialUniv(specialId,majorId){
+function enterSpecialUniv(specialId,majorId,opts){
 const s=S(),p=s.player;ensureEduExtras(p);
 const sp=L.SPECIAL_UNIV_MAP[specialId];if(!sp)return fail('없는 과기특성화 대학');
 if(p.prisonUntil>s.clock||p.prison)return fail('수감 중에는 진학할 수 없습니다');
@@ -8392,6 +8459,7 @@ if(!majorId)return fail('전공을 선택하세요 — '+sp.majors.join('·'));
 const chk=checkTechReq(s,specialId,majorId);
 if(!chk.ok)return fail(chk.reasons.join(', '));
 const mj=L.MAJOR_MAP[majorId];
+if(!(opts&&opts.confirmed))return ok({needConfirm:true,preview:previewUnivAdmission('special',majorId,'TECH',{specialId:specialId})});/* [B254] 합격 확인 모달 */
 p.edu.stage='univ';p.edu.major=majorId;p.edu.schoolTier='TECH';p.edu.college=mj?mj.college:'engineering';
 p.edu.special='tech';p.edu.specialUniv=specialId;p.edu.mode='fresh';p.edu.entryGrade=1;p.edu.entryAt=s.clock;
 p.edu.gpaAtEntry=p.edu.gpa||0;p.edu.csatAtEntry=csatBestOf(s);
@@ -43100,7 +43168,7 @@ finAct:function(kind,arg,arg2,num){return finAct(S(),kind,arg,arg2,num);},
 setSpeed:setSpeed,skipDays:skipDays,skipToNextYear:skipToNextYear,skipOneYear:skipOneYear,
 sleep:sleep,eat:eat,exercise:exercise,study:study,workParttime:workParttime,socialize:socialize,
 setElectives:setElectives,toggleElective:toggleElective,setAfterSchool:setAfterSchool,enterUniversity:enterUniversity,changeMajor:changeMajor,
-reenterUniversity:reenterUniversity,transferUniversity:transferUniversity,declareMajor:declareMajor,enterAdvancedMajor:enterAdvancedMajor,applyLeave:applyLeave,resumeUniv:resumeUniv,enterSpecialUniv:enterSpecialUniv,
+reenterUniversity:reenterUniversity,transferUniversity:transferUniversity,declareMajor:declareMajor,enterAdvancedMajor:enterAdvancedMajor,applyLeave:applyLeave,resumeUniv:resumeUniv,enterSpecialUniv:enterSpecialUniv,dropoutUniversity:dropoutUniversity,declineUnivAdmission:declineUnivAdmission,previewUnivAdmission:previewUnivAdmission,
 studyCsat:studyCsat,takeCsat:takeCsat,enterGradSchool:enterGradSchool,setGradFunding:setGradFunding,monetaryRate:monetaryRate,
 jobWork:jobWork,useJobPower:useJobPower,
 applyJob:applyJob,quitJob:quitJob,signOnClawback:signOnClawback,takePromotionExam:takePromotionExam,takeAppointment:takeAppointment,setNtsDept:setNtsDept,
@@ -43419,6 +43487,7 @@ sim.eduPrestigeOf=eduPrestigeOf;sim.eduBestTierOf=eduBestTierOf;sim.eduNetworkOf
 sim.hasMajor=hasMajor;sim.hasAnyMajor=hasAnyMajor;sim.univQualifies=univQualifies;sim.bestTierFor=bestTierFor;sim.tierCutOf=tierCutOf;sim.univCutsText=univCutsText;
 sim.effectiveTuitionOf=effectiveTuitionOf;sim.transferCutOf=transferCutOf;sim.checkTechReq=checkTechReq;sim.ensureEduTier=ensureEduTier;sim.inferLegacyTier=inferLegacyTier;sim.tierDefOf=tierDefOf;sim.schoolNameOf=schoolNameOf;sim.semesterGrow=semesterGrow;
 sim.dFastTrackOf=dFastTrackOf;sim.fieldExpMonthsOf=fieldExpMonthsOf;sim.hasAssociateDegree=hasAssociateDegree;sim.hasBachelorDegree=hasBachelorDegree;sim.enterAdvancedMajor=enterAdvancedMajor;sim.advancedTargetMonths=advancedTargetMonths;sim.advancedYearOf=advancedYearOf;
+sim.dropoutUniversity=dropoutUniversity;sim.declineUnivAdmission=declineUnivAdmission;sim.previewUnivAdmission=previewUnivAdmission;
 sim.jobDirectory=jobDirectory;sim.jobDirCatOf=jobDirCatOf;sim.jobDirCatNameOf=jobDirCatNameOf;sim.JOB_DIR_CATS_B156=JOB_DIR_CATS;sim.jobActivitiesOf=jobActivitiesOf;sim.jobActSummary=jobActSummary;
 sim.jobPowersOf=jobPowersOf;sim.useJobPower=useJobPower;sim.jobPowerPreview=jobPowerPreview;sim.jobPowerCdLeft=jobPowerCdLeft;sim.resetJobPowers=resetJobPowers;sim.applyJobPowerEffects=applyJobPowerEffects;sim.ensureJobPowers=ensureJobPowers;sim.adultAllowed=adultAllowed;sim.POWER_HANDLERS=POWER_HANDLERS;sim.JOB_POWER_DAILY_CAP=JOB_POWER_DAILY_CAP;sim.promoteJob=promoteJob;
 sim.b155={v:155,entryKind:b155EntryKind,nextCareerIdx:b155NextCareerIdx,hasSplit:b155HasSplit,label:b155EntryLabel,gate:b155Gate,gateMsg:b155GateMsg,kindLabel:B155_KIND_LABEL,postGroupReady:b155PostGroupReady};                    
