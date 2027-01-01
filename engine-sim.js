@@ -2163,7 +2163,8 @@ const text=typeof def.text==='function'?def.text(params||{}):(def.text||'');
 const chs=typeof def.choices==='function'?def.choices(params||{}):def.choices;
 if(!Array.isArray(chs)||!chs.length){console.warn('empty event skipped',defId);return null;}
 const labels=chs.map(function(c){return(c&&c.label!=null)?String(c.label):'계속';});
-const item={uid:uidv,defId:defId,params:params||{},title:def.title||'이벤트',text:String(text==null?'':text),choices:labels};
+const _disB253=chs.map(function(c){return!!(c&&c.disabled);});
+const item={uid:uidv,defId:defId,params:params||{},title:def.title||'이벤트',text:String(text==null?'':text),choices:labels};if(_disB253.some(function(x){return x;}))item.disabled=_disB253;
 s.pending.push(item);
 try{if(sim.onWake)sim.onWake();}catch(eOP){}
 return item;
@@ -2194,6 +2195,7 @@ if(!ev.uid)ev.uid='e'+(s.nextUid++);
 if(!ev.title)ev.title=def.title||'이벤트';
 if(ev.text==null)ev.text=typeof def.text==='function'?def.text(ev.params||{}):(def.text||'');
 ev.choices=chs.map(function(c){return(c&&c.label!=null)?String(c.label):'계속';});
+{const _disB253=chs.map(function(c){return!!(c&&c.disabled);});if(_disB253.some(function(x){return x;}))ev.disabled=_disB253;else delete ev.disabled;}
 keep.push(ev);
 }catch(err){dropped++;}
 }
@@ -27348,9 +27350,12 @@ return(pO&&(pO.tierId==='orphan'||pO.orphan))?'성인이 되었습니다. 보육
 },
 choices:function(){
 const s=S(),pO=s.player;const orphanO=!!(pO&&(pO.tierId==='orphan'||pO.orphan));const g=L.HOUSING_MAP.goshiwon,o=L.HOUSING_MAP.oneroom;
+/* [B253] 현금이 보증금보다 적으면 그 선택지는 아예 비활성화(disabled) — 원룸 선택 시 고시원 자동 fallback 제거 */
+const gNeed=priceOf(s,(g&&g.deposit)||0),oNeed=priceOf(s,(o&&o.deposit)||5000000),cashO=(pO&&pO.cash)||0;
+const gShort=gNeed>0&&cashO<gNeed,oShort=cashO<oNeed;
 return[
-{label:'고시원으로 독립 (보증금 '+fmtWonX(priceOf(s,g.deposit||0))+' · 월 '+fmtWonX(priceOf(s,g.monthly||0))+')',run:function(){const s=S(),p=s.player;p.housing.id='goshiwon';p.flags.leaveHome=true;try{housingReflectLegacyBox(s,'goshiwon');}catch(eIg){}pushFeed(s,'고시원으로 독립했습니다.','info');}},
-{label:'원룸으로 독립 (보증금 '+fmtWonX(priceOf(s,o.deposit||0))+' · 월 '+fmtWonX(priceOf(s,o.monthly||0))+')',run:function(){const s=S(),p=s.player;const need=priceOf(s,(L.HOUSING_MAP.oneroom&&L.HOUSING_MAP.oneroom.deposit)||5000000);if(p.cash<need){p.housing.id='goshiwon';pushFeed(s,'자금 부족으로 고시원으로 독립했습니다.','warn');}else{cashDelta(p,-(need));p.lifetime.spent+=need;p.housing.id='oneroom';try{housingReflectLegacyBox(s,'oneroom');}catch(eIo){}pushFeed(s,'원룸으로 독립했습니다.','good');}p.flags.leaveHome=true;}},
+{label:'고시원으로 독립 (보증금 '+fmtWonX(priceOf(s,g.deposit||0))+' · 월 '+fmtWonX(priceOf(s,g.monthly||0))+')'+(gShort?' (보증금 부족)':''),disabled:gShort,run:function(){const s=S(),p=s.player;const need=priceOf(s,(L.HOUSING_MAP.goshiwon&&L.HOUSING_MAP.goshiwon.deposit)||0);if(need>0&&p.cash<need)return fail('보증금 부족');p.housing.id='goshiwon';p.flags.leaveHome=true;try{housingReflectLegacyBox(s,'goshiwon');}catch(eIg){}pushFeed(s,'고시원으로 독립했습니다.','info');}},
+{label:'원룸으로 독립 (보증금 '+fmtWonX(priceOf(s,o.deposit||0))+' · 월 '+fmtWonX(priceOf(s,o.monthly||0))+')'+(oShort?' (보증금 부족)':''),disabled:oShort,run:function(){const s=S(),p=s.player;const need=priceOf(s,(L.HOUSING_MAP.oneroom&&L.HOUSING_MAP.oneroom.deposit)||5000000);if(p.cash<need)return fail('보증금 부족');cashDelta(p,-(need));p.lifetime.spent+=need;p.housing.id='oneroom';try{housingReflectLegacyBox(s,'oneroom');}catch(eIo){}pushFeed(s,'원룸으로 독립했습니다.','good');p.flags.leaveHome=true;}},
 orphanO
 ?{label:'보육원에 머무르며 자립 준비 (보호종료 후 자립수당·LH 주택 신청 · 매월 스트레스 +2)',run:function(){const s=S(),p=s.player;p.flags.leaveHome=true;pushFeed(s,'보육원에 머무르며 자립을 준비합니다.','info');}}
 :{label:'부모님 집에 머무르기 (매월 스트레스 +2)',run:function(){const s=S(),p=s.player;p.flags.leaveHome=true;pushFeed(s,'부모님 집에 머무르기로 했습니다.','info');}}
@@ -28331,9 +28336,10 @@ if(!n)return 0;
 let pick=-1;
 if(Object.prototype.hasOwnProperty.call(AUTO_SAFE_B116,defId))pick=AUTO_SAFE_B116[defId];
 if(!(pick>=0&&pick<n))pick=-1;
+if(pick>=0&&chs[pick]&&chs[pick].disabled)pick=-1;/* [B253] 비활성 선택지 자동 선택 금지 */
 if(pick<0&&n>1){
 for(let i=0;i<n;i++){
-const c=chs[i];const src=(c&&c.run)?String(c.run):'';
+const c=chs[i];if(c&&c.disabled)continue;const src=(c&&c.run)?String(c.run):'';
 if(!AUTO_RISKY_SRC_B116.test(src)){pick=i;break;}
 }
 }
