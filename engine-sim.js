@@ -3826,20 +3826,24 @@ pushFeed(s,'병력 유지비 미납('+fmtWonX(unpaid)+') — 사기 '+Math.round
 if(p.flags.parentBusiness&&age<45){cashDelta(p,+(3000000));p.lifetime.earned+=3000000;ledgerAdd(s,'가족','부모 사업체 배당',3000000,false,[{k:'가족',t:'부모님 사업체 월 배당금 (가족 사업체 지급)',a:3000000}]);}
 if(p.rival)p.rival.power=round2(p.rival.power+0.4);
 if(p.edu.stage==='univ'&&!p.edu.academy&&p.edu.major&&(d.m===3||d.m===9)&&!(p.edu.leave&&p.edu.leave.active)){
+ensureEduExtras(p);
 const mj=L.MAJOR_MAP[p.edu.major];
 const tier=L.TIERS[p.tierId]||L.TIERS.middle;
 let support=(tier.passive&&tier.passive.tuitionSupport)||0;
-                                                                                  
+
 let _b170NatSch=0;
 if(p.tierId==='dirt'&&support<0.5)_b170NatSch=0.5;
 if(_b170NatSch>0)support=Math.min(1,support+_b170NatSch);
-const pay=Math.round(priceOf(s,effectiveTuitionOf(p.edu.major,p.edu.schoolTier||'A'))*(1-support));                
+const _b259FullTuition=priceOf(s,effectiveTuitionOf(p.edu.major,p.edu.schoolTier||'A'));
+const pay=Math.round(_b259FullTuition*(1-support));
+/* [B259] 국가장학금 누적 기록 — 3·9월 학기 청구 시 I유형 수혜액 누적·수혜 학기 수 */
+if(_b170NatSch>0){const _b259Nat=Math.round(_b259FullTuition*_b170NatSch);p.edu.natScholarshipTotal=Math.round((Number.isFinite(p.edu.natScholarshipTotal)?p.edu.natScholarshipTotal:0)+_b259Nat);p.edu.natScholarshipSemesters=(p.edu.natScholarshipSemesters||0)+1;}
 const schNm=schoolNameOf(s,p.edu.schoolTier||'A',0);
 const semLabelP1=d.m===3?'1학기':'2학기';
 let payAvailP1=Math.max(0,Math.floor(Number.isFinite(p.cash)?p.cash:0));
 let payNowP1=Math.min(pay,payAvailP1);
 let payShortP1=Math.max(0,pay-payNowP1);
-                                                                                                                 
+
 let _b170Loan=null;
 if(payShortP1>0){
 _b170Loan=b170AutoStudentLoan(s,payShortP1);
@@ -3856,10 +3860,13 @@ ledgerAdd(s,'교육','대학 등록금 ('+semLabelP1+')'+(payShortP1>0?' — 일
 if(payShortP1>0){
 p.edu.tuitionArrears=Math.round((Number.isFinite(p.edu.tuitionArrears)?p.edu.tuitionArrears:0)+payShortP1);
 pushFeed(s,'⚠️ 대학 등록금 미납 '+fmtWonX(payShortP1)+' — 잔액 부족으로 납부 실패 · 등록금 체납 누적 '+fmtWonX(p.edu.tuitionArrears)+' ('+schNm+' · '+semLabelP1+(payNowP1>0?' · 일부 납부 '+fmtWonX(payNowP1):'')+(_b170NatSch>0?' · 국가장학금 '+Math.round(_b170NatSch*100)+'% 적용':'')+')','warn');
+/* [B259] 등록금 체납 규칙 현실화 — 1학기 미납: 경고·유예 / 연속 2학기 미납: 미등록 제적 */
+if(!applyTuitionArrearsRule(s)){try{semesterGrow(s,mj,p.edu.schoolTier||'A');}catch(eSg){}}
 }else{
+p.edu.unpaidSemesters=0;
 pushFeed(s,'대학 등록금 '+fmtWonX(pay)+' 납부 ('+schNm+' · 지원 '+Math.round(support*100)+'%)'+(_b170NatSch>0?' · 국가장학금 '+Math.round(_b170NatSch*100)+'% 자동':'')+(_b170Loan&&_b170Loan.ok?' · 학자금대출(ICL) '+fmtWonX(_b170Loan.amount||0)+' 자동 연결':'')+'','info');
-}
 try{semesterGrow(s,mj,p.edu.schoolTier||'A');}catch(eSg){}
+}
 }
 if((p.edu.stage==='grad_m'||p.edu.stage==='grad_p')&&(d.m===3||d.m===9)){
 ensureEduExtras(p);
@@ -3882,7 +3889,10 @@ payGShort>0?{k:'교육',t:'대학원 등록금 미납 이월 (체납 누적)',a:
 if(payGShort>0){
 p.edu.tuitionArrears=Math.round((Number.isFinite(p.edu.tuitionArrears)?p.edu.tuitionArrears:0)+payGShort);
 pushFeed(s,'⚠️ 대학원 등록금 미납 '+fmtWonX(payGShort)+' — 잔액 부족으로 납부 실패 · 등록금 체납 누적 '+fmtWonX(p.edu.tuitionArrears)+' ('+gi0.name+' · '+semLabelG1+(payGNow>0?' · 일부 납부 '+fmtWonX(payGNow):'')+')','warn');
+/* [B259] 대학원도 등록금 체납 규칙 동일 적용 */
+applyTuitionArrearsRule(s);
 }else{
+p.edu.unpaidSemesters=0;
 pushFeed(s,'대학원 등록금 '+fmtWonX(payG)+' 납부 ('+gi0.name+' · '+(fund==='tara'?'TA·RA 조교':'연구장학금')+' '+Math.round(cut*100)+'% 감면)','info');
 }
 }
@@ -5789,47 +5799,13 @@ const isAdv=!acNow&&p.edu.mode==='advanced';
 const gradYears=acNow?acNow.years:(mj?mj.years:0);
 const targetMonths=isAdv?advancedTargetMonths(p.edu,mj):(gradYears?gradYears*12:0);
 if(targetMonths&&p.edu.univMonths>=targetMonths){
-const prevDeg=p.edu.degree;
-const fDecl=(p.edu.freeMajor&&p.edu.freeMajor.declared)||null;
-const isAssoc=!acNow&&!isAdv&&mj&&mj.college==='college'&&mj.degreeAward!=='bachelor';
-pushDegree(s,{
-majorId:p.edu.major,majorName:mj?mj.name:(acNow?acNow.name:'대학교'),
-college:p.edu.college||(mj&&mj.college)||null,
-tierId:acNow?'ACAD':(p.edu.schoolTier||'A'),
-tier:acNow?'ACAD':(p.edu.schoolTier||'A'),
-schoolTier:acNow?'ACAD':(p.edu.schoolTier||'A'),
-schoolName:acNow?acNow.name:schoolNameOf(s,p.edu.schoolTier||'A',0),
-degree:isAssoc?'associate':'bachelor',
-years:isAdv?(gradYears+(p.edu.advancedYears||2)):gradYears,
-mode:acNow?'academy':(isAdv?'advanced':(p.edu.mode||'fresh')),
-enteredAt:p.edu.entryAt||0,graduatedAt:s.clock,
-freeDeclared:fDecl,gpaAtEntry:p.edu.gpaAtEntry||0,csatAtEntry:p.edu.csatAtEntry||null,special:p.edu.special||null
-});
-p.edu.degree=maxDegree(prevDeg,'univ');
-p.edu.stage='grad';
-try{if(typeof officerRouteOnGraduation==='function')officerRouteOnGraduation(s);}catch(eAfGrad){}
-if(acNow){
-p.edu.academyGrad={id:acNow.id,jobId:acNow.jobId,rankIdx:acNow.rankIdx,rankName:acNow.rankName};
-p.academyGrad=p.edu.academyGrad;
-addStat(p,'knowledge',4);addStat(p,'martial',2);
-pushFeed(s,acNow.name+' 졸업! 학비 전액 무료 · '+acNow.rankName+' 임관 자격 획득','good');
-if(!p.job)commissionAcademy(s,acNow);
-}else if(mj){
-if(isAdv){
-pushFeed(s,'🎓 전공심화 졸업! '+schoolNameOf(s,'D',0)+'(D티어) · '+mj.name+' — 4년제 학사 학위 취득 (전공심화)','good');
-try{noteLifeHighlight(s,'degree','학사 학위 취득 — '+mj.name+' (전공심화)');}catch(eHl2a){}
-}else if(isAssoc){
-pushFeed(s,'🎓 전문대 졸업! '+schoolNameOf(s,'D',0)+'(D티어) · '+mj.name+' — 전문학사 취득 · 보유 학위 '+p.edu.degrees.length+'개 (전공심화 2년으로 학사 가능)','good');
-try{noteLifeHighlight(s,'degree','전문학사 취득 — '+mj.name);}catch(eHl2b){}
+/* [B259] 등록금 체납액이 남아 있으면 졸업 차단 — [체납금 납부] 후 졸업 가능 */
+if((p.edu.tuitionArrears||0)>0){
+p.edu.univMonths=targetMonths;
+if(!p.edu.gradArrearsWarned){p.edu.gradArrearsWarned=1;pushFeed(s,'⚠️ 등록금 체납 '+fmtWonX(p.edu.tuitionArrears)+' — 체납금을 납부해야 졸업할 수 있습니다','warn');}
 }else{
-pushFeed(s,'🎓 대학교 졸업! '+schoolNameOf(s,p.edu.schoolTier||'A',0)+'('+(p.edu.schoolTier||'')+'티어) · '+mj.name+(p.edu.mode==='reentry'?' · 재입학 학위':p.edu.mode==='transfer'?' · 편입 학위':'')+' — 보유 학위 '+p.edu.degrees.length+'개','good');
-try{noteLifeHighlight(s,'degree','학사 학위 취득 — '+mj.name);}catch(eHl2c){}
+graduateUnivNow(s,acNow,mj,isAdv,gradYears);
 }
-addStat(p,'knowledge',4);
-}
-p.edu.univMonths=0;p.edu.schoolTier=null;p.edu.college=null;p.edu.mode=null;p.edu.entryGrade=null;
-p.edu.leave=null;p.edu.freeMajor=null;p.edu.special=null;
-p.edu.advancedBaseMonths=0;p.edu.advancedYears=0;p.edu.advancedFrom=null;
 }
 }
 }
@@ -8569,10 +8545,118 @@ if(rd.monthsMin!=null)p.edu.leaveMonthsTotal=(p.edu.leaveMonthsTotal||0)+p.edu.l
 pushFeed(s,'⏸️ '+rd.name+' 신청 — 학업 '+p.edu.univMonths+'개월에서 정지 · '+(p.edu.leave.returnAt?'복학 예정 '+dateStrC(p.edu.leave.returnAt):'복무 종료 시 자동 복학'),'info');
 return ok({leave:p.edu.leave});
 }
+/* [B259] 등록금 체납 규칙 — 연속 미납 학기 누적. 1학기 미납: 경고·유예 / 연속 2학기 미납: 미등록 제적(보유 학위·최고 학력·체납액 보존) */
+function applyTuitionArrearsRule(s){
+const p=s&&s.player;if(!p||!p.edu)return false;
+ensureEduExtras(p);
+const e=p.edu;
+e.unpaidSemesters=(e.unpaidSemesters||0)+1;
+if(e.unpaidSemesters>=2){
+e.stage='grad';e.major=null;e.schoolTier=null;e.academy=null;e.univMonths=0;e.leave=null;
+e.mode=null;e.special=null;e.specialUniv=null;e.college=null;e.freeMajor=null;e.entryGrade=null;e.entryAt=0;e.gpaAtEntry=0;e.csatAtEntry=null;
+e.advancedBaseMonths=0;e.advancedYears=0;e.advancedFrom=null;e.academyGrad=null;
+e.gradKind=null;e.gradMonths=0;e.gradFunding='scholarship';e.gradTier=null;e.gradAt=0;
+e.expelledCount=(e.expelledCount||0)+1;
+e.gradArrearsWarned=0;
+pushFeed(s,'🚨 등록금 연속 2학기 미납 — 미등록 제적되었습니다 (체납액 보존)','bad');
+return true;
+}
+pushFeed(s,'⚠️ 등록금 1학기 미납 — 다음 학기에도 미납하면 미등록 제적됩니다','warn');
+return false;
+}
+/* [B259] 등록금 체납금 즉시 납부 — amount 생략 시 전액(현금 부족 시 실패), 지정 시 일부 납부. 완납 시 연속 미납 0·피드 알림·졸업 재판정 */
+function payTuitionArrears(amount){
+const s=S(),p=s.player;ensureEduExtras(p);
+const due=Math.round(Number.isFinite(p.edu.tuitionArrears)?p.edu.tuitionArrears:0);
+if(due<=0)return fail('납부할 등록금 체납액이 없습니다');
+let payAmt=due;
+if(amount!==undefined&&amount!==null&&isFinite(+amount)&&+amount>0)payAmt=Math.min(due,Math.round(+amount));
+if(!(payAmt>0))return fail('납부 금액이 올바르지 않습니다');
+const cashAvail=Math.max(0,Math.floor(Number.isFinite(p.cash)?p.cash:0));
+if(cashAvail<payAmt)return fail('현금이 부족합니다 — 필요 '+fmtWonX(payAmt)+' · 보유 현금 '+fmtWonX(cashAvail));
+cashDelta(p,-payAmt);p.lifetime.spent+=payAmt;
+p.edu.tuitionPaid=(p.edu.tuitionPaid||0)+payAmt;
+p.edu.tuitionArrears=Math.max(0,due-payAmt);
+ledgerAdd(s,'교육','등록금 체납금 납부'+(p.edu.tuitionArrears>0?' — 일부 납부':''),-payAmt,false,[{k:'교육',t:'등록금 체납금 납부 (대학교·한국장학재단 지급)',a:-payAmt}]);
+let graduated=false;
+let msg='';
+if(p.edu.tuitionArrears<=0){
+p.edu.tuitionArrears=0;p.edu.unpaidSemesters=0;p.edu.gradArrearsWarned=0;
+pushFeed(s,'✅ 등록금 체납 완납 '+fmtWonX(payAmt)+' — 연속 미납 기록 초기화 · 졸업·복학 차단 해제','good');
+try{graduated=maybeGraduateUnivAfterPay(s);}catch(eGr259){graduated=false;}
+msg='✅ 등록금 체납 완납 '+fmtWonX(payAmt)+' — 연속 미납 기록 초기화'+(graduated?' · 졸업 처리':'');
+}else{
+pushFeed(s,'등록금 체납금 일부 납부 '+fmtWonX(payAmt)+' — 남은 체납 '+fmtWonX(p.edu.tuitionArrears)+' · 연속 미납 '+(p.edu.unpaidSemesters||0)+' / 2학기','info');
+msg='등록금 체납금 일부 납부 '+fmtWonX(payAmt)+' — 남은 체납 '+fmtWonX(p.edu.tuitionArrears);
+}
+return ok({msg:msg,paid:payAmt,remaining:p.edu.tuitionArrears,unpaidSemesters:p.edu.unpaidSemesters||0,cleared:p.edu.tuitionArrears<=0,graduated:graduated});
+}
+/* [B259] 대학 졸업 처리 — 학위 수여·학적 초기화 (기존 payday 인라인 블록을 함수로 분리해 체납금 납부 즉시 졸업 판정에도 재사용) */
+function graduateUnivNow(s,acNow,mj,isAdv,gradYears){
+const p=s.player;
+const prevDeg=p.edu.degree;
+const fDecl=(p.edu.freeMajor&&p.edu.freeMajor.declared)||null;
+const isAssoc=!acNow&&!isAdv&&mj&&mj.college==='college'&&mj.degreeAward!=='bachelor';
+pushDegree(s,{
+majorId:p.edu.major,majorName:mj?mj.name:(acNow?acNow.name:'대학교'),
+college:p.edu.college||(mj&&mj.college)||null,
+tierId:acNow?'ACAD':(p.edu.schoolTier||'A'),
+tier:acNow?'ACAD':(p.edu.schoolTier||'A'),
+schoolTier:acNow?'ACAD':(p.edu.schoolTier||'A'),
+schoolName:acNow?acNow.name:schoolNameOf(s,p.edu.schoolTier||'A',0),
+degree:isAssoc?'associate':'bachelor',
+years:isAdv?(gradYears+(p.edu.advancedYears||2)):gradYears,
+mode:acNow?'academy':(isAdv?'advanced':(p.edu.mode||'fresh')),
+enteredAt:p.edu.entryAt||0,graduatedAt:s.clock,
+freeDeclared:fDecl,gpaAtEntry:p.edu.gpaAtEntry||0,csatAtEntry:p.edu.csatAtEntry||null,special:p.edu.special||null
+});
+p.edu.degree=maxDegree(prevDeg,'univ');
+p.edu.stage='grad';
+try{if(typeof officerRouteOnGraduation==='function')officerRouteOnGraduation(s);}catch(eAfGrad){}
+if(acNow){
+p.edu.academyGrad={id:acNow.id,jobId:acNow.jobId,rankIdx:acNow.rankIdx,rankName:acNow.rankName};
+p.academyGrad=p.edu.academyGrad;
+addStat(p,'knowledge',4);addStat(p,'martial',2);
+pushFeed(s,acNow.name+' 졸업! 학비 전액 무료 · '+acNow.rankName+' 임관 자격 획득','good');
+if(!p.job)commissionAcademy(s,acNow);
+}else if(mj){
+if(isAdv){
+pushFeed(s,'🎓 전공심화 졸업! '+schoolNameOf(s,'D',0)+'(D티어) · '+mj.name+' — 4년제 학사 학위 취득 (전공심화)','good');
+try{noteLifeHighlight(s,'degree','학사 학위 취득 — '+mj.name+' (전공심화)');}catch(eHl2a){}
+}else if(isAssoc){
+pushFeed(s,'🎓 전문대 졸업! '+schoolNameOf(s,'D',0)+'(D티어) · '+mj.name+' — 전문학사 취득 · 보유 학위 '+p.edu.degrees.length+'개 (전공심화 2년으로 학사 가능)','good');
+try{noteLifeHighlight(s,'degree','전문학사 취득 — '+mj.name);}catch(eHl2b){}
+}else{
+pushFeed(s,'🎓 대학교 졸업! '+schoolNameOf(s,p.edu.schoolTier||'A',0)+'('+(p.edu.schoolTier||'')+'티어) · '+mj.name+(p.edu.mode==='reentry'?' · 재입학 학위':p.edu.mode==='transfer'?' · 편입 학위':'')+' — 보유 학위 '+p.edu.degrees.length+'개','good');
+try{noteLifeHighlight(s,'degree','학사 학위 취득 — '+mj.name);}catch(eHl2c){}
+}
+addStat(p,'knowledge',4);
+}
+p.edu.univMonths=0;p.edu.schoolTier=null;p.edu.college=null;p.edu.mode=null;p.edu.entryGrade=null;
+p.edu.leave=null;p.edu.freeMajor=null;p.edu.special=null;
+p.edu.advancedBaseMonths=0;p.edu.advancedYears=0;p.edu.advancedFrom=null;
+p.edu.gradArrearsWarned=0;
+return true;
+}
+/* [B259] 체납금 완납 직후 졸업 요건(개월 충족)이면 즉시 졸업 처리 */
+function maybeGraduateUnivAfterPay(s){
+const p=s&&s.player;if(!p||!p.edu||p.edu.stage!=='univ')return false;
+if((p.edu.tuitionArrears||0)>0)return false;
+if(p.edu.leave&&p.edu.leave.active)return false;
+if(p.edu.academy)return false;
+const mj=p.edu.major?L.MAJOR_MAP[p.edu.major]:null;
+const isAdv=p.edu.mode==='advanced';
+const gradYears=mj?mj.years:0;
+const targetMonths=isAdv?advancedTargetMonths(p.edu,mj):(gradYears?gradYears*12:0);
+if(targetMonths&&p.edu.univMonths>=targetMonths){graduateUnivNow(s,null,mj,isAdv,gradYears);return true;}
+return false;
+}
 function resumeUniv(){
 const s=S(),p=s.player;ensureEduExtras(p);
 if(!p.edu.leave||!p.edu.leave.active)return fail('휴학 중이 아닙니다');
 if(p.edu.stage!=='univ')return fail('대학교 재학 상태가 아닙니다');
+/* [B259] 등록금 체납액이 있으면 복학 차단 */
+if((p.edu.tuitionArrears||0)>0)return fail('등록금 체납('+fmtWonX(p.edu.tuitionArrears)+')을 먼저 납부해야 복학할 수 있습니다');
 if(p.edu.leave.reason==='military'&&p.military.status==='serving'){
 const left=Math.max(0,Math.ceil(((p.military.endClock||s.clock)-s.clock)/1440));
 return fail('군 복무 중에는 복학할 수 없습니다 — 전역까지 '+left+'일 남았습니다 (전역 시 자동 복학)');
@@ -9194,6 +9278,11 @@ if(typeof e.entryAt!=='number')e.entryAt=0;
 if(typeof e.gpaAtEntry!=='number')e.gpaAtEntry=0;
 if(e.csatAtEntry===undefined)e.csatAtEntry=null;
 if(typeof e.semesterStats!=='number')e.semesterStats=0;
+if(typeof e.natScholarshipTotal!=='number')e.natScholarshipTotal=0;/* [B259] 누적 국가장학금 수혜 총액 */
+if(typeof e.natScholarshipSemesters!=='number')e.natScholarshipSemesters=0;/* [B259] 국가장학금 수혜 학기 수 */
+if(typeof e.unpaidSemesters!=='number')e.unpaidSemesters=0;/* [B259] 연속 등록금 미납 학기 수 */
+if(typeof e.expelledCount!=='number')e.expelledCount=0;/* [B259] 미등록 제적 횟수 */
+if(typeof e.tuitionArrears!=='number')e.tuitionArrears=0;/* [B259] 등록금 체납액 */
 if(typeof e.advancedBaseMonths!=='number')e.advancedBaseMonths=0;
 if(typeof e.advancedYears!=='number')e.advancedYears=0;
 if(e.advancedFrom===undefined)e.advancedFrom=null;
@@ -43231,7 +43320,7 @@ finAct:function(kind,arg,arg2,num){return finAct(S(),kind,arg,arg2,num);},
 setSpeed:setSpeed,skipDays:skipDays,skipToNextYear:skipToNextYear,skipOneYear:skipOneYear,
 sleep:sleep,eat:eat,exercise:exercise,study:study,workParttime:workParttime,socialize:socialize,
 setElectives:setElectives,toggleElective:toggleElective,setAfterSchool:setAfterSchool,enterUniversity:enterUniversity,changeMajor:changeMajor,
-reenterUniversity:reenterUniversity,transferUniversity:transferUniversity,declareMajor:declareMajor,enterAdvancedMajor:enterAdvancedMajor,applyLeave:applyLeave,resumeUniv:resumeUniv,enterSpecialUniv:enterSpecialUniv,dropoutUniversity:dropoutUniversity,declineUnivAdmission:declineUnivAdmission,previewUnivAdmission:previewUnivAdmission,
+reenterUniversity:reenterUniversity,transferUniversity:transferUniversity,declareMajor:declareMajor,enterAdvancedMajor:enterAdvancedMajor,applyLeave:applyLeave,resumeUniv:resumeUniv,payTuitionArrears:payTuitionArrears,enterSpecialUniv:enterSpecialUniv,dropoutUniversity:dropoutUniversity,declineUnivAdmission:declineUnivAdmission,previewUnivAdmission:previewUnivAdmission,
 studyCsat:studyCsat,takeCsat:takeCsat,enterGradSchool:enterGradSchool,setGradFunding:setGradFunding,monetaryRate:monetaryRate,
 jobWork:jobWork,useJobPower:useJobPower,
 applyJob:applyJob,quitJob:quitJob,signOnClawback:signOnClawback,takePromotionExam:takePromotionExam,takeAppointment:takeAppointment,setNtsDept:setNtsDept,
@@ -60280,7 +60369,8 @@ sim.loanAnnualIncome=loanAnnualIncome;sim.surrenderValueOf=surrenderValueOf;sim.
 sim.loanExternalDebt=loanExternalDebt;sim.loanAnnualDebtService=loanAnnualDebtService;sim.loanDebtSummary=loanDebtSummary;
 sim.loanMonthlyPayOf=loanMonthlyPayOf;sim.loanRateOf=loanRateOf;sim.loanLimitOf=loanLimitOf;sim.loanPrepayFee=loanPrepayFee;sim.loanRateText=loanRateText;
 sim.loanQuotePre=loanQuotePre;sim.loanScreenScore=loanScreenScore;sim.loanScreen=loanScreen;sim.loanQuote=loanQuote;sim.loanQuoteAll=loanQuoteAll;sim.loanProductsFor=loanProductsFor;
-sim.doctorLoanStatus=doctorLoanStatus;sim.parttimeReqOk=parttimeReqOk;sim.tutorHourlyOf=tutorHourlyOf;sim.parttimeHourlyOf=function(s,pt){const r=parttimeReqOk(s,pt);return r.ok?r.hourly:0;};
+sim.doctorLoanStatus=doctorLoanStatus;sim.parttimeReqOk=parttimeReqOk;sim.tutorHourlyOf=tutorHourlyOf;
+sim.payTuitionArrears=payTuitionArrears;sim.applyTuitionArrearsRule=applyTuitionArrearsRule;sim.maybeGraduateUnivAfterPay=maybeGraduateUnivAfterPay;sim.graduateUnivNow=graduateUnivNow;sim.monthStart=monthStart;sim.parttimeHourlyOf=function(s,pt){const r=parttimeReqOk(s,pt);return r.ok?r.hourly:0;};
 sim.loanApply=loanApply;sim.loanDisburse=loanDisburse;sim.loanRepay=loanRepay;sim.loanPrepayQuote=loanPrepayQuote;sim.loanPrepay=loanPrepay;
 sim.loanExtendQuote=loanExtendQuote;sim.loanExtend=loanExtend;sim.loanOverdraftUse=loanOverdraftUse;sim.loanJoinMutual=loanJoinMutual;sim.loanDepositSync=loanDepositSync;
 sim.loanRefinanceQuote=loanRefinanceQuote;sim.loanRefinance=loanRefinance;
