@@ -17,7 +17,10 @@
  *  - [사용자 확정 232-2] 점조직 시야 비대칭(visibleInfo): 본체는 1~5차 전부 열람 · 노드는 직속 상위 1명·직속 하위만 알고 그 위 조상(본체 포함)·옆 라인·타 지부는 🔒 미상(비공개)
  *  - 돈복사 차단: 모든 취업·지원·로비 Δcash ≤ 0 · lifetime.earned 증감 0 (현금 증가 코드 0).
  *  - [B275] 💼 커리어 자동 성장: 노드 자체 자금(n.funds) 자동 취업 · 월간 성과 축적 · 성과 기반 안전 자동 승진(무리한 로비·파면 없음 · p.cash 불변 · pp.auto ON/OFF 존중).
- */
+ *  - [B276] 실기업명 표기·실기업 연결: 공기업·공단 15곳(실제 jobId) + 대기업·금융 8분야 → 게임에 실제 존재하는 상장사·계열사·금융회사 결정적 배정(zHash) · 구세이브 자동 마이그레이션
+ *          노드 상세 [🏢 {실제기업명} 보기] 버튼(data-a=lcOpenEntity) · 실제 기업/주식/기관 화면에 「🎭 내 라인 소속 N명」 역방향 줄 · 기관·기업 직접 선택 피커
+ *          [B276-버그1] 동일 엔티티 최고직급(Lv.max) 1인 자리 제한(본체 재직 포함 · 구세이브 중복 자동 정리) · [B276-버그2] 🚪 퇴사(lineCareerResign)
+ *          [B276-HOOK] window.RW_PUBORGS(B277 공공기관 카탈로그)가 있으면 공기업·공단 풀에 자동 편입 */
 (function(root){'use strict';
 var VERSION='b232-1.0.0';
 var DAY_MIN=1440;
@@ -40,15 +43,43 @@ var AG275_C={MONTH_DAYS:30,HIRE_FUNDS_BASE:12,HIRE_FUNDS_PER_DEPTH:4,HIRE_FAIL_C
  PERF_BASE:1,DAILY_PROMO_CAP:3,PERF_NEED_BASE:4,PERF_NEED_PER_LV:2,
  PROMO_CHANCE_BASE:0.35,PROMO_CHANCE_SKILL:0.004,PROMO_CHANCE_OVER:0.05,PROMO_CHANCE_MIN:0.20,PROMO_CHANCE_MAX:0.90};
 
+/* [B276] 실제 게임 내 기관·기업 매핑 — 공기업·공단은 게임에 실제 직업(jobId)으로 존재하는 15곳(아이디 = jobId),
+ *        대기업·금융 8개 분야는 게임에 실제로 존재하는 상장사(주식 종목)·그룹 계열사·금융회사(co_*) 풀에서 결정적으로 배정한다. */
 var PUB16=[
- {id:'kepco',name:'한국전력공사'},{id:'kwater',name:'한국수자원공사'},{id:'kogas',name:'한국가스공사'},{id:'knoc',name:'한국석유공사'},
- {id:'ex',name:'한국도로공사'},{id:'lh',name:'한국토지주택공사'},{id:'korail',name:'한국철도공사'},{id:'iiac',name:'인천국제공항공사'},
- {id:'kdic',name:'예금보험공사'},{id:'kamco',name:'한국자산관리공사'},{id:'hug',name:'주택도시보증공사'},{id:'kdb',name:'한국산업은행'},
- {id:'nps',name:'국민연금공단'},{id:'nhis',name:'국민건강보험공단·심평원'},{id:'kcomwel',name:'근로복지공단'},{id:'public_corp',name:'주요 공기업'}
+ {id:'ex',name:'한국도로공사',kind:'공기업',field:'SOC·교통',jobId:'ex'},
+ {id:'lh',name:'한국토지주택공사',kind:'공기업',field:'SOC·교통',jobId:'lh'},
+ {id:'korail',name:'한국철도공사',kind:'공기업',field:'SOC·교통',jobId:'korail'},
+ {id:'iiac',name:'인천국제공항공사',kind:'공기업',field:'SOC·교통',jobId:'iiac'},
+ {id:'kepco',name:'한국전력공사',kind:'공기업',field:'에너지·자원',jobId:'kepco'},
+ {id:'kwater',name:'한국수자원공사',kind:'공기업',field:'에너지·자원',jobId:'kwater'},
+ {id:'kogas',name:'한국가스공사',kind:'공기업',field:'에너지·자원',jobId:'kogas'},
+ {id:'knoc',name:'한국석유공사',kind:'공기업',field:'에너지·자원',jobId:'knoc'},
+ {id:'kdic',name:'예금보험공사',kind:'공기업',field:'금융·보증',jobId:'kdic'},
+ {id:'kamco',name:'한국자산관리공사',kind:'공기업',field:'금융·보증',jobId:'kamco'},
+ {id:'hug',name:'주택도시보증공사',kind:'공기업',field:'금융·보증',jobId:'hug'},
+ {id:'kdb',name:'한국산업은행',kind:'공기업',field:'금융·보증',jobId:'kdb'},
+ {id:'nhis',name:'국민건강보험공단',kind:'공단',field:'복지·고용·보험',jobId:'nhis'},
+ {id:'nps',name:'국민연금공단',kind:'공단',field:'복지·고용·보험',jobId:'nps'},
+ {id:'kcomwel',name:'근로복지공단',kind:'공단',field:'복지·고용·보험',jobId:'kcomwel'}
 ];
+var PUB_ORGS=PUB16;
 var CORP_ENTS=[
- {id:'chaebol',name:'대기업 그룹'},{id:'semicon',name:'반도체·전자 대기업'},{id:'auto',name:'자동차 대기업'},{id:'chem',name:'화학·에너지 대기업'},
- {id:'bank',name:'시중은행'},{id:'sec',name:'증권사'},{id:'ins',name:'보험사'},{id:'amc',name:'자산운용사'}
+ {id:'chaebol',name:'대기업 그룹',icon:'🏢',pool:[
+  {id:'005930',name:'한빛전자'},{id:'034730',name:'한울지주'},{id:'316140',name:'한강금융지주'},{id:'035420',name:'네오포털'},{id:'co_cr_hold',name:'청람홀딩스'}]},
+ {id:'semicon',name:'반도체·전자 대기업',icon:'💾',pool:[
+  {id:'000660',name:'한빛반도체'},{id:'co_hb_display',name:'한빛디스플레이'},{id:'co_cr_elec',name:'청람전자'},{id:'co_gn_display',name:'가온디스플레이'}]},
+ {id:'auto',name:'자동차 대기업',icon:'🚗',pool:[
+  {id:'005380',name:'미래모터스'},{id:'co_mr_mobility',name:'미래모빌리티'},{id:'co_mr_parts',name:'미래모터스부품'},{id:'240897',name:'로마루모빌'}]},
+ {id:'chem',name:'화학·에너지 대기업',icon:'⚗️',pool:[
+  {id:'co_hl_chem',name:'한울케미칼'},{id:'co_hl_energy',name:'한울에너지'},{id:'co_hl_oil',name:'한울오일'},{id:'co_hb_energy',name:'한빛에너지솔루션'},{id:'co_cr_chem',name:'청람화학'}]},
+ {id:'bank',name:'시중은행',icon:'🏦',pool:[
+  {id:'co_hg_bank',name:'한강은행'},{id:'co_fin_bk1',name:'가람은행'},{id:'co_fin_bk2',name:'새벽은행'},{id:'co_fin_ib1',name:'이음뱅크'},{id:'105560',name:'한빛금융'}]},
+ {id:'sec',name:'증권사',icon:'📈',pool:[
+  {id:'co_hg_sec',name:'한강증권'},{id:'co_fin_sc1',name:'다온증권'},{id:'co_fin_sc2',name:'청솔투자증권'},{id:'co_fin_sc3',name:'누리증권'}]},
+ {id:'ins',name:'보험사',icon:'🛡️',pool:[
+  {id:'co_hg_life',name:'한강생명'},{id:'co_hb_life',name:'한빛생명'},{id:'co_fin_li1',name:'다솜생명보험'},{id:'co_fin_ni1',name:'다솜손해보험'},{id:'co_fin_ni2',name:'가온화재해상보험'}]},
+ {id:'amc',name:'자산운용사',icon:'💼',pool:[
+  {id:'co_hg_am',name:'한강자산운용'},{id:'co_fin_am1',name:'바른자산운용'},{id:'co_fin_am2',name:'새솔투자파트너스'}]}
 ];
 var TRACKS={
  diplo:{id:'diplo',name:'외교·행정부',icon:'🌐',org:'외교부',prefix:'외교부 ',maxLevel:6,
@@ -59,14 +90,14 @@ var TRACKS={
    steps:['수습','팀장','부장','지청장','검사장'],
    hireBase:8000000,supportBase:12000000,lobbyBase:20000000,
    desc:'수습(1) → 팀장(2) → 부장(3) → 지청장(4) → 검사장(5) · Lv.5+ 노출 감쇠 ×2 · 221 법무비 −40%'},
- pubcorp:{id:'pubcorp',name:'공기업',icon:'🏭',org:'공기업',prefix:'',maxLevel:5,
-   steps:['신입','차장','부장','본부장','사장/임원'],entities:PUB16,
+ pubcorp:{id:'pubcorp',name:'공기업·공단',icon:'🏢',org:'공기업·공단',prefix:'',maxLevel:5,kind:'org',
+   steps:['사원','차장','부장','본부장','사장/임원'],entities:PUB16,
    hireBase:5000000,supportBase:8000000,lobbyBase:14000000,
-   desc:'신입(1) → 차장(2) → 부장(3) → 본부장(4) → 사장/임원(5) × 공기업 16종 · 발주/경영 우호 보너스(상한 캡)'},
- corp:{id:'corp',name:'대기업·금융',icon:'🏢',org:'재계',prefix:'',maxLevel:5,
+   desc:'사원(1) → 차장(2) → 부장(3) → 본부장(4) → 사장/임원(5) × 공기업·공단 15곳(실제 기관명·기관 화면 연결) · 발주/경영 우호 보너스(상한 캡)'},
+ corp:{id:'corp',name:'대기업·금융',icon:'🏢',org:'재계',prefix:'',maxLevel:5,kind:'company',
    steps:['신입','대리/과장','팀장','임원','부행장/CEO'],entities:CORP_ENTS,
    hireBase:5000000,supportBase:8000000,lobbyBase:14000000,
-   desc:'신입(1) → 대리/과장(2) → 팀장(3) → 임원(4) → 부행장/CEO(5) × 대기업·금융 8종 · 신용/투자정보 보너스(상한 캡)'}
+   desc:'신입(1) → 대리/과장(2) → 팀장(3) → 임원(4) → 부행장/CEO(5) × 대기업·금융 8개 분야 → 게임에 실제 존재하는 기업 배정 · 신용/투자정보 보너스(상한 캡)'}
 };
 var TRACK_ORDER=['diplo','legal','pubcorp','corp'];
 
@@ -96,11 +127,11 @@ function careerPP(pp){
  var c=pp.lc232;
  if(typeof c.seq!=='number'||!isFinite(c.seq))c.seq=0;
  if(!c.stats||typeof c.stats!=='object')c.stats={};
- var keys=['hires','hiresFail','fires','promotions','lobbies','scandals','usurps','autoUsurps'];
+ var keys=['hires','hiresFail','fires','promotions','lobbies','scandals','usurps','autoUsurps','resigns','seatBlocks'];
  for(var i=0;i<keys.length;i++)if(typeof c.stats[keys[i]]!=='number'||!isFinite(c.stats[keys[i]]))c.stats[keys[i]]=0;
  return c;
 }
-function ensure(s){var pp=null;try{if(CORE&&CORE.ensure)pp=CORE.ensure(s);}catch(e){pp=null;}if(!pp)pp=s&&s.proxyPol;if(pp)careerPP(pp);return pp;}
+function ensure(s){var pp=null;try{if(CORE&&CORE.ensure)pp=CORE.ensure(s);}catch(e){pp=null;}if(!pp)pp=s&&s.proxyPol;if(pp){careerPP(pp);try{if(pp.nodes)for(var uid in pp.nodes){var n=pp.nodes[uid];if(n&&n.career)careerOf(n);}try{normalizeTopSeats(s,pp);}catch(eS){}}catch(e2){}}return pp;}
 function subByUid(s,uid){var subs=(s&&s.player&&s.player.subordinates)||[];for(var i=0;i<subs.length;i++){if(subs[i]&&subs[i].uid===uid)return subs[i];}return null;}
 function collectSubtree(pp,uid){
  var out=[];
@@ -112,7 +143,90 @@ function multOfDepth(d){return DEPTH_COST[clamp(d||1,1,5)-1];}
 /* ─────────────────────────── 트랙·직위 ─────────────────────────── */
 function trackOf(id){return TRACKS[id]||null;}
 function entityOf(track,id){var es=track&&track.entities;if(!es)return null;for(var i=0;i<es.length;i++)if(es[i].id===id)return es[i];return null;}
-function defaultEntity(node,track){var es=track.entities;if(!es||!es.length)return null;return es[zHash('b232|ent|'+(node&&node.uid||'')+'|'+track.id)%es.length];}
+/* [B276] 공공기관 카탈로그(window.RW_PUBORGS — B277)가 있으면 공기업·공단 풀에 자동 편입 (얇은 확장 훅).
+ *   RW_PUBORGS: 배열 | {list|orgs|items|all|data:[...]} | {byId:{...}} · 각 항목 {id|orgId|jobId, name|orgName, kind|type, field|category, jobId} */
+function pubOrgsCatalog(){
+ var rp=root.RW_PUBORGS;if(!rp)return [];
+ var arr=null;
+ if(Object.prototype.toString.call(rp)==='[object Array]')arr=rp;
+ else if(rp&&typeof rp==='object'){
+  var ks=['list','orgs','items','all','data'];
+  for(var i=0;i<ks.length;i++){if(rp[ks[i]]&&Object.prototype.toString.call(rp[ks[i]])==='[object Array]'){arr=rp[ks[i]];break;}}
+  if(!arr&&rp.byId&&typeof rp.byId==='object'){arr=[];for(var k in rp.byId)if(rp.byId[k])arr.push(rp.byId[k]);}
+ }
+ if(!arr||!arr.length)return [];
+ var baseName={},baseId={};for(var b=0;b<PUB16.length;b++){baseName[PUB16[b].name]=1;baseId[PUB16[b].id]=1;}
+ var out=[],seen={};
+ for(var j=0;j<arr.length;j++){
+  var o=arr[j];if(!o)continue;
+  var oid=String(o.id!=null?o.id:(o.orgId!=null?o.orgId:(o.jobId!=null?o.jobId:'')));
+  var onm=String(o.name||o.orgName||'');
+  if(!oid||!onm)continue;
+  if(baseId[oid]||baseName[onm]||seen[oid])continue;
+  seen[oid]=1;
+  out.push({id:oid,name:onm,kind:String(o.kind||o.type||'공공기관'),field:String(o.field||o.category||o.sector||''),jobId:(o.jobId&&String(o.jobId)!==oid?String(o.jobId):null),ext:1});
+ }
+ return out;
+}
+function pubOrgPool(includeCatalog){
+ var out=PUB16.slice();
+ if(includeCatalog!==false){try{var cat=pubOrgsCatalog();for(var i=0;i<cat.length;i++)out.push(cat[i]);}catch(e){}}
+ return out;
+}
+function pubOrgOf(id,includeCatalog){
+ if(!id)return null;
+ var pool=pubOrgPool(includeCatalog);
+ for(var i=0;i<pool.length;i++)if(pool[i].id===id||(pool[i].jobId&&pool[i].jobId===id))return pool[i];
+ return null;
+}
+function corpCatOf(id){for(var i=0;i<CORP_ENTS.length;i++)if(CORP_ENTS[i].id===id)return CORP_ENTS[i];return null;}
+function corpPoolOf(catId){var c=corpCatOf(catId);return (c&&c.pool)?c.pool:[];}
+function corpCompanyOf(id){for(var i=0;i<CORP_ENTS.length;i++){var pl=CORP_ENTS[i].pool||[];for(var j=0;j<pl.length;j++)if(pl[j].id===id)return {cat:CORP_ENTS[i].id,co:pl[j]};}return null;}
+function corpCount(){var n=0;for(var i=0;i<CORP_ENTS.length;i++)n+=(CORP_ENTS[i].pool||[]).length;return n;}
+function pickCorpByHash(node,catId){
+ var pl=corpPoolOf(catId);if(!pl.length)return null;
+ var uid=(node&&node.uid)||'';
+ return pl[zHash('b276|corp|'+uid+'|'+catId)%pl.length];
+}
+function defaultEntity(node,track){
+ if(!track||!track.entities)return null;
+ if(track.id==='corp'){
+  var cat=track.entities[zHash('b232|ent|'+(node&&node.uid||'')+'|corp')%track.entities.length];
+  var co=pickCorpByHash(node,cat.id);
+  return co?{cat:cat.id,id:co.id,name:co.name,kind:'company'}:null;
+ }
+ if(track.id==='pubcorp'){
+  return PUB16[zHash('b232|ent|'+(node&&node.uid||'')+'|pubcorp')%PUB16.length];
+ }
+ return track.entities[zHash('b232|ent|'+(node&&node.uid||'')+'|'+track.id)%track.entities.length];
+}
+/* [B276] 구세이브(대기업 그룹·보험사·주요 공기업 등 추상 명칭) → 실제 게임 기업·기관 자동 마이그레이션 (결정적 zHash) */
+function ensureCareerEntity(c,node){
+ if(!c||!c.track)return null;
+ var t=TRACKS[c.track];if(!t||!t.entities)return null;
+ if(node&&node.uid&&!c.uid)c.uid=node.uid;
+ if(c.ev>=276&&c.corpId&&c.corpName&&c.corpKind)return {kind:c.corpKind,id:c.corpId,name:c.corpName,cat:c.cat||null,jobId:c.jobId||null};
+ var hk=c.uid||('h'+(c.hiredAt||0));
+ if(t.id==='corp'){
+  var hit=c.entity?corpCompanyOf(c.entity):null;
+  var catId=hit?hit.cat:(corpCatOf(c.entity)?c.entity:null);
+  if(!catId&&c.entity&&c.entity!=='corp'){var _h=corpCompanyOf(c.entity);if(_h)catId=_h.cat;}
+  if(!catId)catId=t.entities[zHash('b232|ent|'+hk+'|corp')%t.entities.length].id;
+  var co=(hit&&hit.cat===catId)?hit.co:pickCorpByHash({uid:hk},catId);
+  if(!co)return null;
+  c.cat=catId;c.corpId=co.id;c.corpName=co.name;c.corpKind='company';c.ev=276;
+  return {kind:'company',id:co.id,name:co.name,cat:catId,jobId:null};
+ }
+ if(t.id==='pubcorp'){
+  var org=c.entity?pubOrgOf(c.entity,true):null;
+  if(!org)org=PUB16[zHash('b276|org|'+hk)%PUB16.length];
+  c.corpId=org.id;c.corpName=org.name;c.corpKind='org';c.cat=null;c.jobId=org.jobId||(org.ext?null:org.id);c.ev=276;
+  if(!c.entity||!pubOrgOf(c.entity,true))c.entity=org.id;
+  return {kind:'org',id:org.id,name:org.name,cat:null,jobId:c.jobId||null};
+ }
+ return null;
+}
+function entityRefOf(c){if(!c)return null;try{return ensureCareerEntity(c,null);}catch(e){return null;}}
 function rankNameOf(career){var t=TRACKS[career.track];if(!t)return '';return t.steps[clamp(career.level,1,t.maxLevel)-1]||'';}
 function careerLabel(career){
  if(!career)return '';
@@ -120,11 +234,13 @@ function careerLabel(career){
  var rk=rankNameOf(career);
  if(t.id==='diplo')return t.icon+' 외교부 '+rk+' Lv.'+career.level;
  if(t.id==='legal')return t.icon+' '+rk+' Lv.'+career.level;
+ var ref=entityRefOf(career);
+ if(ref&&ref.name)return t.icon+' '+ref.name+' '+rk+' Lv.'+career.level;
  var e=entityOf(t,career.entity);var en=e?e.name:(career.entity||t.name);
  return t.icon+' '+en+' '+rk+' Lv.'+career.level;
 }
-/* active career: node.career 가 살아있는지(파면 시 null 로 비움) */
-function careerOf(node){var c=node&&node.career;if(!c||!c.track||!TRACKS[c.track])return null;return c;}
+/* active career: node.career 가 살아있는지(파면·퇴사 시 null 로 비움) */
+function careerOf(node){var c=node&&node.career;if(!c||!c.track||!TRACKS[c.track])return null;try{ensureCareerEntity(c,node);}catch(e){}return c;}
 
 /* ─────────────────────────── 권한·보너스 (engine-sim / b221 훅이 호출) ─────────────────────────── */
 function hasDiploAuthority(s){
@@ -220,9 +336,17 @@ function hire(s,uid,trackId,entityId,opts){
  var prep=clamp(opts.prep==null?1:Math.floor(opts.prep),0,2);
  var ent=null;
  if(t.entities){
-  ent=entityId?entityOf(t,entityId):null;
-  if(entityId&&!ent)return fail(t.name+'에 없는 기관입니다: '+entityId);
-  if(!ent)ent=defaultEntity(node,t);
+  if(entityId){
+   /* [B276] entityId — corp: 분야(chaebol·semicon·…) 또는 실제 기업 id / pubcorp: 실제 기관 id(jobId) */
+   if(t.id==='corp'){
+    var _cat=corpCatOf(entityId),_hit=corpCompanyOf(entityId);
+    if(_cat){var _co=pickCorpByHash(node,_cat.id);ent=_co?{cat:_cat.id,id:_co.id,name:_co.name,kind:'company'}:null;}
+    else if(_hit){ent={cat:_hit.cat,id:_hit.co.id,name:_hit.co.name,kind:'company'};}
+   }else if(t.id==='pubcorp'){
+    var _org=pubOrgOf(entityId,true);if(_org)ent={id:_org.id,name:_org.name,kind:'org',jobId:_org.jobId||(_org.ext?null:_org.id)};
+   }else ent=entityOf(t,entityId);
+   if(!ent)return fail(t.name+'에 없는 기관입니다: '+entityId);
+  }else ent=defaultEntity(node,t);
  }
  var cost=hireCost(s,t.id,node.depth,prep);
  if((p.cash||0)<cost)return fail('준비금 부족 — 필요 '+fmtWon(cost));
@@ -238,17 +362,105 @@ function hire(s,uid,trackId,entityId,opts){
   return ok({hired:false,cost:cost,chance:chance,roll:roll,prep:prep,track:t.id,level:0,cash:p.cash,msg:'📄 '+node.name+' '+t.name+' 취업 탈락 — 합격률 '+Math.round(chance*100)+'% · 준비금 '+fmtWon(cost)+' 소진 (재도전 가능)'});
  }
  /* 항상 Lv.1(맨 밑)으로 입사 — 고위직 직행 불가(opts.level 등은 읽지 않음) */
- node.career={track:t.id,entity:ent?ent.id:null,level:1,hiredAt:now,since:now,lastSupportAt:0,lastLobbyAt:0,lobbyCount:0,riskyCount:0,scandals:0,attempts:0};
+ node.career={track:t.id,entity:(t.id==='corp'?(ent&&ent.cat?ent.cat:(ent?ent.id:null)):(ent?ent.id:null)),level:1,hiredAt:now,since:now,lastSupportAt:0,lastLobbyAt:0,lobbyCount:0,riskyCount:0,scandals:0,attempts:0,uid:uid};
+ if(ent){node.career.corpId=ent.id;node.career.corpName=ent.name;node.career.corpKind=(t.id==='corp'?'company':'org');if(t.id==='corp')node.career.cat=ent.cat||null;if(t.id==='pubcorp')node.career.jobId=ent.jobId||(ent.ext?null:ent.id);node.career.ev=276;}
+ else if(t.entities){ensureCareerEntity(node.career,node);}
  node.careerFiredAt=0;node.careerRehireAt=0;
  var lab=careerLabel(node.career);
+ var _refH=entityRefOf(node.career);
  cc.stats.hires++;
  pushFeed(s,'💼 심복 취업 — '+node.depth+'차 '+node.name+' → '+lab+' (준비금 '+fmtWon(cost)+' · 합격률 '+Math.round(chance*100)+'% · 맨 밑 Lv.1 입사)','good');
- return ok({hired:true,cost:cost,chance:chance,roll:roll,prep:prep,track:t.id,entity:node.career.entity,level:1,careerLabel:lab,career:careerView(s,node),cash:p.cash,msg:'💼 '+node.name+' 취업 성공 — '+lab+' (준비금 '+fmtWon(cost)+' · 합격률 '+Math.round(chance*100)+'%)'});
+ return ok({hired:true,cost:cost,chance:chance,roll:roll,prep:prep,track:t.id,entity:node.career.entity,corpId:_refH?_refH.id:null,corpName:_refH?_refH.name:null,entityKind:_refH?_refH.kind:null,level:1,careerLabel:lab,career:careerView(s,node),cash:p.cash,msg:'💼 '+node.name+' 취업 성공 — '+lab+' (준비금 '+fmtWon(cost)+' · 합격률 '+Math.round(chance*100)+'%)'});
+}
+
+/* ────────────── [B276-버그1] 동일 기관·기업 최고직급(단일 자리) 1인 제한 ────────────── */
+function jobRanksOfId(jobId){
+ var L=root.RW_LIFE||null;if(!L){try{if(CORE&&CORE._l)L=CORE._l;}catch(eL){}}
+ if(!L||!L.JOB_MAP)return null;
+ var j=L.JOB_MAP[jobId];if(!j)return null;
+ if(j.ranks&&j.ranks.length)return j.ranks;
+ if(j.ladder&&L.PUBLIC_LADDERS&&L.PUBLIC_LADDERS[j.ladder])return L.PUBLIC_LADDERS[j.ladder].ranks||null;
+ return null;
+}
+function seatKeyOf(c,ref){
+ var t=TRACKS[c.track];if(!t)return '';
+ if(t.id==='diplo'||t.id==='legal')return t.id;   /* 외교부 장관·검사장은 트랙 전체 1자리 */
+ return c.track+':'+(ref?ref.id:(c.corpId||c.entity||''));
+}
+function playerHoldsTopSeat(s,c,ref){
+ try{
+  var p=s&&s.player,j=p&&p.job;if(!j)return false;
+  if(c.track==='pubcorp'&&ref){
+   var jid=ref.jobId||ref.id;var ranks=jobRanksOfId(jid);
+   if(j.id===jid&&ranks&&ranks.length&&(j.rankIdx||0)>=ranks.length-1)return true;
+   return false;
+  }
+  if(c.track==='corp'&&ref){
+   if(j.companyId&&j.companyId===ref.id){
+    var co=(SIM()&&SIM().companyOf)?SIM().companyOf(s,ref.id):null;
+    var top=(co&&typeof co.ceoRankIdx==='number')?co.ceoRankIdx:99;
+    return (j.rankIdx||0)>=top;
+   }
+   return false;
+  }
+ }catch(e){}
+ return false;
+}
+/* 같은 최고 자리(엔티티·트랙의 최고직급=t.maxLevel)에 이미 다른 노드 또는 본체 유저가 앉아 있는지 */
+function topSeatHolders(s,c,excludeUid,ref){
+ var out=[];try{
+  var t=TRACKS[c.track];if(!t)return out;
+  var rf=ref||entityRefOf(c);var key=seatKeyOf(c,rf);
+  var pp=s&&s.proxyPol;
+  if(pp&&pp.nodes){
+   for(var uid in pp.nodes){
+    if(uid===excludeUid)continue;
+    var n=pp.nodes[uid];if(!n)continue;var oc=careerOf(n);if(!oc||oc.track!==c.track)continue;
+    if((oc.level||1)<t.maxLevel)continue;
+    if(seatKeyOf(oc,entityRefOf(oc))!==key)continue;
+    out.push({uid:uid,name:n.name,depth:n.depth||1,level:oc.level,self:false});
+   }
+  }
+  if(playerHoldsTopSeat(s,c,rf)){out.push({uid:'me',name:(s.player&&s.player.name)||'나',depth:0,level:t.maxLevel,self:true});}
+ }catch(e){}
+ return out;
+}
+function isTopSeatTaken(s,c,excludeUid){var h=topSeatHolders(s,c,excludeUid);return h.length?h[0]:null;}
+function topSeatBlockMsg(s,c,holders){
+ var t=TRACKS[c.track];var seat=t?t.steps[t.maxLevel-1]:'최고직급';var ref=entityRefOf(c);
+ var h=holders&&holders.length?holders[0]:null;
+ var who=h?(h.self?('본체 '+(h.name||'나')):(h.depth+'차 '+h.name)):'';
+ return '이미 '+(ref?ref.name+' ':'')+'최고직급('+seat+')에 '+(who?who+' 재직 중':'재직자가 있습니다')+' — 전보 또는 하위 임원(Lv.'+(t.maxLevel-1)+') 대기';
+}
+/* 구세이브에 이미 최고직급 중복이 있으면 → 먼저 승진한 노드 유지, 후발 노드를 Lv.max-1 로 안전 조정(결정적) */
+function normalizeTopSeats(s,pp){
+ if(!s||!pp||!pp.nodes)return 0;
+ var fixed=0,groups={};
+ for(var uid in pp.nodes){
+  var n=pp.nodes[uid];if(!n)continue;var c=careerOf(n);if(!c)continue;
+  var t=TRACKS[c.track];if(!t||(c.level||1)<t.maxLevel)continue;
+  var key=seatKeyOf(c,entityRefOf(c));
+  (groups[key]=groups[key]||[]).push({uid:uid,n:n,c:c});
+ }
+ for(var k in groups){
+  var arr=groups[k];if(arr.length<2)continue;
+  arr.sort(function(a,b){return ((a.c.lastPromotedAt||0)-(b.c.lastPromotedAt||0))||((a.n.depth||1)-(b.n.depth||1))||String(a.uid).localeCompare(String(b.uid));});
+  var playerTop=playerHoldsTopSeat(s,arr[0].c,entityRefOf(arr[0].c));
+  for(var i=0;i<arr.length;i++){
+   if(!playerTop&&i===0)continue;
+   var x=arr[i];var tt=TRACKS[x.c.track];
+   x.c.level=Math.max(1,tt.maxLevel-1);x.c.seatAdjustedAt=s.clock||0;
+   if(!x.c.seatNote)x.c.seatNote='최고직급 중복 → Lv.'+x.c.level+' 조정';
+   fixed++;
+  }
+ }
+ return fixed;
 }
 
 /* ─────────────────────────── 2) 승진 지원 · 인맥 로비 ─────────────────────────── */
 function applyPromotion(s,pp,node,nextLevel,how){
  var cc=careerPP(pp);var c=node.career;var t=TRACKS[c.track];
+ if(t&&nextLevel>=t.maxLevel){var _hdA=topSeatHolders(s,c,node.uid);if(_hdA.length){cc.stats.seatBlocks++;return null;}}
  c.level=nextLevel;c.lastPromotedAt=s.clock||0;
  cc.stats.promotions++;
  var lab=careerLabel(c);
@@ -267,6 +479,7 @@ function promoteSupport(s,uid,opts){
  var p=s.player;var node=pp.nodes[uid];if(!node)return fail('라인 노드를 찾을 수 없습니다');
  var c=careerOf(node);if(!c)return fail(node.name+'은(는) 취업 중이 아닙니다 — 먼저 [💼 취업]');
  var t=TRACKS[c.track];if(c.level>=t.maxLevel)return fail(node.name+'은(는) 이미 최고 직위('+careerLabel(c)+')입니다');
+ if(c.level+1>=t.maxLevel){var _hdS=topSeatHolders(s,c,uid);if(_hdS.length){careerPP(pp).stats.seatBlocks++;return fail(topSeatBlockMsg(s,c,_hdS));}}
  var now=s.clock||0;
  var cdUntil=(c.lastSupportAt||0)+SUPPORT_CD_DAYS*DAY_MIN;
  if(now<cdUntil)return fail('성과 지원 쿨다운 D-'+Math.ceil((cdUntil-now)/DAY_MIN)+'일');
@@ -283,6 +496,7 @@ function promoteSupport(s,uid,opts){
  }
  var before=careerLabel(c);
  var lab=applyPromotion(s,pp,node,c.level+1,'성과 지원');
+ if(!lab){return fail(topSeatBlockMsg(s,c,topSeatHolders(s,c,uid)));}
  return ok({promoted:true,cost:cost,chance:chance,roll:roll,before:before,level:c.level,careerLabel:lab,career:careerView(s,node),cash:p.cash,msg:'📈 '+node.name+' 승진 — '+lab+' (지원금 '+fmtWon(cost)+' · 성공률 '+Math.round(chance*100)+'%)'});
 }
 function promoteLobby(s,uid,opts){
@@ -291,6 +505,7 @@ function promoteLobby(s,uid,opts){
  var p=s.player;var node=pp.nodes[uid];if(!node)return fail('라인 노드를 찾을 수 없습니다');
  var c=careerOf(node);if(!c)return fail(node.name+'은(는) 취업 중이 아닙니다 — 먼저 [💼 취업]');
  var t=TRACKS[c.track];if(c.level>=t.maxLevel)return fail(node.name+'은(는) 이미 최고 직위('+careerLabel(c)+')입니다');
+ if(c.level+1>=t.maxLevel){var _hdL=topSeatHolders(s,c,uid);if(_hdL.length){careerPP(pp).stats.seatBlocks++;return fail(topSeatBlockMsg(s,c,_hdL));}}
  var now=s.clock||0;
  var cdUntil=(c.lastLobbyAt||0)+LOBBY_CD_DAYS*DAY_MIN;
  if(now<cdUntil)return fail('인맥 로비 쿨다운 D-'+Math.ceil((cdUntil-now)/DAY_MIN)+'일');
@@ -323,7 +538,21 @@ function promoteLobby(s,uid,opts){
  }
  var before=careerLabel(c);
  var lab=applyPromotion(s,pp,node,c.level+1,riskyTxt);
+ if(!lab){return fail(topSeatBlockMsg(s,c,topSeatHolders(s,c,uid)));}
  return ok({promoted:true,fired:false,risky:risky,cost:cost,chance:chance,roll:roll,before:before,level:c.level,careerLabel:lab,career:careerView(s,node),cash:p.cash,msg:'📈 '+node.name+' '+riskyTxt+' 승진 — '+lab+' (성공률 '+Math.round(chance*100)+'%)'});
+}
+
+/* ─────────────────────────── 2-b) [B276] 퇴사(사직) — 직장만 그만두고 라인은 유지 ─────────────────────────── */
+function lineCareerResign(s,uid){
+ var pp=ensure(s);if(!pp)return fail('세이브 상태가 없습니다');
+ var node=pp.nodes[uid];if(!node)return fail('라인 노드를 찾을 수 없습니다');
+ var c=careerOf(node);if(!c)return fail(node.name+'은(는) 취업 중이 아닙니다');
+ var cc=careerPP(pp);
+ var lab=careerLabel(c);var ref=entityRefOf(c);
+ node.career=null;node.careerResignedAt=s.clock||0;
+ cc.stats.resigns=(cc.stats.resigns||0)+1;
+ pushFeed(s,'🚪 심복 퇴사 — '+node.depth+'차 '+node.name+' · '+lab+' 사직 (라인 유지 · 최고직급 자리 공석)','info');
+ return ok({resigned:true,uid:uid,label:lab,entityId:ref?ref.id:null,entityName:ref?ref.name:null,cash:s.player?s.player.cash:0,msg:'🚪 '+node.name+' 퇴사 — '+lab+' 사직 (라인 소속·충성·하위 조직은 그대로 유지)'});
 }
 
 /* ─────────────────────────── 3) 2차 → 1차 하극상(usurpRoot) ─────────────────────────── */
@@ -582,6 +811,7 @@ function agCareerMonth275(s,pp,node,now,day,st){
  var before=careerLabel(c);
  c.perf=Math.max(0,Math.round((c.perf-need)*100)/100);
  var lab=applyPromotion(s,pp,node,c.level+1,'자동 성과');
+ if(!lab){try{careerPP(pp).stats.seatBlocks++;}catch(eSb){}agCLog275(pp,now,'agPromoFail',node.uid,'🚫 자동 승진 보류 — '+(node.depth||1)+'차 '+node.name+' '+before+' · '+topSeatBlockMsg(s,c,topSeatHolders(s,c,node.uid)));return {perf:c.perf,gain:gain,promoted:false,seatBlocked:true};}
  st.p++;agCStats275(pp).agPromo++;
  var msg='📈 자동 승진 — '+(node.depth||1)+'차 '+node.name+' '+before+' → '+lab+' (성과 평가 통과 · 성공률 '+Math.round(chance*100)+'% · 잔여 성과 '+c.perf+')';
  agCLog275(pp,now,'agPromo',node.uid,msg);
@@ -629,7 +859,8 @@ function dailyTick(s){
 function careerView(s,node){
  var c=careerOf(node);if(!c)return null;
  var t=TRACKS[c.track];var e=c.entity?entityOf(t,c.entity):null;var now=s.clock||0;
- return {track:c.track,trackName:t.name,entity:c.entity||null,entityName:e?e.name:null,level:c.level,maxLevel:t.maxLevel,rank:rankNameOf(c),label:careerLabel(c),hiredAt:c.hiredAt||0,maxed:c.level>=t.maxLevel,
+ var ref=entityRefOf(c);
+ return {track:c.track,trackName:t.name,entity:c.entity||null,entityName:(ref&&ref.name)?ref.name:(e?e.name:null),entityId:(ref&&ref.id)||null,entityKind:(ref&&ref.kind)||null,cat:c.cat||null,entityCategory:(e?e.name:null),level:c.level,maxLevel:t.maxLevel,rank:rankNameOf(c),label:careerLabel(c),hiredAt:c.hiredAt||0,maxed:c.level>=t.maxLevel,seatAdjusted:c.seatNote||null,
   supportCdDays:Math.max(0,Math.ceil((((c.lastSupportAt||0)+SUPPORT_CD_DAYS*DAY_MIN)-now)/DAY_MIN)),
   lobbyCdDays:Math.max(0,Math.ceil((((c.lastLobbyAt||0)+LOBBY_CD_DAYS*DAY_MIN)-now)/DAY_MIN)),
   diploAuthority:!!(c.track==='diplo'&&c.level>=5), prosecutor:!!(c.track==='legal'&&c.level>=5)};
@@ -687,7 +918,19 @@ function injectCss(){
    '.px-card .lc-rowbody{margin:2px 0 6px 4px;padding-left:4px;border-left:2px solid var(--fill,#2a2f3a);min-width:0}'+
    '.px-card .lc-pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px;min-width:0}'+
    '.px-card .lc-pginfo{font-size:10.5px;color:var(--quiet,#9aa3b2)}'+
-   '.px-card .lc-tempty{font-size:11px;padding:4px 2px}';
+   '.px-card .lc-tempty{font-size:11px;padding:4px 2px}'+
+   '.px-card .lc-pick{display:block;width:100%;min-width:0;margin-top:4px}'+
+   '.px-card .lc-pick>summary{list-style:none;cursor:pointer}'+
+   '.px-card .lc-pick>summary::-webkit-details-marker{display:none}'+
+   '.px-card .lc-pick-body{width:100%;min-width:0;margin-top:4px;padding:5px 6px;border:1px dashed var(--fill,#2a2f3a);border-radius:8px;box-sizing:border-box;overflow-wrap:anywhere}'+
+   '.px-card .lc-pick-h{font-size:11px;font-weight:800;margin:4px 0 3px}'+
+   '.px-card .lc-pick-cat{min-width:0;margin:2px 0 3px}'+
+   '.px-card .lc-pick-cat-n{display:block;font-size:10.5px;color:var(--quiet,#9aa3b2);margin:2px 0}'+
+   '.px-card .lc-pick-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}'+
+   '.px-card .lc-pick-chips .chip{max-width:100%;white-space:normal;height:auto;line-height:1.25;padding:4px 7px;font-size:11px}'+
+   '.px-card .lc-pick-note{font-size:10.5px;line-height:1.35;color:var(--quiet,#9aa3b2);margin:4px 0 2px}'+
+   '.px-card .lc-goto{font-weight:700}'+
+   '.px-card .lc-resign{font-weight:700}';
   document.head.appendChild(st);
  }catch(e){}
 }
@@ -704,6 +947,24 @@ function nodeBadgeHtml(s,node){
    if(c.track==='legal'&&c.level>=5)h+=' <span class="tag good lc-chip-badge" data-lc-power="legal">⚖️ 감쇠×2·법무−40%</span>';
   }
  }catch(e){}
+ return h;
+}
+/* [B276] 기관·기업 직접 선택 피커 — 접힘 기본 · 공기업·공단 15곳 + 대기업·금융 실제 기업 풀 */
+function lcPickHtml(s,node){
+ var uid=esc(node.uid);var h='';var catN=0;try{catN=pubOrgsCatalog().length;}catch(e){}
+ h+='<details class="lc-pick" data-lc-pick="1"><summary class="chip sm">🏢 기관·기업 직접 선택</summary><div class="lc-pick-body">';
+ h+='<div class="lc-pick-h">🏢 공기업·공단 — 공공기관 '+PUB16.length+'곳</div><div class="lc-pick-chips">';
+ for(var i=0;i<PUB16.length;i++){var o=PUB16[i];h+='<button type="button" class="chip sm" data-a="pxAct" data-k="lcHire" data-uid="'+uid+'" data-track="pubcorp" data-entity="'+esc(o.id)+'" title="'+esc(o.name+' · '+o.kind+' · '+o.field+' · 준비금 '+fmtWon(hireCost(s,'pubcorp',node.depth,1)))+'">'+esc(o.name)+'</button>';}
+ h+='</div>';
+ if(catN)h+='<div class="lc-pick-note">🏛️ 그 외 공공기관 '+catN+'곳은 커리어 탭 「전체 공공기관 디렉터리」에서 이 심복을 골라 취업시킬 수 있습니다.</div>';
+ h+='<div class="lc-pick-h">🏢 대기업·금융 — 실제 기업 '+corpCount()+'곳</div>';
+ for(var ci=0;ci<CORP_ENTS.length;ci++){
+  var cat=CORP_ENTS[ci];h+='<div class="lc-pick-cat"><span class="lc-pick-cat-n">'+cat.icon+' '+esc(cat.name)+'</span><div class="lc-pick-chips">';
+  for(var j=0;j<cat.pool.length;j++){var co=cat.pool[j];h+='<button type="button" class="chip sm" data-a="pxAct" data-k="lcHire" data-uid="'+uid+'" data-track="corp" data-entity="'+esc(co.id)+'" title="'+esc(co.name+' · '+cat.name+' · 준비금 '+fmtWon(hireCost(s,'corp',node.depth,1)))+'">'+esc(co.name)+'</button>';}
+  h+='</div></div>';
+ }
+ h+='<div class="lc-pick-note">고르지 않고 위 트랙 버튼만 누르면 결정적 해시로 자동 배정 됩니다 — 어느 기업·기관인지는 취업 후 직위에 표시됩니다.</div>';
+ h+='</div></details>';
  return h;
 }
 function nodeChipsHtml(s,pp,node){
@@ -723,16 +984,25 @@ function nodeChipsHtml(s,pp,node){
     var t=TRACKS[TRACK_ORDER[i]];
     h+='<button type="button" class="chip sm" data-a="pxAct" data-k="lcHire" data-uid="'+uid+'" data-track="'+t.id+'" title="'+esc(t.desc)+' · 준비금 '+fmtWon(hireCost(s,t.id,node.depth,1))+'">'+t.icon+' '+esc(t.name)+'</button>';
    }
-   h+='</div></details>';
+   h+='</div>'+lcPickHtml(s,node)+'</details>';
   }else{
    var tr=TRACKS[c.track];
+   var _ref=entityRefOf(c);
    if(c.level<tr.maxLevel){
-    h+='<button type="button" class="chip sm" data-a="pxAct" data-k="lcSupport" data-uid="'+uid+'" title="성과 지원 '+fmtWon(supportCost(s,node))+' · 성공률 '+Math.round(supportChance(s,node)*100)+'% · '+SUPPORT_CD_DAYS+'일 쿨다운">📈 승진 지원</button>';
-    h+='<button type="button" class="chip sm" data-a="pxAct" data-k="lcLobby" data-uid="'+uid+'" title="인맥 로비 '+fmtWon(lobbyCost(s,node,false))+' · 적발률 '+Math.round(lobbyRisk(s,node,false)*100)+'% · '+LOBBY_CD_DAYS+'일 쿨다운">🤝 인맥 로비</button>';
-    h+='<button type="button" class="chip sm px-danger" data-a="pxAct" data-k="lcLobby" data-uid="'+uid+'" data-risky="1" title="무리한 로비 '+fmtWon(lobbyCost(s,node,true))+' · 성공률↑ · 적발률 '+Math.round(lobbyRisk(s,node,true)*100)+'% → 적발 시 파면+노출↑">🔥 무리한 로비</button>';
+    var _seat=null;try{if(c.level+1>=tr.maxLevel)_seat=topSeatHolders(s,c,node.uid);}catch(eSeat){}
+    if(_seat&&_seat.length){
+     h+='<button type="button" class="chip sm" disabled data-lc-seatblock="1" title="'+esc(topSeatBlockMsg(s,c,_seat))+'">🚫 최고직급 자리 재직 — 승진 대기</button>';
+    }else{
+     h+='<button type="button" class="chip sm" data-a="pxAct" data-k="lcSupport" data-uid="'+uid+'" title="성과 지원 '+fmtWon(supportCost(s,node))+' · 성공률 '+Math.round(supportChance(s,node)*100)+'% · '+SUPPORT_CD_DAYS+'일 쿨다운">📈 승진 지원</button>';
+     h+='<button type="button" class="chip sm" data-a="pxAct" data-k="lcLobby" data-uid="'+uid+'" title="인맥 로비 '+fmtWon(lobbyCost(s,node,false))+' · 적발률 '+Math.round(lobbyRisk(s,node,false)*100)+'% · '+LOBBY_CD_DAYS+'일 쿨다운">🤝 인맥 로비</button>';
+     h+='<button type="button" class="chip sm px-danger" data-a="pxAct" data-k="lcLobby" data-uid="'+uid+'" data-risky="1" title="무리한 로비 '+fmtWon(lobbyCost(s,node,true))+' · 성공률↑ · 적발률 '+Math.round(lobbyRisk(s,node,true)*100)+'% → 적발 시 파면+노출↑">🔥 무리한 로비</button>';
+    }
    }else{
     h+='<span class="tag good lc-chip-badge" data-lc-max="1">✅ 최고 직위 도달</span>';
    }
+   if(c.seatNote)h+=' <span class="tag warn lc-chip-badge" data-lc-seatnote="1">⚠️ '+esc(c.seatNote)+'</span>';
+   if(_ref)h+='<button type="button" class="chip sm lc-goto" data-a="lcOpenEntity" data-track="'+c.track+'" data-kind="'+_ref.kind+'" data-id="'+esc(_ref.id)+'" title="'+esc(_ref.name)+' — 실제 '+(c.track==='pubcorp'?'기관':'기업')+' 화면 열기">🏢 '+esc(_ref.name)+' 보기</button>';
+   h+='<button type="button" class="chip sm lc-resign" data-a="pxAct" data-k="lcResign" data-uid="'+uid+'" title="직장만 그만둡니다 — 라인 소속·충성·하위 조직은 그대로 유지 · 최고직급 자리 공석">🚪 퇴사</button>';
   }
   if(node.depth===2){
    var par=pp.nodes[node.parentUid];
@@ -909,10 +1179,71 @@ function uiAction(s,k,d){
  return fail('알 수 없는 UI 명령');
 }
 
+/* ─────────────────────────── [B276] 역방향 연결: 실제 기업·기관 화면에 「내 라인 소속 N명」 ─────────────────────────── */
+function lineMembersAt(s,kind,id){
+ var out=[];try{
+  if(!s||!s.proxyPol||!s.proxyPol.nodes||!id)return out;
+  var pp=s.proxyPol;var want=String(id);
+  for(var uid in pp.nodes){
+   var n=pp.nodes[uid];if(!n)continue;var c=careerOf(n);if(!c)continue;var ref=entityRefOf(c);if(!ref)continue;
+   var hit=false;
+   if(kind==='org'){hit=(c.track==='pubcorp'&&ref.id===want);}
+   else{hit=(c.track==='corp'&&(ref.id===want||c.corpId===want));}
+   if(hit)out.push({uid:uid,name:n.name,depth:n.depth||1,track:c.track,level:c.level,rank:rankNameOf(c),label:careerLabel(c),entityId:ref.id,entityName:ref.name});
+  }
+  out.sort(function(a,b){return (a.depth-b.depth)||String(a.uid).localeCompare(String(b.uid));});
+ }catch(e){}
+ return out;
+}
+function revLineHtml(s,kind,id){
+ var ms=lineMembersAt(s,kind,id);if(!ms.length)return '';
+ var show=ms.slice(0,4).map(function(m){return m.depth+'차 '+m.name+' · '+m.rank+' Lv.'+m.level;});
+ var txt=show.join(', ')+(ms.length>4?(' 외 '+(ms.length-4)+'명'):'');
+ return '<div class="lc-rev" data-lc-rev="'+esc(kind)+':'+esc(id)+'" data-lc-rev-n="'+ms.length+'" style="margin:4px 0;padding:4px 7px;border-radius:8px;border:1px solid var(--fill,#2a2f3a);background:var(--fill2,#20242c);font-size:11.5px;line-height:1.4;overflow-wrap:anywhere">🎭 <b>내 라인 소속 '+ms.length+'명</b> — '+esc(txt)+'</div>';
+}
+function lineAtStockHtml(s,stockId){
+ if(!s||!stockId)return '';
+ var ids=[String(stockId)];
+ try{var co=SIM()&&SIM().companyOf?SIM().companyOf(s,stockId):null;if(co&&co.companyId&&ids.indexOf(String(co.companyId))<0)ids.push(String(co.companyId));}catch(e){}
+ for(var i=0;i<ids.length;i++){var h=revLineHtml(s,'company',ids[i]);if(h)return h;}
+ return '';
+}
+function lineAtCompanyHtml(s,companyId){
+ if(!s||!companyId)return '';
+ var ids=[String(companyId)];
+ try{var co=SIM()&&SIM().companyOf?SIM().companyOf(s,companyId):null;if(co&&co.stockId&&ids.indexOf(String(co.stockId))<0)ids.push(String(co.stockId));}catch(e){}
+ for(var i=0;i<ids.length;i++){var h=revLineHtml(s,'company',ids[i]);if(h)return h;}
+ return '';
+}
+function lineAtOrgHtml(s,orgId){if(!s||!orgId)return '';return revLineHtml(s,'org',String(orgId));}
+/* 공기업·공단 패널(에너지 cardHtml · SOC panelHtml · 금융 panelHtml)에 역방향 줄을 자동 부착 — engine-pubcorp-* 무수정 */
+function attachOrgLineHooks(){
+ function wrapObj(obj,fn){
+  if(!obj||typeof obj[fn]!=='function')return;
+  var flag='__lc276_'+fn;if(obj[flag])return;
+  var orig=obj[fn];
+  obj[fn]=function(){
+   var html=orig.apply(this,arguments);
+   try{if(typeof html==='string'&&html){var m=/data-(?:inst|org)="([^"]+)"/.exec(html);if(m){var ln=lineAtOrgHtml(STATE(),m[1]);if(ln)html+=ln;}}}catch(e){}
+   return html;
+  };
+  try{Object.defineProperty(obj,flag,{value:true,enumerable:false});}catch(e){obj[flag]=true;}
+ }
+ wrapObj(root.RW_PCE215,'cardHtml');wrapObj(root.RW_PUBCORP_FIN,'panelHtml');wrapObj(root.RW_PUBCORP_SOC,'panelHtml');
+}
+
 /* ─────────────────────────── 패널·액션 래핑 ─────────────────────────── */
 function wrapCore(){
  if(!CORE||CORE.__b232)return;
  try{Object.defineProperty(CORE,'__b232',{value:true,enumerable:false});}catch(e){CORE.__b232=true;}
+ var origEnsure=CORE.ensure;
+ if(typeof origEnsure==='function'){
+  CORE.ensure=function(s){
+   var pp=origEnsure.apply(CORE,arguments);
+   try{if(pp){careerPP(pp);if(pp.nodes)for(var uid in pp.nodes){var n=pp.nodes[uid];if(n&&n.career)careerOf(n);}normalizeTopSeats(s,pp);}}catch(eEn){}
+   return pp;
+  };
+ }
  var origPanel=CORE.panelHtml;
  if(typeof origPanel==='function'){
   CORE.panelHtml=function(s,p){
@@ -934,13 +1265,14 @@ function wrapCore(){
   CORE.act=function(a,el){
    if(a!=='pxAct'||!el)return origAct.apply(CORE,arguments);
    var d=(el&&el.dataset)||{};var k=d.k||'';
-   if(k==='lcHire'||k==='lcSupport'||k==='lcLobby'||k==='lcUsurp'||k==='lcMode'||k==='lcToggle'||k==='lcTier'||k==='lcPage'||k==='lcRow'){
+   if(k==='lcHire'||k==='lcSupport'||k==='lcLobby'||k==='lcUsurp'||k==='lcResign'||k==='lcMode'||k==='lcToggle'||k==='lcTier'||k==='lcPage'||k==='lcRow'){
     var s=STATE();var r;
     try{
      if(k==='lcHire')r=hire(s,d.uid,d.track||'diplo',d.entity||null,{prep:d.prep!=null?+d.prep:1});
      else if(k==='lcSupport')r=promoteSupport(s,d.uid,{});
      else if(k==='lcLobby')r=promoteLobby(s,d.uid,{risky:d.risky==='1'||d.risky===1});
      else if(k==='lcUsurp')r=usurpRoot(s,d.uid,{});
+     else if(k==='lcResign')r=lineCareerResign(s,d.uid);
      else { r=uiAction(s,k,d); }
     }catch(e){r=fail('심복 취업 처리 오류: '+((e&&e.message)||e));}
     return r;
@@ -953,11 +1285,15 @@ function wrapCore(){
 /* ─────────────────────────── API ─────────────────────────── */
 var API={
  v:VERSION,
- TRACKS:TRACKS,TRACK_ORDER:TRACK_ORDER,PUB16:PUB16,CORP_ENTS:CORP_ENTS,
+ TRACKS:TRACKS,TRACK_ORDER:TRACK_ORDER,PUB16:PUB16,PUB_ORGS:PUB_ORGS,CORP_ENTS:CORP_ENTS,
  SUPPORT_CD_DAYS:SUPPORT_CD_DAYS,LOBBY_CD_DAYS:LOBBY_CD_DAYS,REHIRE_CD_DAYS:REHIRE_CD_DAYS,
  USURP_FAIL_CD_DAYS:USURP_FAIL_CD_DAYS,USURP_SUCCESS_CD_DAYS:USURP_SUCCESS_CD_DAYS,AUTO_USURP_CHANCE:AUTO_USURP_CHANCE,AUTO_USURP_RATIO:AUTO_USURP_RATIO,
  PUB_BONUS_PER:PUB_BONUS_PER,PUB_BONUS_CAP:PUB_BONUS_CAP,CORP_CREDIT_PER:CORP_CREDIT_PER,CORP_CREDIT_CAP:CORP_CREDIT_CAP,CORP_INFO_PER:CORP_INFO_PER,CORP_INFO_CAP:CORP_INFO_CAP,
  hire:function(uid,track,entity,opts,s0){return hire(s0||STATE(),uid,track,entity,opts);},
+ hireAtOrg:function(uid,orgId,opts,s0){return hire(s0||STATE(),uid,'pubcorp',orgId,opts||{});},
+ hireAtCompany:function(uid,companyId,opts,s0){return hire(s0||STATE(),uid,'corp',companyId,opts||{});},
+ resign:function(uid,s0){return lineCareerResign(s0||STATE(),uid);},
+ lineCareerResign:lineCareerResign,
  support:function(uid,opts,s0){return promoteSupport(s0||STATE(),uid,opts||{});},
  lobby:function(uid,opts,s0){return promoteLobby(s0||STATE(),uid,opts||{});},
  usurp:function(uid,opts,s0){return usurpRoot(s0||STATE(),uid,opts||{});},
@@ -990,9 +1326,19 @@ var API={
  powers:powers,careerOf:careerOf,careerView:careerView,careerLabel:careerLabel,
  nodes:function(s0){var s=s0||STATE();var pp=s&&s.proxyPol;var o=[];if(pp&&pp.nodes)for(var uid in pp.nodes){var n=pp.nodes[uid];if(!n)continue;o.push({uid:n.uid,depth:n.depth,parentUid:n.parentUid||null,name:n.name,loyalty:(n.depth===1?100:n.loyalty),career:careerView(s,n),office:n.office?{label:n.office.label,until:n.office.until}:null});}return o;},
  nodeBadgeHtml:nodeBadgeHtml,nodeChipsHtml:nodeChipsHtml,summaryHtml:summaryHtml,panelHtml:function(s,p){return CORE&&CORE.panelHtml?CORE.panelHtml(s,p):'';},
+ /* [B276] 실제 기업·기관 연결 */
+ entityRef:function(career){return entityRefOf(career);},
+ entityRefById:function(trackId,id){var t=TRACKS[trackId];if(!t||!t.entities)return null;
+  if(t.id==='corp'){var hit=corpCompanyOf(id);if(hit)return {kind:'company',id:hit.co.id,name:hit.co.name,cat:hit.cat};return null;}
+  if(t.id==='pubcorp'){var org=pubOrgOf(id,true);return org?{kind:'org',id:org.id,name:org.name,jobId:org.jobId||(org.ext?null:org.id)}:null;}
+  return null;},
+ ensureCareerEntity:ensureCareerEntity,pubOrgs:function(){return pubOrgPool(true);},pubOrgsCatalog:pubOrgsCatalog,pubOrgOf:pubOrgOf,pubOrgPool:pubOrgPool,corpPoolOf:corpPoolOf,corpCount:corpCount,
+ lineMembersAt:lineMembersAt,lineAtStockHtml:lineAtStockHtml,lineAtCompanyHtml:lineAtCompanyHtml,lineAtOrgHtml:lineAtOrgHtml,attachOrgLineHooks:attachOrgLineHooks,
+ isTopSeatTaken:function(s,career,excludeUid){return isTopSeatTaken(s,career,excludeUid);},topSeatHolders:function(s,career,excludeUid){return topSeatHolders(s,career,excludeUid);},normalizeTopSeats:normalizeTopSeats,seatKeyOf:seatKeyOf,
  _t:{collectSubtree:collectSubtree,careerPP:careerPP,nodePower:nodePower,subByUid:subByUid}
 };
 root.RW_LINE_CAREER=API;
 try{wrapCore();}catch(eWrap){}
+try{attachOrgLineHooks();}catch(eHook){}
 if(typeof module!=='undefined'&&module.exports)module.exports={v:VERSION};
 })(typeof window!=='undefined'?window:globalThis);
