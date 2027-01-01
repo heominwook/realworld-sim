@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리얼월드">
-<meta name="app-version" content="B250">
+<meta name="app-version" content="B251">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-180.png">
@@ -2672,8 +2672,9 @@
   /* ═══ [INTERIORS-B108] 108배치 — 모든 매장·건물 실내 "시원시원" 공통 레이아웃 (1줄 헤더 · 컴팩트 8×3 방 · 슬림 패널) ═══ */
   #ow-root.interior-b108 { display: flex; flex-direction: column; height: 100%; }
   #ow-root.interior-b108 #ow-ui { display: contents; }
-  #ow-root.interior-b108 #map.ow-canvas { order: 1; flex: 0 0 auto; min-height: 0; height: 48.8vw; width: 100%; }
-  #ow-root.interior-b108.ib-map-open #map.ow-canvas { flex: 1 1 auto; height: auto; }
+  /* [B251] 건물 실내 미니맵(회색 바둑판 캔버스) 전면 제거 — 헤더·나가기·층 탭·메뉴만 */
+  #ow-root.interior-b108 #map.ow-canvas { display: none !important; height: 0 !important; flex: 0 0 0 !important; min-height: 0 !important; }
+  #ow-root.interior-b108.ib-map-open #map.ow-canvas { display: none !important; }
   #ow-root.interior-b108 #ow-dock { display: none !important; }
   .ib-top { order: -1; flex: 0 0 auto; display: flex; align-items: center; gap: 4px; min-height: 48px; padding: calc(2px + var(--sat)) 6px 2px 10px; background: var(--card); border-bottom: 1px solid rgba(120,150,180,.24); color: var(--text); white-space: nowrap; overflow: hidden; }
   .ib-top-t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; font-weight: 800; letter-spacing: -0.01em; }
@@ -2834,31 +2835,21 @@
   .ulx-empty { margin-top: 6px; font-size: 11px; line-height: 1.45; color: var(--quiet); word-break: keep-all; overflow-wrap: anywhere; }
   .ulx-note { margin-top: 8px; font-size: 10.5px; line-height: 1.45; color: var(--faint); word-break: keep-all; overflow-wrap: anywhere; }
 
-  /* ===== [B246] 활성·선택 버튼 — 선명한 블루(#2563EB) + 순백 글자(#FFFFFF) + 스카이 테두리(#60A5FA) =====
-     직전 배치의 CSS 색 반전 핵은 갤럭시 삼성 인터넷·크롬 Auto Dark에서 무시/해제되어 까만 갈색 바탕이 날것으로 노출됐다
-     (사용자 스크린샷 40017-55c20605…). B246은 그 반전 규칙과 보조 스크립트를 전면 삭제하고, '이미 어두운 바탕(중간 명도 블루)
-     + 밝은 글자' 조합으로 Force Dark가 건드리지 않는 선택 버튼을 직접 칠한다. */
+  /* ===== [B251] 선택 버튼 3중 구분 — 삼성 인터넷 다크모드가 배경을 눌러도 100% 구분되는 ① 두꺼운 밝은 테두리(#93C5FD) ② 흰 볼드 글자 ③ 하단 하늘색 액티브 바(#38BDF8, inset box-shadow) =====
+     배경·카드는 B250(#142234/#1F3046) 그대로. 색반전·SVG 타일 없이 실기기 생존 확인 요소만 사용 */
   :root, html, body { color-scheme: only dark; }
 
   :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], .season-row.lb .s-nick .s-me, .ib-top .ib-map-btn.on, #shipyard-card .syx-tab.on, .syx-chip.on, .syx-clsbtn.on) {
-    background-color: #2563EB !important;
+    background-color: #1D4ED8 !important;
     background-image: none !important;
     color: #FFFFFF !important;
-    border-color: #60A5FA !important;
+    font-weight: 800 !important;
+    border: 2px solid #93C5FD !important;
+    box-shadow: 0 0 0 1px rgba(147,197,253,0.40), inset 0 -3px 0 0 #38BDF8 !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  /* 테두리가 없는(border:0) 선택 버튼에도 스카이 테두리가 보이게 — 안쪽 1.5px 인셋 링 */
-  :is(.spd.on, .hc-spd.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-primary, .con-steps > span.on, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b119-chip.on:not([disabled])) {
-    box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92) !important;
-  }
-  /* 플로팅·오버레이 버튼 — 블루 글로우 + 스카이 링 */
-  .tabs-inline > .chip.on { box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92), 0 2px 10px rgb(37 99 235 / .42) !important; }
-  .ow-btn.on, .ow-btn.ow-map-toggle.enter { box-shadow: 0 4px 14px rgb(37 99 235 / .55), 0 0 0 1px rgb(96 165 250 / .5) !important; }
-  .ow-menu-chip[aria-expanded="true"] { box-shadow: 0 4px 14px rgb(37 99 235 / .5), 0 0 0 1px rgb(96 165 250 / .5) !important; }
-  .ow-manage-btn.on { box-shadow: 0 4px 14px rgb(37 99 235 / .5), 0 0 0 1px rgb(96 165 250 / .5) !important; }
-  .ow-enter-btn:not(.ow-npc-btn) { box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92), 0 6px 20px rgb(37 99 235 / .55) !important; }
-  /* 내부 보조 글자 — 연하늘 rgba(255,255,255,.94): #2563EB 위 4.8:1↑ (.88은 4.37:1로 4.5 미달) · opacity 1 고정 */
+  /* 내부 보조 글자 — rgba(255,255,255,.94) · opacity 1 고정 */
   :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], .season-row.lb .s-nick .s-me, .ib-top .ib-map-btn.on, #shipyard-card .syx-tab.on, .syx-chip.on, .syx-clsbtn.on) small, :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], .season-row.lb .s-nick .s-me, .ib-top .ib-map-btn.on, #shipyard-card .syx-tab.on, .syx-chip.on, .syx-clsbtn.on) .tag, :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], .season-row.lb .s-nick .s-me, .ib-top .ib-map-btn.on, #shipyard-card .syx-tab.on, .syx-chip.on, .syx-clsbtn.on) .bf-fl-l small { color: rgba(255,255,255,.94) !important; opacity: 1 !important; }
   .tier-card.on .d { color: rgba(255,255,255,.94) !important; opacity: 1 !important; }
   .member-plan.on .mp-sub { color: rgba(255,255,255,.94) !important; opacity: 1 !important; }
@@ -2874,14 +2865,21 @@
   .ow-menu-chip[aria-expanded="true"] .omc-n { background: rgb(8 20 45 / .45) !important; color: #FFFFFF !important; }
   .b147 .b217-toggle[aria-pressed="true"] .b217-n { background: rgb(8 20 45 / .38) !important; color: #FFFFFF !important; }
   .member-plan.on .tag { background: rgb(8 20 45 / .38) !important; }
-  /* [B245→B246] 사업·금융 상단 즐겨찾기 별(.b90-st) — 블루 선택 칩 위: ☆ #FFFFFF 5.17:1 · ★ #FDE047은 짙은 남색 원형 배지 위 8:1↑ */
+  /* 비선택 버튼 — 선택 버튼과 0.1초 대비: 차분한 슬레이트 글자 + 옅은 테두리 */
+  :is(.chip:not(.on), .tab:not(.on), .bf-fl:not(.on), .b117-chip:not(.on), .b119-chip:not(.on), .b150-opt:not(.on), .ulx-tab:not(.on), .ulx-btn:not(.on), .wkt-sp:not(.on), .av-toggle:not(.on), .spd:not(.on), .hc-spd:not(.on), .syx-chip:not(.on), .syx-tab:not(.on), .syx-clsbtn:not(.on), .b90-st:not(.on), .ow-menu-chip:not([aria-expanded="true"])) {
+    border-color: rgba(148,163,184,0.22) !important;
+    color: #CBD5E1 !important;
+  }
+  /* [B251] 즐겨찾기 별(.b90-st) — 선택 버튼 위에서도 ☆ #FFFFFF · ★ #FDE047 고대비 */
   .chip.on .b90-st { color: #FFFFFF !important; }
   .chip.on .b90-st.on { color: #FDE047 !important; background: rgb(8 20 45 / .58) !important; border-radius: 50% !important; text-shadow: 0 1px 2px rgb(0 0 0 / .5) !important; }
-  /* 스위치·진행 바·토스트 */
-  .switch input:checked + i { background-color: #2563EB !important; box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92); }
+  /* 스위치 */
+  .switch input:checked + i { background-color: #1D4ED8 !important; box-shadow: inset 0 0 0 2px #93C5FD, inset 0 -3px 0 0 #38BDF8 !important; }
   .switch input:checked + i::after { background: #FFFFFF !important; }
-  .bar, .con-bar { background-color: rgb(255 255 255 / .16) !important; }
-  .bar > i, .con-bar > i { background-color: #38BDF8 !important; }
+  /* [B251] 게이지 바 — 트랙 #0B1220·밝은 테두리, 채움 #38BDF8·밝은 끝단 마커. 실제 원색 픽셀은 <canvas class="rw-cbar"> 오버레이 */
+  .bar, .con-bar { position: relative; background-color: #0B1220 !important; border: 1px solid rgba(148,163,184,0.40) !important; border-radius: 999px !important; overflow: hidden !important; min-height: 10px; }
+  .bar > i, .con-bar > i { background-color: #38BDF8 !important; border-right: 2px solid #E0F2FE; }
+  .rw-cbar { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; display: block !important; pointer-events: none !important; z-index: 2; border-radius: 999px; }
   #toast { background-color: #1E293B !important; color: #FFFFFF !important; border: 1px solid #60A5FA !important; box-shadow: 0 8px 28px rgb(0 0 0 / .5) !important; }
   #toast.reward { color: #4ADE80 !important; border-color: #4ADE80 !important; }
   #toast.bad { color: #FFB0B0 !important; border-color: #FFB0B0 !important; }

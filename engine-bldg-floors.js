@@ -36,7 +36,7 @@ function injectCss(){
     if(document.getElementById('bf-dry-css'))return;
     var st=document.createElement('style');st.id='bf-dry-css';
     st.textContent=
-      '#ow-root.store-b105.bf-bldg #map.ow-canvas{display:block!important;order:1;flex:0 0 auto!important;min-height:0;height:48.8vw!important;width:100%}'+
+      '#ow-root.store-b105.bf-bldg #map.ow-canvas{display:none!important;height:0!important;flex:0 0 0!important;min-height:0!important}'+
       '#ib-panel.bf-panel{padding-top:0}'+
       '.bf-pick{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0 7px;margin:0 -2px 2px;background:var(--ground);box-shadow:0 8px 10px -8px rgba(0,0,0,.55)}'+
       '.bf-fl{display:flex;align-items:center;gap:6px;min-height:54px;padding:5px 7px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:var(--fill);color:var(--text);text-align:left;min-width:0;cursor:pointer}'+
