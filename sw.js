@@ -1,4 +1,4 @@
-/* [B243] PWA SW: HTML·네비게이션 네트워크우선(실패 시 캐시) + 정적 버전캐시(설치 시 cache:'reload' 강제) + 구캐시 전량 삭제 + skipWaiting·clients.claim + 구버전 열린 창 자동 새로고침 */
+/* [B242] PWA SW: HTML·네비게이션 네트워크우선(실패 시 캐시) + 정적 버전캐시(설치 시 cache:'reload' 강제) + 구캐시 전량 삭제 + skipWaiting·clients.claim + 구버전 열린 창 자동 새로고침 */
 const VER='b246-clean-202701011431',PRE='rw-pwa-',CACHE=PRE+VER,SHELL=new URL('./',self.location).href;
 const ICONS=['icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-180.png'];
 const STATIC=/\.(?:js|css|webp|png|svg|ico|woff2?|json|webmanifest)$/i;
