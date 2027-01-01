@@ -8468,26 +8468,44 @@ if(!Array.isArray(p.edu.electives))p.edu.electives=[];
 pushFeed(s,sp.name+'(과기특성화 TECH) '+(mj?mj.name:majorId)+' 입학! (학비 55% · 연구실 인턴·R&D·대학원 진학 가산)','good');
 return ok({special:specialId,tier:'TECH',major:majorId});
 }
-function changeMajor(majorId){
-const s=S(),p=s.player;ensureEduExtras(p);
-if(!p.edu||p.edu.stage!=='univ')return fail('대학 재학 중에만 전과할 수 있습니다');
-if(p.edu.academy)return fail('사관학교·경찰대학은 전과할 수 없습니다');
-if(majorId==='liberal_studies')return fail('자유전공학부로는 전과할 수 없습니다');
-if(p.edu.major==='liberal_studies'&&!(p.edu.freeMajor&&p.edu.freeMajor.declared))return fail('자유전공학부는 전공 배정(declareMajor)으로 선택하세요');
-const mj=L.MAJOR_MAP[majorId];if(!mj)return fail('학과 없음');
-if(p.edu.mode==='advanced'&&mj.college!=='college')return fail('전공심화과정은 전문대 학과 내에서만 전과할 수 있습니다');
-if(p.edu.major===majorId)return fail('이미 그 학과입니다');
-if((p.edu.majorChanges||0)>=2)return fail('전과는 최대 2회까지 가능합니다');
-if(p.edu.schoolTier&&p.edu.schoolTier!=='TECH'&&!tierCutOf(majorId,p.edu.schoolTier))return fail('이 티어('+p.edu.schoolTier+')에는 '+mj.name+'이(가) 없습니다');
+function _xferLicMajor(mj){return !!(mj&&mj.college==='medical'&&mj.freeMajorAllowed===false);}
+function _xferFiveLic(id){return id==='medical'||id==='dental'||id==='oriental'||id==='pharmacy'||id==='vet';}
+function canChangeMajorTo(s,majorId){
+const p=s&&s.player;
+if(!p||!p.edu||p.edu.stage!=='univ')return{ok:false,why:'대학 재학 중에만 전과할 수 있습니다'};
+if(p.edu.academy)return{ok:false,why:'사관학교·경찰대학은 전과할 수 없습니다'};
+if(majorId==='liberal_studies')return{ok:false,why:'자유전공학부로는 전과할 수 없습니다'};
+if(p.edu.major==='liberal_studies'&&!(p.edu.freeMajor&&p.edu.freeMajor.declared))return{ok:false,why:'자유전공학부는 전공 배정(declareMajor)으로 선택하세요'};
+const mj=L.MAJOR_MAP[majorId];if(!mj)return{ok:false,why:'학과 없음'};
+if(p.edu.mode==='advanced'&&mj.college!=='college')return{ok:false,why:'전공심화과정은 전문대 학과 내에서만 전과할 수 있습니다'};
+if(p.edu.major===majorId)return{ok:false,why:'이미 그 학과입니다'};
+const curMj=L.MAJOR_MAP[p.edu.major]||null;
+/* [B257] 의·치·한·약·수 면허계열(4년제 의료·보건 면허계 = college 'medical' + freeMajorAllowed=false) 전과 IN·OUT 전면 차단 */
+if(curMj&&_xferLicMajor(curMj))return{ok:false,why:_xferFiveLic(curMj.id)?'의·치·한·약·수의 면허계열은 전과할 수 없습니다 — 자퇴 후 별도 입시/재입학만 가능':'면허계열 학과는 전과할 수 없습니다 — 자퇴 후 별도 입시/재입학만 가능'};
+/* [B257] 4년제 ↔ 전문대(college) 양방향 차단 */
+const curIsCol=p.edu.college==='college'||!!(curMj&&curMj.college==='college');
+const tgtIsCol=mj.college==='college';
+if(curIsCol&&!tgtIsCol)return{ok:false,why:'전문대(2·3년제)에서 4년제로는 전과할 수 없습니다 — 편입·재입학을 이용하세요'};
+if(!curIsCol&&tgtIsCol)return{ok:false,why:'4년제에서 전문대(2·3년제)로는 전과할 수 없습니다'};
+if(_xferLicMajor(mj))return{ok:false,why:_xferFiveLic(mj.id)?'의·치·한·약·수의 면허계열로는 전과할 수 없습니다 — 별도 입시/재입학만 가능':'면허계열 학과로는 전과할 수 없습니다 — 별도 입시/재입학만 가능'};
+if((p.edu.majorChanges||0)>=2)return{ok:false,why:'전과는 최대 2회까지 가능합니다'};
+if(p.edu.schoolTier&&p.edu.schoolTier!=='TECH'&&!tierCutOf(majorId,p.edu.schoolTier))return{ok:false,why:'이 티어('+p.edu.schoolTier+')에는 '+mj.name+'이(가) 없습니다'};
 const cutoffMajor=(mj.reqGpa||0)>=60||(mj.csatGrade||9)<=3;
 if(cutoffMajor){
 const gpaBoostC=(p.school&&p.school.specBonus)?p.school.specBonus:0;
-if(p.edu.gpa+gpaBoostC<mj.reqGpa)return fail('전과 요건 미달 — '+mj.name+' 내신 '+mj.reqGpa+'점 이상 필요 (현재 '+p.edu.gpa+'점'+(gpaBoostC?' + 생기부 스펙 '+gpaBoostC+'점':'')+')');
+if((+p.edu.gpa||0)+gpaBoostC<mj.reqGpa)return{ok:false,why:'전과 요건 미달 — '+mj.name+' 내신 '+mj.reqGpa+'점 이상 필요 (현재 '+p.edu.gpa+'점'+(gpaBoostC?' + 생기부 스펙 '+gpaBoostC+'점':'')+')'};
 const cutC=mj.csatGrade||9;
 const csC=csatBestOf(s);
-if(!csC)return fail('수능 성적이 없습니다 — '+mj.name+' 전과는 수능 '+cutC+'등급 이내가 필요합니다');
-if(csC.grade>cutC)return fail('수능 등급 미달 — '+mj.name+' 전과 커트라인 '+cutC+'등급 이내 (내 수능 '+csC.grade+'등급 · 백분위 '+csC.percentile+')');
+if(!csC)return{ok:false,why:'수능 성적이 없습니다 — '+mj.name+' 전과는 수능 '+cutC+'등급 이내가 필요합니다'};
+if(csC.grade>cutC)return{ok:false,why:'수능 등급 미달 — '+mj.name+' 전과 커트라인 '+cutC+'등급 이내 (내 수능 '+csC.grade+'등급 · 백분위 '+csC.percentile+')'};
 }
+return{ok:true,why:''};
+}
+function changeMajor(majorId){
+const s=S(),p=s.player;ensureEduExtras(p);
+const chk=canChangeMajorTo(s,majorId);
+if(!chk.ok)return fail(chk.why);
+const mj=L.MAJOR_MAP[majorId];
 p.edu.major=majorId;p.edu.majorChanges=(p.edu.majorChanges||0)+1;
 p.edu.college=mj.college||p.edu.college;
 if(p.edu.freeMajor&&p.edu.freeMajor.declared)p.edu.freeMajor.declared=majorId;
@@ -52388,6 +52406,7 @@ const cat=rd?rd.specialistCats.find(function(c){return c.id===catId;}):null;
 if(!cat)return{ok:false,why:'전문사관 범주(군의·법무·군종·사이버·기상)를 선택하세요'};
 if(cat.req&&cat.req.minAge&&age<cat.req.minAge)return{ok:false,why:cat.name+' — '+(cat.req.minAge===19?'성인':('만 '+cat.req.minAge+'세'))+' 이상 필요'};
 const rq=cat.req||{};
+if(rq.degree==='univ'&&!_afHasBachelor(p))return{ok:false,why:cat.name+' 요건 미달 — 학사 이상 학위 필요'};/* [B257] 군종장교 등 학사 이상 필수 */
 let met=false;
 if(rq.certAny&&rq.certAny.some(function(cid){try{return hasCert(p,cid);}catch(eC){return false;}}))met=true;
 if(!met&&rq.altMajors&&_afHasMajor(p,rq.altMajors))met=true;
@@ -61619,7 +61638,7 @@ sim.airForceRepairCost=airForceRepairCost;sim.airForceHoursAdd=airForceHoursAdd;
 sim.airForceCommitmentOf=airForceCommitmentOf;sim.airForceOnQuit=airForceOnQuit;sim.airForceCivilTransition=airForceCivilTransition;sim.airForceScoutOffer=airForceScoutOffer;
 sim.AIRFORCE_CAP_KO=AIRFORCE_CAP_KO;sim.AIRFORCE_BUDGET_CAP_MULT=AIRFORCE_BUDGET_CAP_MULT;sim.zHash32=zHash;
 sim.airForcePilotTick=airForcePilotTick;sim.airForcePilotStatus=airForcePilotStatus;sim.airForcePilotChance=airForcePilotChance;sim.airForcePilotResolve=airForcePilotResolve;
-sim.officerRouteAct=officerRouteAct;sim.officerRouteStatus=officerRouteStatus;sim.officerRouteReqOk=officerRouteReqOk;sim.commissionOfficer=commissionOfficer;
+sim.officerRouteAct=officerRouteAct;sim.officerRouteStatus=officerRouteStatus;sim.officerRouteReqOk=officerRouteReqOk;sim.commissionOfficer=commissionOfficer;sim.canChangeMajorTo=canChangeMajorTo;
 sim.rotcTick=rotcTick;sim.candidateTick=candidateTick;sim.officerRouteOnGraduation=officerRouteOnGraduation;
 sim.airForceCats=AF_CAT_KO;sim.airForcePilotStages=function(){const d=_airForceDef();return d?d.pilotStages:[];};
 sim.airForceTierOf=function(tier){const d=_airForceDef();return d?(d.units.find(function(c){return c.tier===+tier||c.cls===tier;})||null):null;};
