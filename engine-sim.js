@@ -788,7 +788,8 @@ function enrolledSubjects(s){
 const st=curStage(s).stage;
 const base=['kor','eng','math','soc','sci'];
 /* [MC-1] 대학·사관학교 재학 중에는 국·영·수·사·과 대신 내 학과의 전공 과목을 수강 과목으로 쓴다 */
-if(st==='univ'){const _mcM=root.RW_MAJOR_COURSES;if(_mcM){const _mci=_mcM.idsForPlayer(s.player);if(_mci&&_mci.length)return _mci;}}
+/* [B263] 대학원(석사 grad_m·박사 grad_p)도 학부 국·영·수·사·과 대신 전공 맞춤 과목 + 대학원 심화 과목(연구방법론·전공 세미나·학위논문연구)으로 라우팅 */
+if(st==='univ'||st==='grad_m'||st==='grad_p'){const _mcM=root.RW_MAJOR_COURSES;if(_mcM){const _mci=_mcM.idsForPlayer(s.player);if(_mci&&_mci.length)return _mci;}}
 if(st==='mid'||st==='high'||st==='univ'||st==='grad_m'||st==='grad_p')return base.concat(s.player.edu.electives||[]);
 return base;
 }
@@ -8242,6 +8243,8 @@ if(!(opts&&opts.confirmed)){
 return ok({needConfirm:true,preview:{kind:'dropout',school:schoolD,major:majorD,months:monthsD,tier:tierD,academy:!!acD}});
 }
 const prevDegD=p.edu.degree;const degCountD=(p.edu.degrees||[]).length;
+/* [B263] 자퇴 시 현직 학생회 직책 종료 + 역대 경력 보존 */
+try{studentCouncilPastRecord(s,p,'자퇴');}catch(ePast){}
 p.edu.stage='grad';
 p.edu.major=null;p.edu.schoolTier=null;p.edu.academy=null;p.edu.univMonths=0;p.edu.leave=null;
 p.edu.mode=null;p.edu.special=null;p.edu.specialUniv=null;p.edu.college=null;p.edu.freeMajor=null;p.edu.entryGrade=null;p.edu.entryAt=0;p.edu.gpaAtEntry=0;p.edu.csatAtEntry=null;
@@ -8560,6 +8563,8 @@ ensureEduExtras(p);
 const e=p.edu;
 e.unpaidSemesters=(e.unpaidSemesters||0)+1;
 if(e.unpaidSemesters>=2){
+/* [B263] 미등록 제적 시 현직 학생회 직책 종료 + 역대 경력 보존 */
+try{studentCouncilPastRecord(s,p,'제적');}catch(ePast){}
 e.stage='grad';e.major=null;e.schoolTier=null;e.academy=null;e.univMonths=0;e.leave=null;
 e.mode=null;e.special=null;e.specialUniv=null;e.college=null;e.freeMajor=null;e.entryGrade=null;e.entryAt=0;e.gpaAtEntry=0;e.csatAtEntry=null;
 e.advancedBaseMonths=0;e.advancedYears=0;e.advancedFrom=null;e.academyGrad=null;
@@ -8602,6 +8607,8 @@ return ok({msg:msg,paid:payAmt,remaining:p.edu.tuitionArrears,unpaidSemesters:p.
 /* [B259] 대학 졸업 처리 — 학위 수여·학적 초기화 (기존 payday 인라인 블록을 함수로 분리해 체납금 납부 즉시 졸업 판정에도 재사용) */
 function graduateUnivNow(s,acNow,mj,isAdv,gradYears){
 const p=s.player;
+/* [B263] 졸업 시 현직 학생회 직책 종료 + 역대 경력 스펙(pastUnivPosts[]) 보존 */
+try{const _past=studentCouncilPastRecord(s,p,'졸업');if(_past)pushFeed(s,'🏅 학생회 경력이 커리어 스펙으로 저장되었습니다 — '+( _past.post||'학생회 직책')+' (취업·정당 가산점 '+studentCouncilBonusOf(s)+'%p 유지)','good');}catch(ePast){}
 const prevDeg=p.edu.degree;
 const fDecl=(p.edu.freeMajor&&p.edu.freeMajor.declared)||null;
 const isAssoc=!acNow&&!isAdv&&mj&&mj.college==='college'&&mj.degreeAward!=='bachelor';
@@ -37617,6 +37624,9 @@ if(!e.flags)e.flags={};
 if(!p.pol)p.pol={partyId:null,post:'member',responsible:false,delegate:false,duesMonths:0,favor:0,main:50,fundAt:0,conventionAt:0,office:null,banUntil:0,fought:0,wins:0,pledgeId:null,darkRisk:0,interim:false,satelliteOf:null};
 if(typeof p.pol.travelBanUntil!=='number')p.pol.travelBanUntil=0;
 if(!p.school)p.school={classPost:null,councilPost:null,pledge:null,electionAt:0,univLevel:null,univPost:null,univAt:0,embezzled:0,sponsorAt:0,specBonus:0,careerBonus:false,impeachment:0};
+/* [B263] 역대 학생회 경력 스펙·보직 임명 시각 정규화 */
+if(!Array.isArray(p.school.pastUnivPosts))p.school.pastUnivPosts=[];
+if(typeof p.school.univPostAt!=='number')p.school.univPostAt=0;
 if(!p.ip)p.ip={portfolio:[],lastAt:0,npe:null,ipLoans:[],lastTheftAt:0};
 if(!p.art)p.art={collection:[],rep:0,lastAt:0};
 if(!p.pro)p.pro={licenseLend:null,lastAt:0,clients:0,bugAt:0};
@@ -37759,7 +37769,7 @@ if(!pt)return fail('정당 소속 필요');
 const left=Math.ceil(((p.pol.conventionAt||0)-s.clock)/DAY_MIN);
 if(left>0)return fail('전당대회 쿨다운 '+left+'일');
 p.pol.conventionAt=s.clock+180*DAY_MIN;
-const memberScore=(p.pol.favor||0)+(p.pol.delegate?15:0)+(p.pol.responsible?8:0)+pt.main*0.30+(rnd()*20-10);
+const memberScore=(p.pol.favor||0)+(p.pol.delegate?15:0)+(p.pol.responsible?8:0)+pt.main*0.30+studentCouncilBonusOf(s)*1.5+(rnd()*20-10);
 const pollScore=pt.support*1.5+p.stats.charm*0.15+(rnd()*16-8);
 const score=memberScore*0.7+pollScore*0.3;
 if(pt.leader==='me'){
@@ -37944,7 +37954,7 @@ const pt=extMyParty(s);
 if(pt&&pt.leader!=='me'&&type==='presidential'&&(p.pol.favor||0)<60)return fail('대통령 후보 공천을 받으려면 당내 인지도 60 이상 또는 당대표여야 합니다');
 const reg=regionId&&W.REGIONS[regionId]?regionId:p.regionId;
 cashDelta(p,-(def.deposit));p.lifetime.spent+=def.deposit;
-const base=8+p.stats.politics*0.18+p.stats.charm*0.12+(pt?pt.support*0.35:2)+(s.regions[reg]?s.regions[reg].support*0.08:0)+(p.pol.favor||0)*0.08;
+const base=8+p.stats.politics*0.18+p.stats.charm*0.12+(pt?pt.support*0.35:2)+(s.regions[reg]?s.regions[reg].support*0.08:0)+(p.pol.favor||0)*0.08+studentCouncilBonusOf(s);
 const rivals=[];
 const rn=type==='presidential'?3:2;
 for(let i=0;i<rn;i++){
@@ -38182,6 +38192,69 @@ return ok({arrested:true});
 pushFeed(s,'본회의 체포동의안 부결 — 불체포특권(방탄 국회) 유지! 구속영장 집행 불가 (당석 '+seats+'석)','good');
 return ok({arrested:false});
 }
+/* [B263] 학생회 직책 등급·차등 가산점 — 총학생회장 +6%p > 단과대학 학생회장 +3%p > 총학생회 보직(집행위원장·국장) +2%p > 학과 대표(과대) +1.5%p
+   · 현직(univLevel·univPost)과 역대 경력(pastUnivPosts) 중 최고 등급 하나만 인정(중복 합산 금지) · 구세이브 careerBonus:true는 총학생회장급으로 인정 */
+const STUDENT_COUNCIL_RANK={dept:1,college:2,council:3};
+const STUDENT_COUNCIL_BONUS={council:6,college:3,post:2,dept:1.5};
+const STUDENT_COUNCIL_POSTS=['집행위원장','사무국장','대외협력국장','복지국장','문화홍보국장'];
+function studentCouncilGradeOfPost(post){
+const po=String(post||'');
+if(STUDENT_COUNCIL_POSTS.indexOf(po)>=0)return 'post';
+if(po==='총학생회장'||po==='부총학생회장')return 'council';
+if(po==='단과대학 학생회장'||po==='단과대학 회장')return 'college';
+if(po==='학과 대표(과대)'||po==='학과 대표'||po==='과대')return 'dept';
+return null;
+}
+function studentCouncilSpecOfRecord(level,post){
+let best=0;
+if(level&&STUDENT_COUNCIL_BONUS[level])best=Math.max(best,STUDENT_COUNCIL_BONUS[level]);
+const g=studentCouncilGradeOfPost(post);if(g)best=Math.max(best,STUDENT_COUNCIL_BONUS[g]);
+const grade=best>=6?'council':best>=3?'college':best>=2?'post':(best>0?'dept':null);
+return{bonus:Math.round(best*10)/10,grade:grade,label:grade==='council'?'총학생회장':grade==='college'?'단과대학 학생회장':grade==='post'?'총학생회 보직(집행위원장·국장)':(grade==='dept'?'학과 대표(과대)':'없음')};
+}
+function studentCouncilSpecOf(s){
+const p=s&&s.player;const sc=(p&&p.school)||{};let best=0;
+function take(level,post){const r=studentCouncilSpecOfRecord(level,post);if(r.bonus>best)best=r.bonus;}
+if(sc.univLevel||sc.univPost)take(sc.univLevel,sc.univPost);
+const past=Array.isArray(sc.pastUnivPosts)?sc.pastUnivPosts:[];
+past.forEach(function(r){if(r)take(r.level,r.post);});
+let legacy=false;
+if(!(best>0)&&sc.careerBonus){best=STUDENT_COUNCIL_BONUS.council;legacy=true;}
+const grade=best>=6?'council':best>=3?'college':best>=2?'post':(best>0?'dept':null);
+return{bonus:Math.round(best*10)/10,grade:grade,label:grade==='council'?'총학생회장':grade==='college'?'단과대학 학생회장':grade==='post'?'총학생회 보직(집행위원장·국장)':(grade==='dept'?'학과 대표(과대)':'없음'),past:past.length,legacy:legacy};
+}
+function studentCouncilBonusOf(s){return studentCouncilSpecOf(s).bonus;}
+function studentCouncilElectionBlocked(s,kind){
+const p=s&&s.player;if(!p||!p.school)return false;
+if(kind==='class'||kind==='school'){
+const cur=p.school.councilPost?'school':(p.school.classPost?'class':null);
+const rk={class:1,school:2};
+return !!cur&&rk[kind]<=(rk[cur]||0);
+}
+const cur=STUDENT_COUNCIL_RANK[p.school.univLevel]||0;
+return cur>0&&(STUDENT_COUNCIL_RANK[kind]||0)<=cur;
+}
+function studentCouncilPostBlockedReason(s){
+const p=s&&s.player;if(!p||!p.school)return '';
+if(p.school.univPost)return '겸직 불가 — 현직 학생회 직책('+p.school.univPost+')을 사퇴한 뒤 보직을 선택할 수 있습니다';
+if(!p.school.univLevel)return '학생회 선거 당선 후 보직을 선택할 수 있습니다';
+return '';
+}
+/* 졸업·자퇴·제적 시 현직 학생회 직책을 역대 경력(pastUnivPosts[])으로 보존하고 현직을 내려놓는다 */
+function studentCouncilPastRecord(s,p,reason){
+const sc=p&&p.school;if(!sc)return null;
+if(!Array.isArray(sc.pastUnivPosts))sc.pastUnivPosts=[];
+const lv=sc.univLevel||null,po=sc.univPost||null;
+let rec=null;
+if(lv||po){
+const gl=studentCouncilGradeOfPost(po);
+rec={level:lv||(gl&&gl!=='post'?gl:'dept'),post:po||null,schoolTier:(p.edu&&p.edu.schoolTier)||null,major:(p.edu&&(p.edu.major||p.edu.academy))||null,at:(s&&s.clock)||0,reason:reason||'졸업'};
+const dup=sc.pastUnivPosts.some(function(x){return x&&x.level===rec.level&&(x.post||null)===(rec.post||null);});
+if(!dup)sc.pastUnivPosts.push(rec);
+}
+sc.univLevel=null;sc.univPost=null;sc.univPostAt=0;
+return rec;
+}
 function studentElection(kind){
 const s=S(),p=s.player;const e=ensureExt(s);
 const age=extAge(s);
@@ -38192,21 +38265,25 @@ if(st!=='univ')return fail('대학 재학 중에만 대학 학생 선거에 출�
 const lv=kind==='univ'?'council':kind;const def=L.UNIV_ELECTION_LEVELS.find(function(x){return x.id===lv;});
 if(!def)return fail('선거 단계 오류');
 if((p.edu.univMonths||0)<def.minMonths)return fail(def.name+' 출마에는 재학 '+def.minMonths+'개월 이상 필요');
+/* [B263] 강등·재출마 차단 — 이미 같은 직책이거나 더 높은 직책이면 출마 불가 */
+{const _curRk=STUDENT_COUNCIL_RANK[p.school.univLevel]||0;if(_curRk>0&&(STUDENT_COUNCIL_RANK[lv]||0)<=_curRk)return fail('이미 같은 직책이거나 더 높은 직책입니다');}
 if(lv==='council'&&p.school.univLevel!=='college'&&p.school.univLevel!=='dept')return fail('과대 → 단과대학 학생회장을 거쳐야 총학생회장에 출마할 수 있습니다');
 if(lv==='college'&&p.school.univLevel!=='dept')return fail('먼저 학과 대표(과대)로 선출되어야 합니다');
 p.school.electionAt=s.clock+30*DAY_MIN;
 const chance=clamp(0.28+p.stats.charm/320+p.stats.politics/320+(p.edu.gpa/600)+(p.school.specBonus||0)/100,0.1,0.92);
 advanceMinutes(240);
 if(rnd()<chance){
-p.school.univLevel=lv;p.school.univPost=lv==='council'?'총학생회장':lv==='college'?'단과대학 학생회장':'학과 대표(과대)';
+p.school.univLevel=lv;p.school.univPost=lv==='council'?'총학생회장':lv==='college'?'단과대학 학생회장':'학과 대표(과대)';p.school.univPostAt=s.clock;p.school.univAt=s.clock;
 if(lv==='council')p.school.careerBonus=true;
 p.school.specBonus=(p.school.specBonus||0)+5;addStat(p,'politics',1.5);addStat(p,'charm',1);
-pushFeed(s,'🎓 대학 학생 선거 당선 — '+def.name+' "'+p.school.univPost+'"'+(lv==='council'?' · 축제 섭외·협찬·학생회비 집행권 · 졸업 후 정당·대기업 공채 대형 가산점':''),'good');
+pushFeed(s,'🎓 대학 학생 선거 당선 — '+def.name+' "'+p.school.univPost+'" · 학생회 가산점 +'+(STUDENT_COUNCIL_BONUS[lv]||0)+'%p'+(lv==='council'?' · 축제 섭외·협찬·학생회비 집행권':''),'good');
 return ok({won:true});
 }
 pushFeed(s,'대학 학생 선거 낙선 — '+def.name,'warn');return ok({won:false});
 }
 if(!(st==='elem'||st==='mid'||st==='high'))return fail('초·중·고 재학 중에만 학생 선거에 출마할 수 있습니다');
+/* [B263] 초·중·고 학생회도 강등·재출마 차단 (반장 → 전교 학생회장 단방향) */
+{const _curSRk=p.school.councilPost?2:(p.school.classPost?1:0);const _rkS={class:1,school:2};if(_curSRk>0&&(_rkS[kind]||0)<=_curSRk)return fail('이미 같은 직책이거나 더 높은 직책입니다');}
 if(kind==='school'&&!p.school.classPost)return fail('학급 반장·부반장 선거를 먼저 통과해야 전교 학생회장 선거에 출마할 수 있습니다');
 p.school.electionAt=s.clock+30*DAY_MIN;
 const chance=clamp(0.30+p.stats.charm/300+p.stats.politics/320+(p.edu.gpa/650)+(p.school.specBonus||0)/100,0.1,0.92);
@@ -38223,11 +38300,33 @@ const s=S(),p=s.player;const e=ensureExt(s);
 const st=curStage(s).stage;
 const pool=(st==='univ')?L.UNIV_COUNCIL_POSTS:L.SCHOOL_COUNCIL_POSTS;
 const def=pool.find(function(x){return x.id===postId;});if(!def)return fail('보직 오류');
-if(st==='univ'){if(!p.school.univLevel)return fail('먼저 학생회 선거에 당선되어야 합니다');p.school.univPost=def.name;}
-else{if(!p.school.councilPost)return fail('먼저 전교 학생회장 선거에 당선되어야 합니다');p.school.councilPost=def.name;}
+if(st==='univ'){
+if(!p.school.univLevel)return fail('먼저 학생회 선거에 당선되어야 합니다');
+/* [B263] 총학생회 보직은 겸직 불가 — 총학생회장·단과대학 회장·과대·다른 보직을 이미 맡고 있으면 차단 */
+if(p.school.univPost){
+if(p.school.univPost===def.name)return fail('이미 맡고 있는 보직입니다');
+return fail('겸직 불가 — 이미 학생회 직책('+p.school.univPost+')을 맡고 있습니다. 보직을 사퇴한 뒤 선택하세요');
+}
+p.school.univPost=def.name;p.school.univPostAt=s.clock;
+}else{
+if(!p.school.councilPost)return fail('먼저 전교 학생회장 선거에 당선되어야 합니다');
+if(p.school.councilPost===def.name)return fail('이미 맡고 있는 보직입니다');
+p.school.councilPost=def.name;
+}
 addStat(p,'politics',0.3);p.school.specBonus=(p.school.specBonus||0)+1;
 pushFeed(s,'학생회 보직 임명: '+def.name+' — '+def.desc,'info');
 return ok({post:def});
+}
+/* [B263] 학생회 보직 사퇴 — 현직 직책을 내려놓아 총학생회 보직(집행위원장·국장) 선택을 가능하게 한다 */
+function studentPostResign(){
+const s=S(),p=s.player;const e=ensureExt(s);
+const st=curStage(s).stage;
+if(st!=='univ')return fail('대학 재학 중에만 학생회 보직을 사퇴할 수 있습니다');
+if(!p.school.univPost)return fail('사퇴할 학생회 보직이 없습니다');
+const old=p.school.univPost;
+p.school.univPost=null;p.school.univPostAt=0;
+pushFeed(s,'학생회 보직 사퇴 — '+old+' (선거 단계는 유지 · 다른 총학생회 보직 선택 가능 · 가산점은 최고 직책 등급 유지)','info');
+return ok({resigned:old});
 }
 function studentPledge(idx){
 const s=S(),p=s.player;const e=ensureExt(s);
@@ -43685,7 +43784,7 @@ foundParty:foundParty,joinParty:joinParty,leaveParty:leaveParty,
 partyAct:function(kind,arg,arg2){return partyAct(kind,arg,arg2);},
 declareCandidacy:declareCandidacy,campaignAct:function(kind,sub){return campaignAct(kind,sub);},
 officeAct:function(kind,arg){return officeAct(kind,arg);},nullifyElection:function(reason){return nullifyElection(reason);},
-studentElection:studentElection,studentPost:studentPost,studentPledge:studentPledge,univCouncilAct:univCouncilAct,
+studentElection:studentElection,studentPost:studentPost,studentPostResign:studentPostResign,studentPledge:studentPledge,univCouncilAct:univCouncilAct,
 filePatent:function(kind,name){return filePatent(kind,name);},
 ipAct:function(kind,arg){return ipAct(kind,arg);},
 artAct:function(kind,arg,arg2){return artAct(kind,arg,arg2);},
@@ -43724,7 +43823,7 @@ sim.ensureEduExtras=ensureEduExtras;sim.degreeAllowance=degreeAllowance;sim.degr
 sim.eduPrestigeOf=eduPrestigeOf;sim.eduBestTierOf=eduBestTierOf;sim.eduNetworkOf=eduNetworkOf;sim.eduReputationOf=eduReputationOf;sim.eduTierPromoBonus=eduTierPromoBonus;
 sim.hasMajor=hasMajor;sim.hasAnyMajor=hasAnyMajor;sim.univQualifies=univQualifies;sim.bestTierFor=bestTierFor;sim.tierCutOf=tierCutOf;sim.univCutsText=univCutsText;
 sim.effectiveTuitionOf=effectiveTuitionOf;sim.transferCutOf=transferCutOf;sim.checkTechReq=checkTechReq;sim.ensureEduTier=ensureEduTier;sim.inferLegacyTier=inferLegacyTier;sim.tierDefOf=tierDefOf;sim.schoolNameOf=schoolNameOf;sim.semesterGrow=semesterGrow;
-sim.dFastTrackOf=dFastTrackOf;sim.fieldExpMonthsOf=fieldExpMonthsOf;sim.hasAssociateDegree=hasAssociateDegree;sim.hasBachelorDegree=hasBachelorDegree;sim.enterAdvancedMajor=enterAdvancedMajor;sim.advancedTargetMonths=advancedTargetMonths;sim.advancedYearOf=advancedYearOf;
+sim.studentCouncilBonusOf=studentCouncilBonusOf;sim.studentCouncilSpecOf=studentCouncilSpecOf;sim.studentCouncilSpecOfRecord=studentCouncilSpecOfRecord;sim.studentCouncilPastRecord=studentCouncilPastRecord;sim.studentCouncilElectionBlocked=studentCouncilElectionBlocked;sim.studentCouncilPostBlockedReason=studentCouncilPostBlockedReason;sim.studentPostResign=studentPostResign;sim.studentCouncilPostNames=STUDENT_COUNCIL_POSTS;sim.STUDENT_COUNCIL_BONUS=STUDENT_COUNCIL_BONUS;sim.dFastTrackOf=dFastTrackOf;sim.fieldExpMonthsOf=fieldExpMonthsOf;sim.hasAssociateDegree=hasAssociateDegree;sim.hasBachelorDegree=hasBachelorDegree;sim.enterAdvancedMajor=enterAdvancedMajor;sim.advancedTargetMonths=advancedTargetMonths;sim.advancedYearOf=advancedYearOf;
 sim.dropoutUniversity=dropoutUniversity;sim.declineUnivAdmission=declineUnivAdmission;sim.previewUnivAdmission=previewUnivAdmission;
 sim.jobDirectory=jobDirectory;sim.jobDirCatOf=jobDirCatOf;sim.jobDirCatNameOf=jobDirCatNameOf;sim.JOB_DIR_CATS_B156=JOB_DIR_CATS;sim.jobActivitiesOf=jobActivitiesOf;sim.jobActSummary=jobActSummary;
 sim.jobPowersOf=jobPowersOf;sim.useJobPower=useJobPower;sim.jobPowerPreview=jobPowerPreview;sim.jobPowerCdLeft=jobPowerCdLeft;sim.resetJobPowers=resetJobPowers;sim.applyJobPowerEffects=applyJobPowerEffects;sim.ensureJobPowers=ensureJobPowers;sim.adultAllowed=adultAllowed;sim.POWER_HANDLERS=POWER_HANDLERS;sim.JOB_POWER_DAILY_CAP=JOB_POWER_DAILY_CAP;sim.promoteJob=promoteJob;

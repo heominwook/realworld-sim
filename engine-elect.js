@@ -77,7 +77,7 @@ function genCandidates(s,el,unit,cycleNo,nomMode){var e=ensureExt(s);var mpi=myP
 .sort(function(a,b){return(e.parties[b].support||0)-(e.parties[a].support||0);});}
 var pledgePool=['welfare','development','taxcut','security','transit','economy'];var aiN=count>=4?2:1;for(var i=0;i<aiN;i++){var pk=ais.length?ais[i%ais.length]:null;var pt=pk?e.parties[pk]:null;var h=zHash(seed+'#a'+i);var pg=pt?pledgePool[((pt.ideology||'').indexOf('보수')>=0||(pt.ideology||'').indexOf('시장')>=0||(pt.ideology||'').indexOf('감세')>=0)?(i===0?'taxcut':'development'):(i===0?'welfare':'transit')]:pledgePool[h%pledgePool.length];cands.push({id:'c'+(i+1),side:'ai',name:randomName(h%2?'m':'f'),partyId:pt?pt.id:null,partyName:pt?pt.name:'무소속',pledgeId:pg,skill:clamp(44+(h%22)+(unit.post==='pm'?3:0),38,82),loyaltyBase:42,nomMode:null,baseBonus:r2((rand01(seed+'#b'+(i+1))-0.5)*3.0)});}
 var hi=zHash(seed+'#ind');cands.push({id:'c'+(aiN+1),side:'ind',name:randomName(hi%2?'m':'f'),partyId:null,partyName:'무소속',pledgeId:pledgePool[hi%pledgePool.length],skill:clamp(42+(hi%20),36,78),loyaltyBase:48,nomMode:null,baseBonus:r2((rand01(seed+'#bi')-0.5)*3.0)});return cands.slice(0,count);}
-function candidateScore(s,el,unit,cand,election){var e=ensureExt(s);var p=s.player;var score=(cand.skill||50)*0.36+(cand.baseBonus||0);var pt=cand.partyId&&e.parties?e.parties[cand.partyId]:null;if(pt)score+=(+pt.support||0)*tierPartyFactor(unit)*(cand.side==='my'?1.0:1.0);else score+=cand.side==='my'?4.0:2.5;var regs=ownedRegionsInScope(s,unit);var supAvg=avgSupport(s,regs);score+=(supAvg-50)*0.12;if(cand.side==='my'){var nm=election?election.nomMode:unit.nomMode;score+=nm==='single'?2.0:nm==='primary'?3.6:4.8;score+=Math.min(12,((election&&election.fund)||0)/3000000*1.2);score+=Math.min(8,(p.stats.politics||0)*0.06+(p.stats.charm||0)*0.04);if(election&&election.pressUsed)score+=4;if(election&&election.offbookUsed)score+=8;if(unit.official&&unit.official.kind==='elected'&&unit.official.side==='my')score+=((unit.metrics.approval||50)-50)*0.12;}else{score+=1.0;if(pt&&p.pol&&p.pol.partyId&&p.pol.partyId===pt.id)score+=2;}
+function candidateScore(s,el,unit,cand,election){var e=ensureExt(s);var p=s.player;var score=(cand.skill||50)*0.36+(cand.baseBonus||0);var pt=cand.partyId&&e.parties?e.parties[cand.partyId]:null;if(pt)score+=(+pt.support||0)*tierPartyFactor(unit)*(cand.side==='my'?1.0:1.0);else score+=cand.side==='my'?4.0:2.5;var regs=ownedRegionsInScope(s,unit);var supAvg=avgSupport(s,regs);score+=(supAvg-50)*0.12;if(cand.side==='my'){var nm=election?election.nomMode:unit.nomMode;score+=nm==='single'?2.0:nm==='primary'?3.6:4.8;score+=(sim.studentCouncilBonusOf?sim.studentCouncilBonusOf(s)*0.4:0);score+=Math.min(12,((election&&election.fund)||0)/3000000*1.2);score+=Math.min(8,(p.stats.politics||0)*0.06+(p.stats.charm||0)*0.04);if(election&&election.pressUsed)score+=4;if(election&&election.offbookUsed)score+=8;if(unit.official&&unit.official.kind==='elected'&&unit.official.side==='my')score+=((unit.metrics.approval||50)-50)*0.12;}else{score+=1.0;if(pt&&p.pol&&p.pol.partyId&&p.pol.partyId===pt.id)score+=2;}
 if(cand.side==='my'&&nmOf(election,unit)==='single')score*=0.985;return Math.max(1,score);}
 function nmOf(election,unit){return election?(election.nomMode||'primary'):(unit.nomMode||'primary');}
 function previewShares(s,el,unit,election){var cands=election?election.candidates:[];var scores=cands.map(function(c){return candidateScore(s,el,unit,c,election);});var total=0;scores.forEach(function(v){total+=v;});if(!(total>0))total=1;return cands.map(function(c,i){return{cand:c,score:r2(scores[i]),share:Math.round(scores[i]/total*1000)/10};});}
@@ -1496,6 +1496,7 @@ function realSemCount(u){
 }
 function expel(s,p,u,reason){
  var e=p.edu;
+ try{if(sim.studentCouncilPastRecord)sim.studentCouncilPastRecord(s,p,'제적');}catch(ePast){}
  e.stage='grad';e.leave=null;e.univMonths=0;e.schoolTier=null;e.college=null;e.mode=null;e.entryGrade=null;e.freeMajor=null;e.special=null;e.academy=null;
  u.pendingSem=null;u.degreeKey='';u.warn.expelled=true;
  feed(s,'⛔ 학사경고 3회 연속 — 제적 처리 ('+(reason||'학업성적 불량')+') · 재입학(신입/편입)으로 다시 도전할 수 있습니다','bad');
@@ -1737,12 +1738,9 @@ function screenBonus(s,ctx){
    else if(ctx.kind==='civil')v=1;
    add('교환학생',v);
  }
- var lvl=p.school&&p.school.univLevel;
- if(lvl){
-   var cv=lvl==='council'?2:(lvl==='college'?1:0.5);
-   if(ctx.kind==='job'||ctx.kind==='civil')cv=lvl==='council'?1.5:(lvl==='college'?0.8:0.4);
-   add('학생회',cv);
- }
+ /* [B263] 학생회 직책별 차등 가산점 — 총학생회장 6 · 단과대학 회장 3 · 총학생회 보직 2 · 과대 1.5 (%p) · 졸업 후 역대 경력 유지 */
+ var scb=(sim.studentCouncilBonusOf?sim.studentCouncilBonusOf(s):0);
+ if(scb>0)add('학생회',scb);
  var clubs=(u.clubs||[]).filter(function(c){return c&&!c.leftAt&&(p.edu.stage==='univ'||isGradStage(p));});                                   
  if(clubs.length){
    var clb=0;clubs.forEach(function(c){clb+=0.3+Math.min(0.5,(c.months||0)*0.05);});
@@ -2381,6 +2379,18 @@ function councilCandidates(s,p,u){
  return out;
 }
 
+/* [B263] 학생회 직책 표기 — 같은 직책은 1번만, 다른 보직을 맡았을 때만 ' · '로 이어 붙임 */
+function b263CouncilLabel(s,p){
+ var sc=(p&&p.school)||{};var lvl=sc.univLevel;var post=sc.univPost||'';
+ var lvlLbl=lvl==='council'?'총학생회장':lvl==='college'?'단과대학 학생회장':lvl==='dept'?'학과 대표(과대)':'';
+ var txt;
+ if(!post)txt=lvlLbl?('없음 (선거 단계: '+lvlLbl+')'):'없음';
+ else if(!lvlLbl||post===lvlLbl)txt=post;
+ else txt=lvlLbl+' · '+post;
+ var sp=sim.studentCouncilSpecOf?sim.studentCouncilSpecOf(s):null;
+ if(sp&&sp.bonus>0)txt+=' · 가산점 +'+sp.bonus+'%p';
+ return esc(txt);
+}
 function uiActivity(s,p,u){
  var e=p.edu;var h='';
  h+='<div class="muted" style="font-weight:700;margin-bottom:4px">중앙동아리 (최대 2개 · 월 회비 1만원)</div>';
@@ -2398,12 +2408,15 @@ function uiActivity(s,p,u){
  h+='<div class="divider-lite"></div>';
  h+='<div class="muted" style="font-weight:700;margin-bottom:4px">학생회 선거 · 예산 · 감사</div>';
  var lvl=p.school&&p.school.univLevel;
- h+=kv('내 학생회 직책',lvl==='council'?('총학생회장 · '+(p.school.univPost||'')):lvl==='college'?('단과대학 학생회장 · '+(p.school.univPost||'')):lvl==='dept'?('학과 대표 · '+(p.school.univPost||'')):'없음');
+ h+=kv('내 학생회 직책',b263CouncilLabel(s,p));
  h+=wrapChips(
-   ['dept','college','council'].map(function(k){var lb=k==='dept'?'학과 대표 출마':(k==='college'?'단과대학 회장 출마':'총학생회장 출마');return '<button type="button" class="chip sm" data-a="studentElection" data-kind="'+k+'">'+lb+'</button>';}).join('')+
-   (L.UNIV_COUNCIL_POSTS||[]).slice(0,5).map(function(x){return '<button type="button" class="chip sm" data-a="studentPost" data-id="'+esc(x.id)+'">'+esc(x.name)+'</button>';}).join('')+
+   ['dept','college','council'].map(function(k){var lb=k==='dept'?'학과 대표 출마':(k==='college'?'단과대학 회장 출마':'총학생회장 출마');var blk=sim.studentCouncilElectionBlocked?sim.studentCouncilElectionBlocked(s,k):false;return '<button type="button" class="chip sm" data-a="studentElection" data-kind="'+k+'"'+(blk?' disabled':'')+'>'+lb+'</button>';}).join('')+
+   (L.UNIV_COUNCIL_POSTS||[]).slice(0,5).map(function(x){var on=!!(p.school&&p.school.univPost===x.name);var blk=!!(p.school&&p.school.univPost);return '<button type="button" class="chip sm'+(on?' on':'')+'" data-a="studentPost" data-id="'+esc(x.id)+'"'+(blk?' disabled':'')+'>'+esc(x.name)+'</button>';}).join('')+
+   ((p.school&&p.school.univPost)?'<button type="button" class="chip sm" data-a="studentPostResign">보직 사퇴</button>':'')+
    '<button type="button" class="chip sm" data-a="univCouncilAct" data-kind="sponsor">축제 기업 협찬</button>'
  );
+ var _b263Blk=sim.studentCouncilPostBlockedReason?sim.studentCouncilPostBlockedReason(s):'';
+ if(_b263Blk)h+='<div class="note" id="univ-council-post-note">'+esc(_b263Blk)+'</div>';
  var vkey=nowDt(s).y+':'+(nowDt(s).m<=6?'1':'2');
  var cands=councilCandidates(s,p,u);
  if(u.council.voteKey===vkey){
