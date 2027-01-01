@@ -1532,13 +1532,13 @@ function certAllowance(s){
 const p=s.player;
 if(!p.job)return 0;
 let sum=0;
-ownedCertList(p).forEach(function(id){const c=L.CERT_MAP[id];if(c)sum+=c.allowance||0;});
+ownedCertList(p).forEach(function(id){if(id==='adjuster'&&hasCert(p,'loss_adjuster_lic'))return;/* [B262] 손해사정사 중복 ID 이중 합산 차단 */const c=L.CERT_MAP[id];if(c)sum+=c.allowance||0;});
 return Math.round(sum*(econOf(s).wageMult||1)*priceIndexOf(s));                           
 }
 function certPromoPoints(s){
 const p=s.player;if(!p.job)return 0;
 let sum=0;
-ownedCertList(p).forEach(function(id){const c=L.CERT_MAP[id];if(c)sum+=c.promo||0;});
+ownedCertList(p).forEach(function(id){if(id==='adjuster'&&hasCert(p,'loss_adjuster_lic'))return;/* [B262] 손해사정사 중복 ID 이중 합산 차단 */const c=L.CERT_MAP[id];if(c)sum+=c.promo||0;});
 return sum+degreePromoBonus(s)+eduTierPromoBonus(s);
 }
 function jobCertBonus(s){
@@ -16140,7 +16140,7 @@ return{ok:true,msg:'다자녀 자격 ✓'};
 }
 if(special==='recommend'){
 const fl=p.flags||{};
-if(!(fl.national_merit||fl.veteran||fl.disabled||p.medical||hasCert(p,'national_merit')))return{ok:false,msg:'기관추천 — 국가유공·보훈·장애인 대상자만'};
+if(!(fl.national_merit||fl.veteran||fl.disabled||p.medical))return{ok:false,msg:'기관추천 — 국가유공·보훈·장애인 대상자만'};
 return{ok:true,msg:'기관추천 자격 ✓'};
 }
 if(special==='elder'){
@@ -24051,8 +24051,28 @@ function jobTenureMonths(s,p){
 if(!p||!p.job||!p.job.since)return 0;
 return Math.max(0,Math.floor((s.clock-p.job.since)/(30*DAY_MIN)));
 }
+/* [B262] 직무 분야별 실무 경험 — 일자리 ID → 직무 분야 키. 자격 응시 경력은 해당 분야 경력만 합산한다 */
+const WORK_FIELD_OF_JOB={office:['office'],factory:['mech','electric','safety','chem'],ad_ae:['media','office'],pd:['media'],reporter:['media'],mcn_mgr:['media'],idol:['media'],actor:['media'],ent_mgr:['media'],a_and_r:['media'],ent_ceo:['media','office'],sales:['office'],dev:['it'],civil:['office'],doctor:['medical'],lawyer:['law'],tax_acc:['finance'],cpa:['finance'],nts:['finance','office'],creator:['media'],md:['office'],store_mgr:['office'],stylist:['beauty'],mall_ceo:['office'],police:['security'],fire:['safety','medical'],soldier:['security'],coach:['sports'],manager:['sports'],analyst:['sports'],trainer:['sports'],agent:['sports'],referee:['sports'],assembly:['law','office'],executive:['law','office'],prosecution:['law'],cio:['law'],court:['law'],constitutional:['law'],bank:['finance'],securities:['finance'],asset_mgmt:['finance'],insurance:['finance'],capital:['finance'],manpower:['office'],facility_mgr:['electric','safety','arch','mech'],security_guard:['security'],chauffeur:['driver'],rail_station:['rail'],rail_driver:['rail'],bus_driver:['driver'],procurement:['office'],nps:['finance','office'],nhis:['office','medical'],kcomwel:['office'],public_corp:['electric','rail','civil','safety','env','mech'],paramedic:['medical'],occupational_therapist:['medical'],optician_job:['medical'],hotel_service:['service'],pet_groomer:['pet'],drone_pilot:['air'],nurse:['medical'],nurse_aide:['medical'],physical_therapist:['medical'],radiographer:['medical'],clinical_path:['medical'],medical_admin:['medical','office'],secretary:['office'],nec:['office'],patent:['law'],audit:['office','finance'],edu_audit:['edu','office'],teacher:['edu'],school_admin:['edu','office'],school_meal:['cook'],univ_prof:['edu'],orphan_care:['welfare'],corp_audit:['finance','law','office'],hanui:['medical'],customs_agent:['trade'],admin_agent:['law','office'],architect:['arch'],actuary:['finance'],tech_expert:['electric','safety','it','mech','ship','arch','civil','chem','env','rail'],airline_pilot:['air'],sea_pilot:['ship'],mgmt_doctor:['office'],patent_atty:['law'],appraiser:['office','law'],scrivener:['law'],realtor_pro:['office'],curator:['media'],dentist:['medical'],pharmacist:['medical'],vet:['medical'],researcher:['chem','env','it'],dental_hygienist_job:['medical'],navy:['security','ship'],mop:['ship','office'],port_corp:['ship','civil'],flight_attendant:['service','air'],atc:['air'],loss_adjuster:['finance'],ga_agent:['finance'],interior_mgr:['arch'],ship_officer:['ship'],retail_md:['office'],cpa_big4:['finance'],debt_collector:['finance','law'],eng_survey:['civil','arch','safety','env'],mgmt_consult:['office']};
+function jobWorkFieldsOf(p){if(!p||!p.job||!p.job.id)return[];return WORK_FIELD_OF_JOB[p.job.id]||[];}
+/* [B262] 재직 중인 일자리의 근속 개월을 직무 분야별(p.workFields)에 적립 (같은 일자리·같은 since는 중복 적립 없음) */
+function syncWorkFields(s,p){
+if(!p)return;
+if(!p.workFields||typeof p.workFields!=='object')p.workFields={};
+if(p.job&&p.job.id){
+const ten=(p.job.since!=null)?jobTenureMonths(s,p):Math.max(0,Math.floor(p.job.months||0));
+const key=p.job.id+'@'+(p.job.since!=null?p.job.since:'m');
+if(p.wfJobKey!==key){p.wfJobKey=key;p.wfCredited=0;}
+const delta=ten-(+p.wfCredited||0);
+if(delta>0){
+const fs=jobWorkFieldsOf(p);
+if(fs.length)fs.forEach(function(f){p.workFields[f]=(p.workFields[f]||0)+delta;});
+p.wfCredited=ten;
+}
+}else{p.wfJobKey=null;p.wfCredited=0;}
+}
 function workMonthsOf(s,p){
 if(!p)return 0;
+try{syncWorkFields(s,p);}catch(eWf){}
 return Math.max(0,Math.floor(p.workMonths||0))+jobTenureMonths(s,p);
 }
 function dFastTrackOf(p){
@@ -24062,48 +24082,100 @@ if(e.schoolTier==='D')return td.fastTrack;
 if((e.degrees||[]).some(function(d){return d&&d.tierId==='D';}))return td.fastTrack;
 return null;
 }
-function fieldExpMonthsOf(s,p){
-const base=workMonthsOf(s,p);
-const ft=dFastTrackOf(p);
-return base+(ft?(ft.fieldExpYears||0)*12:0);
+/* [B262] fields 미지정 = 전체 실무 경력(기존 동작 유지) · fields 지정 = 해당 직무 분야 경력만 합산 */
+function fieldExpMonthsOf(s,p,fields){
+if(!fields||!fields.length){const base=workMonthsOf(s,p);const ft=dFastTrackOf(p);return base+(ft?(ft.fieldExpYears||0)*12:0);}
+try{syncWorkFields(s,p);}catch(eWf2){}
+let m=0;const wf=(p&&p.workFields)||{};
+fields.forEach(function(f){m+=(+wf[f]||0);});
+const ft=dFastTrackOf(p);if(ft)m+=(ft.fieldExpYears||0)*12;
+return Math.max(0,Math.floor(m));
+}
+function certWorkFieldsOf(c){if(c&&c.workFields&&c.workFields.length)return c.workFields;return[c&&c.field];}
+function hasMasterDegree(p){const e=p&&p.edu;if(!e)return false;if(e.degree==='master'||e.degree==='phd')return true;return Array.isArray(e.degrees)&&e.degrees.some(function(d){return d&&(d.degree==='master'||d.degree==='phd');});}
+function hasAssocMajor(p,ids){const e=p&&p.edu;if(!e||!Array.isArray(e.degrees))return false;return e.degrees.some(function(d){return d&&d.degree==='associate'&&ids.indexOf(d.majorId)>=0;});}
+/* [B262] 전문대 졸업(관련 학과) 후 필요한 경력 개월 — 3년제 12개월 · 2년제 24개월 */
+function assocRelMonthsOf(p,ms){
+const e=p&&p.edu;if(!e||!Array.isArray(e.degrees))return null;
+let need=null;
+e.degrees.forEach(function(d){if(d&&d.degree==='associate'&&ms.indexOf(d.majorId)>=0){const n=((+d.years||0)>=3)?12:24;if(need==null||n<need)need=n;}});
+return need;
+}
+/* [B262] 선행 자격 취득 후 경과 개월 — map의 항목 중 하나라도 보유+경과하면 충족 (취득 시각 없는 구세이브는 경과 충족으로 간주) */
+function certMonthsOk(s,p,map){
+if(!map)return true;
+const ks=Object.keys(map);if(!ks.length)return true;
+return ks.some(function(id){
+if(!hasCert(p,id))return false;
+const need=+map[id]||0;if(need<=0)return true;
+const pc=p.certs[id];
+const at=(pc&&typeof pc==='object'&&pc.at!=null)?+pc.at:null;
+if(at==null||!isFinite(at))return true;
+return(s.clock-at)>=need*30*DAY_MIN;
+});
 }
 function certLevelCheck(s,c){
 const p=s.player;const lvl=c&&c.level;if(!lvl||lvl==='func')return{ok:true,level:lvl||'func'};
 const ms=c.majors||[];
 const names=ms.map(function(m){return(L.MAJOR_MAP[m]||{}).name||m;}).join('/');
-const rel=!!(p.edu&&(hasAnyMajor(p,ms)||(p.edu.stage==='univ'&&ms.indexOf(p.edu.major)>=0)));
-const grad=hasUnivDegree(p)&&rel;
+const noMj=!!(c&&c.noMajor);
+const wfs=certWorkFieldsOf(c);
+const rel=noMj?true:!!(p.edu&&(hasAnyMajor(p,ms)||(p.edu.stage==='univ'&&ms.indexOf(p.edu.major)>=0)));
+const grad=hasBachelorDegree(p)&&rel;
+const assocNeed=noMj?null:assocRelMonthsOf(p,ms);
 const enrolled=(p.edu.stage==='univ'&&!p.edu.academy&&rel)?(p.edu.univMonths||0):0;
-const wm=fieldExpMonthsOf(s,p);
+const wm=fieldExpMonthsOf(s,p,wfs);
 const years=Math.floor(wm/12);
 const certs=Object.keys(p.certs||{}).filter(function(id){return!!p.certs[id];});
-const hasFunc=certs.some(function(id){const cc=L.CERT_MAP[id];return cc&&cc.level==='func';});
-const hasInd=certs.some(function(id){const cc=L.CERT_MAP[id];return cc&&cc.level==='industrial';});
-const hasEng=certs.some(function(id){const cc=L.CERT_MAP[id];return cc&&cc.level==='engineer'&&(cc.majors||[]).some(function(m){return ms.indexOf(m)>=0;});});
+const relCert=function(cc){if(!cc)return false;const f=certWorkFieldsOf(cc);return f.some(function(x){return wfs.indexOf(x)>=0;});};
+const hasFunc=certs.some(function(id){const cc=L.CERT_MAP[id];return cc&&cc.level==='func'&&relCert(cc);});
+const hasInd=certs.some(function(id){const cc=L.CERT_MAP[id];return cc&&cc.level==='industrial'&&relCert(cc);});
+const hasEng=certs.some(function(id){const cc=L.CERT_MAP[id];return cc&&cc.level==='engineer'&&relCert(cc);});
 if(lvl==='industrial'){
-const ok=grad||enrolled>=24||wm>=24||(hasFunc&&wm>=12);
-return{ok:ok,level:lvl,cur:years,text:'필요 조건 — 관련 학과('+names+') 대학 2학년+ 또는 실무 경력 2년 또는 기능사+경력 1년 (현재 실무 '+years+'년)'};
+const ok=grad||enrolled>=24||assocNeed!=null||wm>=24||(hasFunc&&wm>=12);
+return{ok:ok,level:lvl,cur:years,text:'필요 조건 — 관련 학과('+(names||'전공 무관')+') 전문대 이상 졸업·2학년+ 또는 기능사+관련 실무 1년 또는 관련 실무 2년 (현재 관련 실무 '+years+'년)'};
 }
 if(lvl==='engineer'){
-const ok=grad||enrolled>=36||(hasInd&&wm>=12)||wm>=48;
-return{ok:ok,level:lvl,cur:years,text:'필요 조건 — 관련 학과('+names+') 4년제 3학년+/졸업 또는 산업기사+경력 1년 또는 실무 경력 4년 (현재 실무 '+years+'년)'};
+const ok=grad||enrolled>=36||(assocNeed!=null&&wm>=assocNeed)||(hasInd&&wm>=12)||(hasFunc&&wm>=36)||wm>=48;
+return{ok:ok,level:lvl,cur:years,text:'필요 조건 — 관련 학과('+(names||'전공 무관')+') 4년제 3학년+/졸업 · 3년제 전문대졸+1년 · 2년제 전문대졸+2년 · 산업기사+1년 · 기능사+3년 · 관련 실무 4년 (현재 관련 실무 '+years+'년)'};
 }
 if(lvl==='master'){
-const ok=(hasEng&&wm>=48)||wm>=108;
-return{ok:ok,level:lvl,cur:years,text:'필요 조건 — 관련 기사 취득+실무 경력 4년 또는 실무 경력 9년 (현재 실무 '+years+'년 · 관련 기사 '+(hasEng?'보유':'없음')+')'};
+const ok=(hasEng&&wm>=48)||(hasInd&&wm>=60)||(hasFunc&&wm>=84)||(grad&&wm>=72)||(assocNeed!=null&&wm>=(assocNeed===12?84:96))||wm>=108;
+return{ok:ok,level:lvl,cur:years,text:'필요 조건 — 관련 기사+관련 실무 4년 · 산업기사+5년 · 기능사+7년 · 관련 학과 대졸+6년 · 관련 실무 9년 (현재 관련 실무 '+years+'년 · 관련 기사 '+(hasEng?'보유':'없음')+')'};
 }
 return{ok:true,level:lvl};
+}
+/* [B262] anyOf 조건 평가 (학력·전공·선행자격·경과기간·분야 경력 조합) */
+function certReqCondMet(s,p,c,cond){
+if(!cond)return true;
+if(cond.minAge&&ageOf(s)<cond.minAge)return false;
+if(cond.degree==='univ'&&!hasBachelorDegree(p)&&!(hasAssociateDegree(p)&&(cond.altMajors||cond.majors||[]).some(function(m){return hasAssocMajor(p,[m]);})))return false;
+if(cond.degree==='master'&&!hasMasterDegree(p))return false;
+if(cond.major&&!(hasUnivDegree(p)&&hasMajor(p,cond.major)))return false;
+if(cond.altMajors&&cond.altMajors.length&&!(hasUnivDegree(p)&&hasAnyMajor(p,cond.altMajors)))return false;
+if(cond.majors&&cond.majors.length&&!cond.majors.some(function(m){return hasUnivDegree(p)&&hasMajor(p,m);}))return false;
+if(cond.assocMajors&&cond.assocMajors.length&&!hasAssocMajor(p,cond.assocMajors))return false;
+if(cond.certs&&cond.certs.length&&!cond.certs.every(function(id){return hasCert(p,id);}))return false;
+if(cond.certsAny&&cond.certsAny.length&&!cond.certsAny.some(function(id){return hasCert(p,id);}))return false;
+if(cond.certMonths&&!certMonthsOk(s,p,cond.certMonths))return false;
+if(cond.expMonths!=null){const ef=(cond.expFields&&cond.expFields.length)?cond.expFields:certWorkFieldsOf(c);if(fieldExpMonthsOf(s,p,ef)<cond.expMonths)return false;}
+return true;
 }
 function certReqCheck(s,c){
 const p=s.player;const reasons=[];const req=c.req||{};
 if(hasCert(p,c.id))reasons.push('이미 보유');
 if(req.minAge&&ageOf(s)<req.minAge)reasons.push(req.minAge===19?'성인 이상':req.minAge+'세 이상');
-if(req.degree==='univ'&&!hasUnivDegree(p))reasons.push('대학교 졸업');
+if(req.degree==='univ'&&!hasBachelorDegree(p)&&!(hasAssociateDegree(p)&&(req.altMajors||req.majors||[]).some(function(m){return hasAssocMajor(p,[m]);})))reasons.push('대학교 졸업');
+if(req.degree==='master'&&!hasMasterDegree(p))reasons.push('석사 학위(대학원 졸업)');
 const majorHit=req.major&&((hasUnivDegree(p)&&hasMajor(p,req.major))||(req.altMajors&&req.altMajors.length&&hasUnivDegree(p)&&hasAnyMajor(p,req.altMajors)));
 if(req.major&&!majorHit)reasons.push((L.MAJOR_MAP[req.major]||{}).name+(req.altMajors&&req.altMajors.length?' 또는 '+req.altMajors.map(function(m){return(L.MAJOR_MAP[m]||{}).name||m;}).join('/'):'')+' 전공');
-if(req.majors&&req.majors.length&&!req.majors.some(function(m){return hasUnivDegree(p)&&hasMajor(p,m);}))reasons.push(req.majors.map(function(m){return(L.MAJOR_MAP[m]||{}).name||m;}).join('/')+' 전공');
+if(req.majors&&req.majors.length){const mOk=req.majors.some(function(m){return hasUnivDegree(p)&&hasMajor(p,m);})||(req.assocAlt&&certReqCondMet(s,p,c,req.assocAlt));if(!mOk)reasons.push(req.majors.map(function(m){return(L.MAJOR_MAP[m]||{}).name||m;}).join('/')+' 전공');}
 if(req.stats)Object.keys(req.stats).forEach(function(k){if(p.stats[k]<req.stats[k])reasons.push(STAT_KO[k]+' '+req.stats[k]+' 이상');});
-if(req.certs)req.certs.forEach(function(id){if(!hasCert(p,id))reasons.push(L.CERT_MAP[id].name+' 보유');});
+if(req.certs)req.certs.forEach(function(id){const cc=L.CERT_MAP[id];if(cc&&!hasCert(p,id))reasons.push(cc.name+' 보유');});
+if(req.certsAny&&req.certsAny.length&&!req.certsAny.some(function(id){return hasCert(p,id);}))reasons.push(req.certsAny.map(function(id){return(L.CERT_MAP[id]||{}).name||id;}).join(' 또는 ')+' 보유');
+if(req.certMonths&&!certMonthsOk(s,p,req.certMonths))reasons.push(Object.keys(req.certMonths).map(function(id){return((L.CERT_MAP[id]||{}).name||id)+' 취득 후 '+req.certMonths[id]+'개월';}).join(' 또는 ')+' 경과');
+if(req.expMonths!=null){const ef=(req.expFields&&req.expFields.length)?req.expFields:certWorkFieldsOf(c);const em=fieldExpMonthsOf(s,p,ef);if(em<req.expMonths)reasons.push('관련 분야 실무 '+Math.floor(req.expMonths/12)+'년 이상 (현재 '+Math.floor(em/12)+'년)');}
+if(req.anyOf&&req.anyOf.length&&!req.anyOf.some(function(cond){return certReqCondMet(s,p,c,cond);}))reasons.push(req.anyOfMsg||'학력·경력 요건 미달');
 const lv=certLevelCheck(s,c);if(!lv.ok)reasons.push(lv.text);
 return reasons;
 }
@@ -27112,7 +27184,7 @@ function insSiu(uid){
 const s=S(),p=s.player;const b=finBizOf(s,'finance_ins',uid);if(!b)return fail('보험사 사업체가 없습니다');
 const ops=ensureBizOps(b);const cd=bizCdLeft(ops,'lastSiuAt',45);if(cd>0)return fail('쿨다운 '+cd+'일');
 ops.lastSiuAt=s.clock;ops.fraudCaught=(ops.fraudCaught||0)+1;
-const bonus=hasCert(p,'adjuster')?1.5:1;
+const bonus=(hasCert(p,'adjuster')||hasCert(p,'loss_adjuster_lic'))?1.5:1;/* [B262] 손해사정사 정본 통합 */
 const reward=Math.round(priceOf(s,(1+rnd()*3)*1e8)*bonus);cashDelta(p,+(reward));p.lifetime.earned+=reward;
 if(p.job&&p.job.id==='insurance')if(p.job)p.job.perf=clamp(p.job.perf+20,0,999);
 pushFeed(s,b.name+' SIU 보험사기 적발: 고의 사고 적발 · 부당보험금 '+fmtWonX(reward)+' 회수'+(bonus>1?' [손해사정사 자격 +50%]':''),'good');
@@ -50350,7 +50422,7 @@ const idx=shipIndexRaw(s,def.family);
 const idxMult=clamp(idx/1000,0.6,1.8);
 const base=priceOf(s,(def.rev||50000000)*0.25);
 let freight=Math.round(base*(days/30)*idxMult*(route.mult||1)*chokeMult);
-if(hasCert(p,'customs_sea'))freight=Math.round(freight*1.05);
+if(hasCert(p,'customs_lic')&&(hasCert(p,'maritime_lic')||hasCert(p,'sea_pilot_lic')))freight=Math.round(freight*1.05);/* [B262] 죽은 ID customs_sea(시너지 id) → 관세사+해기사/도선사 실자격 판정 */
 let fees=Math.round(priceOf(s,(route.feePerDay||0)*days));
 if(hasCert(p,'sea_pilot_lic'))fees=Math.round(fees*0.90);
 return{routeId:route.id,routeName:route.name,days:days,baseDays:route.days||1,chokeClosed:chokeClosed,daysMult:daysMult,freight:freight,fees:fees,net:freight-fees,risk:route.risk||0,dueAt:s.clock+days*DAY_MIN,idxMult:round2(idxMult)};

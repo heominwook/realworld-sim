@@ -3148,8 +3148,8 @@ function registerCerts(){
   var l=L(); if(!l.CERTS||!l.CERT_MAP) return;
   if(l.CERT_MAP.taxi_cert&&l.CERT_MAP.bus_cert) return;
   var add=[
-    {id:'taxi_cert',name:'택시운전자격증',field:'driver',org:'kotsa',grade:'국가자격',fee:15000,pass:0.65,allowance:0,promo:2,stat:'knowledge',req:{minAge:20},unlock:'택시 운행 · 택시 차량 구매 자격',desc:'사업용 택시 운전 자격. 1·2종 보통 운전면허 보유 후 응시 — 택시 구매에 필요.'},
-    {id:'bus_cert',name:'버스운전자격증',field:'driver',org:'kotsa',grade:'국가자격',fee:20000,pass:0.60,allowance:0,promo:3,stat:'knowledge',req:{minAge:21},unlock:'버스 운행 · 버스 운수사 취업 우대',desc:'사업용 버스 운전 자격. 1종 대형 운전면허 보유 후 응시 — 버스 구매에 필요.'}
+    {id:'taxi_cert',name:'택시운전자격증',field:'driver',org:'kotsa',grade:'국가자격',fee:15000,pass:0.65,allowance:0,promo:2,stat:'knowledge',req:{minAge:18,certsAny:['driver1','driver2'],certMonths:{driver1:12,driver2:12}},unlock:'택시 운행 · 택시 차량 구매 자격',desc:'사업용 택시 운전 자격 — 만 18세 이상, 1·2종 보통면허 취득 후 1년 경과(또는 사업용 운전경력 1년·버스운전자 양성기관 교육) 후 응시 — 택시 구매에 필요.'},
+    {id:'bus_cert',name:'버스운전자격증',field:'driver',org:'kotsa',grade:'국가자격',fee:20000,pass:0.60,allowance:0,promo:3,stat:'knowledge',req:{minAge:18,certsAny:['driver_large'],certMonths:{driver_large:12}},unlock:'버스 운행 · 버스 운수사 취업 우대',desc:'사업용 버스 운전 자격 — 만 18세 이상, 1종 대형면허 취득 후 1년 경과(또는 사업용 운전경력 1년·버스운전자 양성기관 교육) 후 응시 — 버스 구매에 필요.'}
   ];
   add.forEach(function(c){ if(!l.CERT_MAP[c.id]){ l.CERTS.push(c); l.CERT_MAP[c.id]=c; } });
 }
