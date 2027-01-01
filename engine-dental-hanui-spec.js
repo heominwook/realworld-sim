@@ -85,18 +85,18 @@ var DENTAL_HOSPITALS=[
 /* S — 치과대학 부속 최상위 수련치과병원 (서울) */
 {id:'seoyeon_dent',track:'dental',name:'서연대학교치과병원',tier:'S',schoolName:'서연대학교',universityId:'seoyeon_univ',region:'서울',chairs:240,beds:120,nightDuty:4.5,payMult:1.06,internCut:90,resCut:12,researchMult:1.45,regionSubsidy:0,facultySlots:24,hospitalId:'hosp_dent_seoyeon',desc:'치과대학 부속 최상위 수련치과병원 · 11개 과 전과목 수련 · 임플란트·교정·구강외과 센터'},
 {id:'cheongo_dent',track:'dental',name:'청오대학교치과병원',tier:'S',schoolName:'청오대학교',universityId:'cheongo_univ',region:'서울',chairs:220,beds:100,nightDuty:4.5,payMult:1.05,internCut:88,resCut:11,researchMult:1.40,regionSubsidy:0,facultySlots:20,hospitalId:'hosp_dent_cheongo',desc:'치과대학 부속 최상위 수련치과병원 · 구강악안면·보철 연구 중심'},
+{id:'miraejeil_dent',track:'dental',name:'미래제일대학교치과병원',tier:'S',schoolName:'미래제일대학교',universityId:'miraejeil_univ',region:'서울',chairs:150,beds:60,nightDuty:3.5,payMult:1.00,internCut:77,resCut:5,researchMult:1.10,regionSubsidy:0,facultySlots:12,hospitalId:'hosp_dent_miraejeil',desc:'디지털 치의학·임플란트 연구 중심 치과대학 병원'},
 /* A — 주요 치과대학 부속·거점 국립 */
 {id:'gaon_dent',track:'dental',name:'가온대학교치과병원',tier:'A',schoolName:'가온대학교',universityId:'gaon_univ',region:'서울',chairs:170,beds:70,nightDuty:3.5,payMult:1.02,internCut:82,resCut:7,researchMult:1.20,regionSubsidy:0,facultySlots:14,hospitalId:'hosp_dent_gaon',desc:'주요 치과대학 부속 병원 · 탄탄한 임상수련 환경'},
 {id:'dodam_dent',track:'dental',name:'도담대학교치과병원',tier:'A',schoolName:'도담대학교',universityId:'dodam_univ',region:'서울',chairs:160,beds:60,nightDuty:3.5,payMult:1.01,internCut:80,resCut:6,researchMult:1.15,regionSubsidy:0,facultySlots:13,hospitalId:'hosp_dent_dodam',desc:'주요 치과대학 부속 병원 · 교정·소아치과 강점'},
-{id:'saebyeok_dent',track:'dental',name:'새벽국립대학교치과병원',tier:'A',schoolName:'새벽국립대학교',universityId:'saebyeok_univ',region:'대전·충청',chairs:180,beds:80,nightDuty:3.5,payMult:1.00,internCut:78,resCut:5,researchMult:1.15,regionSubsidy:100000,facultySlots:12,hospitalId:'hosp_dent_saebyeok',desc:'거점 국립대 치과병원 · 충청권 구강보건 거점 · 지역 수련수당'},
-{id:'miraejeil_dent',track:'dental',name:'미래제일대학교치과병원',tier:'A',schoolName:'미래제일대학교',universityId:'miraejeil_univ',region:'서울',chairs:150,beds:60,nightDuty:3.5,payMult:1.00,internCut:77,resCut:5,researchMult:1.10,regionSubsidy:0,facultySlots:12,hospitalId:'hosp_dent_miraejeil',desc:'디지털 치의학·임플란트 연구 중심 치과대학 병원'},
+{id:'saebyeok_dent',track:'dental',name:'새벽국립대학교치과병원',tier:'A',schoolName:'새벽국립대학교',universityId:'saebyeok_univ',region:'대전',chairs:180,beds:80,nightDuty:3.5,payMult:1.00,internCut:78,resCut:5,researchMult:1.15,regionSubsidy:100000,facultySlots:12,hospitalId:'hosp_dent_saebyeok',desc:'거점 국립대 치과병원 · 충청권 구강보건 거점 · 지역 수련수당'},
 /* B — 지역 대학 치과병원 */
 {id:'hanbit_dent',track:'dental',name:'한빛대학교치과병원',tier:'B',schoolName:'한빛대학교',universityId:'hanbit_univ',region:'서울',chairs:120,beds:40,nightDuty:3,payMult:0.98,internCut:68,resCut:0,researchMult:1.00,regionSubsidy:0,facultySlots:9,hospitalId:'hosp_dent_hanbit',desc:'인서울 중위권 치과대학 병원 · 수련 환경 안정'},
-{id:'dasom_dent',track:'dental',name:'다솜대학교치과병원',tier:'B',schoolName:'다솜대학교',universityId:'dasom_univ',region:'인천·경기',chairs:115,beds:40,nightDuty:3,payMult:0.97,internCut:66,resCut:-1,researchMult:1.00,regionSubsidy:150000,facultySlots:8,hospitalId:'hosp_dent_dasom',desc:'수도권 지역 치과대학 병원 · 경쟁률 낮음·지역 수당'},
-{id:'songbaek_dent',track:'dental',name:'송백대학교치과병원',tier:'B',schoolName:'송백대학교',universityId:'songbaek_univ',region:'대구·경북',chairs:120,beds:50,nightDuty:3,payMult:0.97,internCut:65,resCut:-2,researchMult:1.00,regionSubsidy:200000,facultySlots:8,hospitalId:'hosp_dent_songbaek',desc:'영남권 지역 치과대학 병원 · 구강외과·보철 수련'},
-{id:'neoul_dent',track:'dental',name:'너울대학교치과병원',tier:'B',schoolName:'너울대학교',universityId:'neoul_univ',region:'부산·경남',chairs:110,beds:40,nightDuty:3,payMult:0.96,internCut:64,resCut:-2,researchMult:0.95,regionSubsidy:200000,facultySlots:8,hospitalId:'hosp_dent_neoul',desc:'영남권 지역 치과병원 · 경쟁률 낮음·지역 수당'},
+{id:'dasom_dent',track:'dental',name:'다솜대학교치과병원',tier:'B',schoolName:'다솜대학교',universityId:'dasom_univ',region:'인천',chairs:115,beds:40,nightDuty:3,payMult:0.97,internCut:66,resCut:-1,researchMult:1.00,regionSubsidy:150000,facultySlots:8,hospitalId:'hosp_dent_dasom',desc:'수도권 지역 치과대학 병원 · 경쟁률 낮음·지역 수당'},
+{id:'neoul_dent',track:'dental',name:'너울대학교치과병원',tier:'B',schoolName:'너울대학교',universityId:'neoul_univ',region:'부산',chairs:110,beds:40,nightDuty:3,payMult:0.96,internCut:64,resCut:-2,researchMult:0.95,regionSubsidy:200000,facultySlots:8,hospitalId:'hosp_dent_neoul',desc:'영남권 지역 치과병원 · 경쟁률 낮음·지역 수당'},
 /* C — 지역 수련 치과병원 */
-{id:'nuri_dent',track:'dental',name:'누리대학교치과병원',tier:'C',schoolName:'누리대학교',universityId:'nuri_univ',region:'광주·전남',chairs:90,beds:30,nightDuty:2.5,payMult:0.94,internCut:56,resCut:-6,researchMult:0.90,regionSubsidy:300000,facultySlots:6,hospitalId:'hosp_dent_nuri',desc:'호남권 수련 치과병원 · 경쟁률 최저·지역 수당'},
+{id:'songbaek_dent',track:'dental',name:'송백대학교치과병원',tier:'C',schoolName:'송백대학교',universityId:'songbaek_univ',region:'대구',chairs:120,beds:50,nightDuty:3,payMult:0.97,internCut:65,resCut:-2,researchMult:1.00,regionSubsidy:200000,facultySlots:8,hospitalId:'hosp_dent_songbaek',desc:'영남권 지역 치과대학 병원 · 구강외과·보철 수련'},
+{id:'nuri_dent',track:'dental',name:'누리대학교치과병원',tier:'C',schoolName:'누리대학교',universityId:'nuri_univ',region:'광주',chairs:90,beds:30,nightDuty:2.5,payMult:0.94,internCut:56,resCut:-6,researchMult:0.90,regionSubsidy:300000,facultySlots:6,hospitalId:'hosp_dent_nuri',desc:'호남권 수련 치과병원 · 경쟁률 최저·지역 수당'},
 {id:'daon_dent',track:'dental',name:'다온대학교치과병원',tier:'C',schoolName:'다온대학교',universityId:'daon_univ',region:'전북',chairs:85,beds:30,nightDuty:2.5,payMult:0.93,internCut:54,resCut:-7,researchMult:0.85,regionSubsidy:300000,facultySlots:5,hospitalId:'hosp_dent_daon',desc:'전북권 수련 치과병원 · 낮은 경쟁률·지역 수당'}
 ];
 
@@ -108,13 +108,13 @@ var HANUI_HOSPITALS=[
 /* A — 주요 한의대 부속·거점 국립 */
 {id:'gaon_hanui',track:'hanui',name:'가온대학교한방병원',tier:'A',schoolName:'가온대학교',universityId:'gaon_univ',region:'서울',chairs:0,beds:240,nightDuty:3.5,payMult:1.02,internCut:80,resCut:6,researchMult:1.20,regionSubsidy:0,facultySlots:12,hospitalId:'hosp_hanui_gaon',desc:'주요 한의대 부속 한방병원 · 탄탄한 임상수련 환경'},
 {id:'dodam_hanui',track:'hanui',name:'도담대학교한방병원',tier:'A',schoolName:'도담대학교',universityId:'dodam_univ',region:'서울',chairs:0,beds:220,nightDuty:3.5,payMult:1.01,internCut:78,resCut:5,researchMult:1.15,regionSubsidy:0,facultySlots:11,hospitalId:'hosp_hanui_dodam',desc:'주요 한의대 부속 한방병원 · 사상체질·한방내과 강점'},
-{id:'saebyeok_hanui',track:'hanui',name:'새벽국립대학교한방병원',tier:'A',schoolName:'새벽국립대학교',universityId:'saebyeok_univ',region:'대전·충청',chairs:0,beds:250,nightDuty:3.5,payMult:1.00,internCut:76,resCut:4,researchMult:1.15,regionSubsidy:100000,facultySlots:10,hospitalId:'hosp_hanui_saebyeok',desc:'거점 국립대 한방병원 · 충청권 한방의료 거점 · 지역 수련수당'},
+{id:'saebyeok_hanui',track:'hanui',name:'새벽국립대학교한방병원',tier:'A',schoolName:'새벽국립대학교',universityId:'saebyeok_univ',region:'대전',chairs:0,beds:250,nightDuty:3.5,payMult:1.00,internCut:76,resCut:4,researchMult:1.15,regionSubsidy:100000,facultySlots:10,hospitalId:'hosp_hanui_saebyeok',desc:'거점 국립대 한방병원 · 충청권 한방의료 거점 · 지역 수련수당'},
+{id:'cheongsol_hanui',track:'hanui',name:'청솔대학교한방병원',tier:'A',schoolName:'청솔대학교',universityId:'cheongsol_univ',region:'경북',chairs:0,beds:170,nightDuty:3,payMult:0.96,internCut:62,resCut:-2,researchMult:0.95,regionSubsidy:200000,facultySlots:7,hospitalId:'hosp_hanui_cheongsol',desc:'경북권 지역 한방병원 · 한방재활·소아 수련'},
 /* B — 지역 한방병원 */
 {id:'hanbit_hanui',track:'hanui',name:'한빛대학교한방병원',tier:'B',schoolName:'한빛대학교',universityId:'hanbit_univ',region:'서울',chairs:0,beds:180,nightDuty:3,payMult:0.98,internCut:66,resCut:0,researchMult:1.00,regionSubsidy:0,facultySlots:8,hospitalId:'hosp_hanui_hanbit',desc:'인서울 중위권 한방병원 · 수련 환경 안정'},
-{id:'dasom_hanui',track:'hanui',name:'다솜대학교한방병원',tier:'B',schoolName:'다솜대학교',universityId:'dasom_univ',region:'인천·경기',chairs:0,beds:160,nightDuty:3,payMult:0.97,internCut:64,resCut:-1,researchMult:1.00,regionSubsidy:150000,facultySlots:7,hospitalId:'hosp_hanui_dasom',desc:'수도권 지역 한방병원 · 경쟁률 낮음·지역 수당'},
-{id:'cheongsol_hanui',track:'hanui',name:'청솔대학교한방병원',tier:'B',schoolName:'청솔대학교',universityId:'cheongsol_univ',region:'대구·경북',chairs:0,beds:170,nightDuty:3,payMult:0.96,internCut:62,resCut:-2,researchMult:0.95,regionSubsidy:200000,facultySlots:7,hospitalId:'hosp_hanui_cheongsol',desc:'경북권 지역 한방병원 · 한방재활·소아 수련'},
+{id:'dasom_hanui',track:'hanui',name:'다솜대학교한방병원',tier:'B',schoolName:'다솜대학교',universityId:'dasom_univ',region:'인천',chairs:0,beds:160,nightDuty:3,payMult:0.97,internCut:64,resCut:-1,researchMult:1.00,regionSubsidy:150000,facultySlots:7,hospitalId:'hosp_hanui_dasom',desc:'수도권 지역 한방병원 · 경쟁률 낮음·지역 수당'},
 /* C — 지역 수련한방병원 */
-{id:'nuri_hanui',track:'hanui',name:'누리대학교한방병원',tier:'C',schoolName:'누리대학교',universityId:'nuri_univ',region:'광주·전남',chairs:0,beds:120,nightDuty:2.5,payMult:0.94,internCut:54,resCut:-6,researchMult:0.90,regionSubsidy:300000,facultySlots:5,hospitalId:'hosp_hanui_nuri',desc:'호남권 수련한방병원 · 경쟁률 최저·지역 수당'},
+{id:'nuri_hanui',track:'hanui',name:'누리대학교한방병원',tier:'C',schoolName:'누리대학교',universityId:'nuri_univ',region:'광주',chairs:0,beds:120,nightDuty:2.5,payMult:0.94,internCut:54,resCut:-6,researchMult:0.90,regionSubsidy:300000,facultySlots:5,hospitalId:'hosp_hanui_nuri',desc:'호남권 수련한방병원 · 경쟁률 최저·지역 수당'},
 {id:'daon_hanui',track:'hanui',name:'다온대학교한방병원',tier:'C',schoolName:'다온대학교',universityId:'daon_univ',region:'전북',chairs:0,beds:110,nightDuty:2.5,payMult:0.93,internCut:52,resCut:-7,researchMult:0.85,regionSubsidy:300000,facultySlots:5,hospitalId:'hosp_hanui_daon',desc:'전북권 수련한방병원 · 낮은 경쟁률·지역 수당'}
 ];
 
@@ -795,7 +795,7 @@ function statusCardHtml(s,p,track,st,m){
   var b=m[track];
   var h='<div class="card tight" id="dh-spec-status"><h3>'+(track==='dental'?'🦷 치과의사':'🌿 한의사')+' 전문의 커리어 <span class="muted">'+(track==='dental'?'11개 전문과목 · 수련치과병원 12곳':'8개 전문과목 · 수련한방병원 10곳')+'</span></h3>';
   h+='<div class="kv"><span class="k">현재 상태</span><span class="v" id="dh-spec-status-label">'+esc(st.label)+'</span></div>';
-  if(st.progress>0&&(st.code==='intern'||st.code==='resident'||st.code==='fellow'||st.code==='faculty')){h+='<div class="muted" style="font-size:11px">진행 '+st.months+' / '+(st.need==null?'-':st.need)+'개월</div><div class="bar blue"><i style="width:'+Math.round(clamp(st.progress,0,100))+'%"></i></div>';}
+  if(st.progress>0&&st.need!=null&&(st.code==='intern'||st.code==='resident'||st.code==='fellow'||st.code==='faculty')){h+='<div class="muted" style="font-size:11px">진행 '+st.months+' / '+(st.need==null?'-':st.need)+'개월</div><div class="bar blue"><i style="width:'+Math.round(clamp(st.progress,0,100))+'%"></i></div>';}
   var stress=Math.round(num(p.needs&&p.needs.stress));
   if(st.code==='intern'||st.code==='resident'||st.code==='fellow'){
     var hh=hospitalOf(st.hospitalId);
@@ -930,7 +930,7 @@ function deptListHtml(s,p,track,st,m){
 function cardInner(s,p){
   if(!hasAnyLic(p))return '';
   var m=ensureDh(s,p);
-  var track=(p.job&&jobTrack(p))||m.ui.track||trackOf(p);
+  var track=(m.ui.track&&hasLic(p,m.ui.track))?m.ui.track:((p.job&&jobTrack(p))||trackOf(p)); /* [B267-QA] 이중 면허: 선택한 트랙(m.ui.track)을 카드에도 반영 — act()와 동일 기준 */
   var st=statusOf(s,p,track);
   var h='';
   if(hasLic(p,'dental')&&hasLic(p,'hanui')){

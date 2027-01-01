@@ -1172,11 +1172,13 @@ return{rent:rent,food:food,telecom:telecom,utility:utility,seasonal:seasonal,veh
 }
 function proOwnerNetEstimate(s,ri){
 const rk=(ri&&ri.rank)||{};const econ=econOf(s);
-const rev=Math.round((rk.bizRev||30000000)*(econ.priceMult||1)*priceIndexOf(s));
+/* [B267-QA] 개원의 소득 추정에도 과별 개원 배수(clinicYieldMult)를 적용 — 실제 proOwnerSettle 정산과 동일 기준(적자 과목 부호 반전 방지) */
+let _br=(rk.bizRev||30000000);try{if(ri&&ri.job&&ri.job.id==='doctor'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.clinicYieldMult)_br*=(root.RW_MED_SPEC.clinicYieldMult(s)||1);else if(ri&&ri.job&&(ri.job.id==='dentist'||ri.job.id==='hanui')&&root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.clinicYieldMult)_br*=(root.RW_DENTAL_HANUI_SPEC.clinicYieldMult(s)||1);}catch(ePM){}
+const rev=Math.round(_br*(econ.priceMult||1)*priceIndexOf(s));
 const rent=Math.round((rk.bizRent||4000000)*(econ.priceMult||1)*priceIndexOf(s)*macroLandMult(s));
 const staff=Math.round((rk.bizStaff||6000000)*(econ.wageMult||1)*wageIndexOf(s));
 const er=Math.round(staff*0.1095);
-return Math.max(0,rev-rent-staff-er);
+return Math.round(rev-rent-staff-er);
 }
 function debtTotalOf(s){
 const p=s.player;let d=0;

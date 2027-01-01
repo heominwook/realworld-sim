@@ -69,15 +69,15 @@ var HOSPITALS=[
 /* A — 주요 사립·거점 국립대병원 */
 {id:'gaon',name:'가온대학교병원',tier:'A',schoolName:'가온대학교',universityId:'gaon_univ',region:'서울',beds:1500,nightDuty:4,payMult:1.02,internCut:84,resCut:7,researchMult:1.20,regionSubsidy:0,facultySlots:35,hospitalId:'hosp_gaon',desc:'주요 사립 대학병원 · 탄탄한 수련 환경'},
 {id:'dodam',name:'도담대학교병원',tier:'A',schoolName:'도담대학교',universityId:'dodam_univ',region:'서울',beds:1420,nightDuty:4,payMult:1.01,internCut:82,resCut:6,researchMult:1.15,regionSubsidy:0,facultySlots:32,hospitalId:'hosp_dodam',desc:'주요 사립 대학병원 · 권역 중증·필수의료 중심'},
-{id:'saebyeok',name:'새벽국립대학교병원',tier:'A',schoolName:'새벽국립대학교',universityId:'saebyeok_univ',region:'대전·충청',beds:1650,nightDuty:3.5,payMult:1.00,internCut:80,resCut:5,researchMult:1.15,regionSubsidy:100000,facultySlots:30,hospitalId:'hosp_saebyeok',desc:'거점 국립대병원 · 충청권 중증·필수의료 · 지역 수련수당'},
-{id:'cheongsol',name:'청솔대학교병원',tier:'A',schoolName:'청솔대학교',universityId:'cheongsol_univ',region:'대구·경북',beds:1480,nightDuty:3.5,payMult:1.00,internCut:78,resCut:4,researchMult:1.10,regionSubsidy:100000,facultySlots:28,hospitalId:'hosp_cheongsol',desc:'거점 사립대병원 · 영남권 권역 병원 · 지역 수련수당'},
+{id:'saebyeok',name:'새벽국립대학교병원',tier:'A',schoolName:'새벽국립대학교',universityId:'saebyeok_univ',region:'대전',beds:1650,nightDuty:3.5,payMult:1.00,internCut:80,resCut:5,researchMult:1.15,regionSubsidy:100000,facultySlots:30,hospitalId:'hosp_saebyeok',desc:'거점 국립대병원 · 충청권 중증·필수의료 · 지역 수련수당'},
+{id:'cheongsol',name:'청솔대학교병원',tier:'A',schoolName:'청솔대학교',universityId:'cheongsol_univ',region:'대구',beds:1480,nightDuty:3.5,payMult:1.00,internCut:78,resCut:4,researchMult:1.10,regionSubsidy:100000,facultySlots:28,hospitalId:'hosp_cheongsol',desc:'거점 사립대병원 · 영남권 권역 병원 · 지역 수련수당'},
 /* B — 지역 대학병원 */
 {id:'hanbit',name:'한빛대학교병원',tier:'B',schoolName:'한빛대학교',universityId:'hanbit_univ',region:'서울',beds:1100,nightDuty:3.5,payMult:0.98,internCut:68,resCut:0,researchMult:1.00,regionSubsidy:0,facultySlots:22,hospitalId:'hosp_hanbit',desc:'인서울 중위권 대학병원 · 수련 환경 안정'},
-{id:'dasom',name:'다솜대학교병원',tier:'B',schoolName:'다솜대학교',universityId:'dasom_univ',region:'인천·경기',beds:1050,nightDuty:3,payMult:0.97,internCut:66,resCut:-1,researchMult:1.00,regionSubsidy:150000,facultySlots:20,hospitalId:'hosp_dasom',desc:'수도권 지역 대학병원 · 경쟁률 낮음·지역 수당'},
-{id:'neoul',name:'너울대학교병원',tier:'B',schoolName:'너울대학교',universityId:'neoul_univ',region:'부산·경남',beds:1150,nightDuty:3,payMult:0.97,internCut:65,resCut:-2,researchMult:1.00,regionSubsidy:200000,facultySlots:20,hospitalId:'hosp_neoul',desc:'영남권 지역 대학병원 · 필수의료 중심 · 지역 수당'},
-{id:'onsaemi',name:'온새미대학교병원',tier:'B',schoolName:'온새미대학교',universityId:'onsaemi_univ',region:'대구·경북',beds:1020,nightDuty:3,payMult:0.96,internCut:63,resCut:-2,researchMult:0.95,regionSubsidy:200000,facultySlots:18,hospitalId:'hosp_onsaemi',desc:'경북권 지역 대학병원 · 경쟁률 낮음·지역 수당'},
+{id:'dasom',name:'다솜대학교병원',tier:'B',schoolName:'다솜대학교',universityId:'dasom_univ',region:'인천',beds:1050,nightDuty:3,payMult:0.97,internCut:66,resCut:-1,researchMult:1.00,regionSubsidy:150000,facultySlots:20,hospitalId:'hosp_dasom',desc:'수도권 지역 대학병원 · 경쟁률 낮음·지역 수당'},
+{id:'neoul',name:'너울대학교병원',tier:'B',schoolName:'너울대학교',universityId:'neoul_univ',region:'부산',beds:1150,nightDuty:3,payMult:0.97,internCut:65,resCut:-2,researchMult:1.00,regionSubsidy:200000,facultySlots:20,hospitalId:'hosp_neoul',desc:'영남권 지역 대학병원 · 필수의료 중심 · 지역 수당'},
+{id:'onsaemi',name:'온새미대학교병원',tier:'B',schoolName:'온새미대학교',universityId:'onsaemi_univ',region:'경북',beds:1020,nightDuty:3,payMult:0.96,internCut:63,resCut:-2,researchMult:0.95,regionSubsidy:200000,facultySlots:18,hospitalId:'hosp_onsaemi',desc:'경북권 지역 대학병원 · 경쟁률 낮음·지역 수당'},
 /* C — 지역 대학병원·수련 종합병원 */
-{id:'nuri',name:'누리대학교병원',tier:'C',schoolName:'누리대학교',universityId:'nuri_univ',region:'광주·전남',beds:850,nightDuty:2.5,payMult:0.94,internCut:56,resCut:-6,researchMult:0.90,regionSubsidy:300000,facultySlots:14,hospitalId:'hosp_nuri',desc:'호남권 수련 종합병원 · 경쟁률 최저·지역 수당'},
+{id:'nuri',name:'누리대학교병원',tier:'C',schoolName:'누리대학교',universityId:'nuri_univ',region:'광주',beds:850,nightDuty:2.5,payMult:0.94,internCut:56,resCut:-6,researchMult:0.90,regionSubsidy:300000,facultySlots:14,hospitalId:'hosp_nuri',desc:'호남권 수련 종합병원 · 경쟁률 최저·지역 수당'},
 {id:'songbaek',name:'송백대학교병원',tier:'C',schoolName:'송백대학교',universityId:'songbaek_univ',region:'강원',beds:820,nightDuty:2.5,payMult:0.93,internCut:54,resCut:-6,researchMult:0.85,regionSubsidy:300000,facultySlots:12,hospitalId:'hosp_songbaek',desc:'강원권 수련 종합병원 · 필수의료 보조금·지역 수당'},
 {id:'daon',name:'다온대학교병원',tier:'C',schoolName:'다온대학교',universityId:'daon_univ',region:'전북',beds:780,nightDuty:2.5,payMult:0.92,internCut:53,resCut:-7,researchMult:0.85,regionSubsidy:300000,facultySlots:12,hospitalId:'hosp_daon',desc:'전북권 수련 종합병원 · 낮은 경쟁률·지역 수당'},
 {id:'mireu',name:'미르대학교병원',tier:'C',schoolName:'미르대학교',universityId:'mireu_univ',region:'제주',beds:700,nightDuty:2,payMult:0.92,internCut:50,resCut:-8,researchMult:0.80,regionSubsidy:350000,facultySlots:10,hospitalId:'hosp_mireu',desc:'제주권 수련 종합병원 · 최저 경쟁률·최대 지역 수당'}
@@ -672,7 +672,7 @@ function cardSummary(s,p){
 function statusCardHtml(s,p,st,m){
   var h='<div class="card tight" id="med-spec-status"><h3>🩺 내 전문의 커리어 <span class="muted">26개 전문과목 · 수련병원</span></h3>';
   h+='<div class="kv"><span class="k">현재 상태</span><span class="v" id="med-spec-status-label">'+esc(st.label)+'</span></div>';
-  if(st.progress>0&&(st.code==='intern'||st.code==='resident'||st.code==='fellow'||st.code==='faculty')){h+='<div class="muted" style="font-size:11px">진행 '+st.months+' / '+(st.need==null?'-':st.need)+'개월</div><div class="bar blue"><i style="width:'+Math.round(clamp(st.progress,0,100))+'%"></i></div>';}
+  if(st.progress>0&&st.need!=null&&(st.code==='intern'||st.code==='resident'||st.code==='fellow'||st.code==='faculty')){h+='<div class="muted" style="font-size:11px">진행 '+st.months+' / '+(st.need==null?'-':st.need)+'개월</div><div class="bar blue"><i style="width:'+Math.round(clamp(st.progress,0,100))+'%"></i></div>';}
   var stress=Math.round(num(p.needs&&p.needs.stress));
   if(st.code==='intern'||st.code==='resident'||st.code==='fellow'){
     var hh=hospitalOf(st.hospitalId);
