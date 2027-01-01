@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리얼월드">
-<meta name="app-version" content="B268">
+<meta name="app-version" content="B269">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-180.png">
@@ -1259,7 +1259,7 @@
   .cal-row:active { transform: scale(.985); }
   .cal-date { flex: 0 0 auto; width: 42px; font-weight: 800; font-size: 12px; color: var(--text); }
   .cal-dday { flex: 0 0 auto; min-width: 44px; font-size: 11px; font-weight: 800; color: #F6B940; }
-  .cal-txt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cal-txt { flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
   .cal-go { flex: 0 0 auto; color: var(--quiet); font-weight: 800; }
   .conglom-alert { border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--fill2); padding: 10px; margin-bottom: 8px; }
   .conglom-alert .t { font-weight: 800; font-size: 12.5px; overflow-wrap: anywhere; }
