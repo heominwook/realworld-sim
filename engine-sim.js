@@ -1793,9 +1793,11 @@ b.seizedAt=clk;
 b.seizedCure=cure||'원인 해소 · 행정처분 해제 · 체납 정산 후 영업 재개';
 b.closureKind=kind||'영업정지';
 if(until!=null)b.closureUntil=until;
-if(kind==='폐쇄'||kind==='압류')b.seized=true;
+if(kind==='폐쇄'||kind==='압류'){b.seized=true;finPurgeSeizedB266(b);}
 return b;
 }
+/* [B266] 압류·폐쇄 금융사 finOps117 의 낡은 정산 캐시(last/hist/roe) 정리 — 카드 숨김 상태의 세이브 용량·통계 오염 제거(멱등) */
+function finPurgeSeizedB266(b){try{var ops=b&&b.ops;var f=ops&&ops.finOps117;if(!f||typeof f!=='object')return false;if(!f.last&&!(Array.isArray(f.hist)&&f.hist.length)&&!f.roe&&!f.warnAt&&!f.runAt&&!f.runMonths)return false;f.last=null;f.hist=[];f.roe=0;f.warnAt=0;f.runAt=0;f.runMonths=0;return true;}catch(e){return false;}}
 function clearBizClosure(b){
 if(!b)return b;
 b.seizedReason=null;b.seizedAt=null;b.seizedCure=null;b.closureKind=null;b.closureUntil=null;
@@ -24356,6 +24358,7 @@ return ok();
 function gangReady(s,minRank){
 const p=s.player;
 if(!p.job||p.job.id!=='gang')return fail('조직원(조폭)만 가능합니다');
+if(!L.JOB_MAP||!L.JOB_MAP.gang||!L.JOB_MAP.gang.ranks||!L.JOB_MAP.gang.ranks[minRank])return false;   /* [B266] JOB_MAP.gang 유령 참조(TypeError) 방어 — 클린 빌드에서 직업 'gang' 데이터 부재 */
 if(p.job.rankIdx<minRank)return fail(L.JOB_MAP.gang.ranks[minRank].name+' 이상 계급이 필요합니다');
 return{ok:true};
 }
@@ -60211,6 +60214,7 @@ try{ensureGoalChain(s);}catch(eGcN){}
 try{ensureEntitlements(s);ensureAds(s);}catch(eRwNorm){}
 try{dlcScrubUiHistory(s);}catch(eScrub){}
 try{migrateDivFreqState(s);}catch(eDivMig){}
+try{if(s.player&&Array.isArray(s.player.businesses)){for(var iPS266=0;iPS266<s.player.businesses.length;iPS266++){var bPS266=s.player.businesses[iPS266];if(bPS266&&bPS266.seized)finPurgeSeizedB266(bPS266);}}}catch(ePS266){}
 return s;
 }
 function quickSaveValid(s){
@@ -62593,11 +62597,15 @@ function finFixB147(s,b,ops,kind){
     ops=ops||(b&&b.ops);if(!ops)return false;
     var k=kind||ops.kind||'';
     if(k!=='finance_bank'&&k!=='finance_cap'&&k!=='finance_loan_dark')return false;
+    if(b&&b.seized)return false;    /* [B266] 압류·폐쇄 금융사는 자본 복구 대상에서 제외 */
     var f=ops.finOps117;if(!f||typeof f!=='object')return false;
     var eq=nz(f.eq,0),anchor=nz(f.eqAnchor,eq);
     if(!(eq>0)||!(anchor>0))return false;
     if(eq>=anchor*0.5)return false;
-    f.eqAnchor=eq;
+    /* [B166] eqAnchor 하향 금지 — B147의 f.eqAnchor=eq 앵커 강하가 자기자본 하한(B165)을 1원으로 무너뜨려 ROE -714,240,000,000%의 근본 원인이었다.
+       앵커는 유지하고 자기자본만 하한(anchor의 50%)으로 복구한다. */
+    var floor166=Math.max(1,Math.ceil(anchor*0.5));
+    if(eq<floor166){eq=floor166;if(nz(f.eq,0)<floor166)f.eq=floor166;}
     if(k==='finance_bank'){
       var lim=Math.round(eq*14*1.6);
       if(nz(f.dep,0)>lim)f.dep=lim;

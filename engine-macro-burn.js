@@ -744,7 +744,7 @@ function cardHtml(s, p){
   h += '<div class="mbx-gdesc">' + esc(band.desc) + '</div>';
   h += '</div>';
   h += '<div class="mbx-kv"><span class="k">물가 지수 · 물가상승률</span><span class="v">×' + sm.pi.toFixed(2) + ' · ' + sm.inflation.toFixed(1) + '%</span></div>';
-  h += '<div class="mbx-kv"><span class="k">통화 흡수 압력 · 오늘 디플레 효과</span><span class="v">압력 ' + sm.pressure.toFixed(2) + ' · −' + sm.deflNow.toFixed(2) + '%p' + (sm.deflDays > 0 ? ' (디플레 ' + sm.deflDays + '일째)' : '') + '</span></div>';
+  h += '<div class="mbx-kv"><span class="k">통화 흡수 압력 · 오늘 디플레 효과</span><span class="v">압력 ' + sm.pressure.toFixed(2) + (Math.round((sm.deflNow || 0) * 100) > 0 ? ' · −' + (Math.round((sm.deflNow || 0) * 100) / 100).toFixed(2) + '%p' : ' · 0.00%p') + (sm.deflDays > 0 ? ' (디플레 ' + sm.deflDays + '일째)' : '') + '</span></div>';
   h += '<div class="mbx-kv"><span class="k">전 세계 누적 소각 · 기부</span><span class="v">' + esc(won(sm.burnedTotal)) + ' · ' + esc(won(sm.donatedTotal)) + '</span></div>';
   h += '<div class="mbx-kv"><span class="k">내 명예 등급</span><span class="v">' + sm.honor.icon + ' ' + esc(sm.honor.name) + (sm.honor.share > 0 ? ' · 비중 ' + (Math.round(sm.honor.share * 1000) / 10) + '%' : '') + '</span></div>';
   h += '<div class="mbx-sec-t">누적 기부·소각 비중 — 세상 전체</div>';
