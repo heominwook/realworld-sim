@@ -201,6 +201,7 @@ function runCycle(s,cycle){
      var expBefore=pp.exposure||0;
      pp.exposure=clamp(r1(expBefore+PRESS_EXP_ADD),0,100);out.expAdded=r1(out.expAdded+PRESS_EXP_ADD);
      out.hits++;st.stats.externalHits++;
+     st.lastHit={cycle:cycle,agency:agency,key:c.key,name:c.name,at:s.clock||0}; /* [B284] 공공입찰·외부 압박 대응 카드 훅 — 마지막 적발 기관·표적 */
      pushFeed(s,'🕵️ 외부 압박 — '+agency+' 착수! '+c.name+' 완전 장악 라인 겨냥 (노출도 +'+PRESS_EXP_ADD+' → '+pp.exposure+') · 적발 시 연쇄 수사 주의','bad');
      pushNews(s,{tag:'[속보]',cat:'politics',headline:agency+' — '+c.name+' 완전 장악 라인 압박',body:c.name+'이(가) 완전 장악 상태에 이르자 '+agency+'가 내부 결재라인·수의계약을 들여다보기 시작했다. 비선 라인 노출도가 '+pp.exposure+'까지 올랐다.',kind:'bad'});
      if((pp.exposure||0)>=100){
