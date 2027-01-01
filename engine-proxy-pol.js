@@ -202,6 +202,7 @@ function collectSubtree(pp,uid){
 }
 function removeSubtree(s,pp,uid){
  var list=collectSubtree(pp,uid);
+ try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.onRemoved){for(var _lsI278=0;_lsI278<list.length;_lsI278++){var _lsN278=pp.nodes[list[_lsI278]];if(_lsN278&&_lsN278.career)root.RW_LINE_SUCCESSION.onRemoved(s,pp,_lsN278);}}}catch(_eLsR278){} /* [B278] 라인 이탈 노드의 빈 자리 기록 */
  var n=pp.nodes[uid];
  if(n&&n.parentUid){
   var par=pp.nodes[n.parentUid];

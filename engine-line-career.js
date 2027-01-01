@@ -228,6 +228,8 @@ function ensureCareerEntity(c,node){
 }
 function entityRefOf(c){if(!c)return null;try{return ensureCareerEntity(c,null);}catch(e){return null;}}
 function rankNameOf(career){var t=TRACKS[career.track];if(!t)return '';return t.steps[clamp(career.level,1,t.maxLevel)-1]||'';}
+/* [B278] 자리 승계 스냅샷 — 승진·파면·퇴사 직전 자리의 실제 기업·기관(실기업명 포함)을 기록 */
+function lsPrevSnap(c){var r=null;try{r=entityRefOf(c);}catch(e){}return {track:c.track,entity:c.entity||null,entityId:r?r.id:null,entityName:r?r.name:null,cat:r?r.cat:null,kind:r?r.kind:null,jobId:(r&&r.jobId!=null?r.jobId:null),level:c.level,rankName:rankNameOf(c)};}
 function careerLabel(career){
  if(!career)return '';
  var t=TRACKS[career.track];if(!t)return '';
@@ -460,6 +462,7 @@ function normalizeTopSeats(s,pp){
 /* ─────────────────────────── 2) 승진 지원 · 인맥 로비 ─────────────────────────── */
 function applyPromotion(s,pp,node,nextLevel,how){
  var cc=careerPP(pp);var c=node.career;var t=TRACKS[c.track];
+ var _lsPrev=lsPrevSnap(c); /* [B278] 승진 전 자리 스냅샷 */
  if(t&&nextLevel>=t.maxLevel){var _hdA=topSeatHolders(s,c,node.uid);if(_hdA.length){cc.stats.seatBlocks++;return null;}}
  c.level=nextLevel;c.lastPromotedAt=s.clock||0;
  cc.stats.promotions++;
@@ -471,6 +474,7 @@ function applyPromotion(s,pp,node,nextLevel,how){
  if(t.id==='pubcorp'&&c.level===5)extra=' · 🏭 사장/임원 — 발주/경영 우호 보너스(상한 캡)';
  if(t.id==='corp'&&c.level===5)extra=' · 🏢 부행장/CEO — 신용/투자정보 보너스(상한 캡)';
  pushFeed(s,'📈 심복 승진('+how+') — '+node.depth+'차 '+node.name+' → '+lab+extra,'good');
+ try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.onPromoted)root.RW_LINE_SUCCESSION.onPromoted(s,pp,node,_lsPrev,how);}catch(_eLs278){} /* [B278] 빈 자리 기록·자동 자리 승계 */
  return lab;
 }
 function promoteSupport(s,uid,opts){
@@ -523,11 +527,13 @@ function promoteLobby(s,uid,opts){
   /* 부정청탁 적발 → 파면 + 본체 노출도 ↑ + 재취업 금지 30일 */
   var prevLab=careerLabel(c);
   var expAdd=clamp(10+2*c.level+(risky?2:0),0,30);
+  var _lsPrevF=lsPrevSnap(c); /* [B278] 파면 전 자리 스냅샷 */
   node.career=null;node.careerFiredAt=now;node.careerRehireAt=now+REHIRE_CD_DAYS*DAY_MIN;
   pp.exposure=clamp(r1((pp.exposure||0)+expAdd),0,100);
   cc.stats.scandals++;cc.stats.fires++;
   pushFeed(s,'🚨 부정청탁 적발 — '+node.depth+'차 '+node.name+' 파면! ('+prevLab+' · '+riskyTxt+' 적발률 '+Math.round(risk*100)+'%) · 본체 노출도 +'+expAdd+' → '+pp.exposure+' · '+REHIRE_CD_DAYS+'일 재취업 금지','bad');
   pushNews(s,{tag:'[속보]',cat:'politics',headline:'부정청탁 적발 — 내 라인 '+node.name+' 파면',body:node.name+'이(가) '+riskyTxt+'를 통해 승진 청탁을 하다 적발돼 파면됐다. 비선 라인 노출도가 '+pp.exposure+'까지 올랐다.',kind:'bad'});
+  try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.onFired)root.RW_LINE_SUCCESSION.onFired(s,pp,node,_lsPrevF);}catch(_eLsF278){} /* [B278] 파면 빈 자리 기록 */
   return ok({fired:true,scandal:true,risky:risky,cost:cost,risk:risk,sroll:sroll,exposureAdded:expAdd,exposureTotal:pp.exposure,rehireAt:node.careerRehireAt,cash:p.cash,msg:'🚨 부정청탁 적발 — '+node.name+' 파면! 본체 노출도 +'+expAdd+' → '+pp.exposure+' · '+REHIRE_CD_DAYS+'일 재취업 금지'});
  }
  var chance=lobbyChance(s,node,risky);
@@ -549,9 +555,11 @@ function lineCareerResign(s,uid){
  var c=careerOf(node);if(!c)return fail(node.name+'은(는) 취업 중이 아닙니다');
  var cc=careerPP(pp);
  var lab=careerLabel(c);var ref=entityRefOf(c);
+ var _lsPrevR=lsPrevSnap(c); /* [B278] 퇴사 전 자리 스냅샷 */
  node.career=null;node.careerResignedAt=s.clock||0;
  cc.stats.resigns=(cc.stats.resigns||0)+1;
  pushFeed(s,'🚪 심복 퇴사 — '+node.depth+'차 '+node.name+' · '+lab+' 사직 (라인 유지 · 최고직급 자리 공석)','info');
+ try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.onResigned)root.RW_LINE_SUCCESSION.onResigned(s,pp,node,_lsPrevR);}catch(_eLsR278){} /* [B278] 퇴사 빈 자리 기록 */
  return ok({resigned:true,uid:uid,label:lab,entityId:ref?ref.id:null,entityName:ref?ref.name:null,cash:s.player?s.player.cash:0,msg:'🚪 '+node.name+' 퇴사 — '+lab+' 사직 (라인 소속·충성·하위 조직은 그대로 유지)'});
 }
 
@@ -945,6 +953,7 @@ function nodeBadgeHtml(s,node){
    h+=' <span class="tag good lc-chip-badge" data-lc-badge="1">'+esc(careerLabel(c))+'</span>';
    if(c.track==='diplo'&&c.level>=5)h+=' <span class="tag good lc-chip-badge" data-lc-power="diplo">🌐 외교 개방</span>';
    if(c.track==='legal'&&c.level>=5)h+=' <span class="tag good lc-chip-badge" data-lc-power="legal">⚖️ 감쇠×2·법무−40%</span>';
+   try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.badgeHtml)h+=root.RW_LINE_SUCCESSION.badgeHtml(s,node);}catch(_eLsB278){} /* [B278] 👑 승계(전임 ○○○) 배지 */
   }
  }catch(e){}
  return h;
@@ -1010,6 +1019,7 @@ function nodeChipsHtml(s,pp,node){
     h+='<button type="button" class="chip sm px-danger" data-a="pxAct" data-k="lcUsurp" data-uid="'+uid+'" title="2차→1차 하극상 도전 · 성공 시 1차 승격·충성 100% 고정·기존 1차 좌천 · 성공률 '+Math.round(usurpChance(s,node,par)*100)+'%">⚔️ 하극상 도전</button>';
    }
   }
+  try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.nodeChipsHtml)h+=root.RW_LINE_SUCCESSION.nodeChipsHtml(s,pp,node);}catch(_eLsC278){} /* [B278] 👑 자리 물려주기 후보 칩 */
  }catch(e){}
  return h;
 }
@@ -1252,8 +1262,9 @@ function wrapCore(){
     if(html&&typeof s==='object'&&s&&s.player){
      injectCss();
      var b=summaryHtml(s);
+     var _lsH='';try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.panelHtml)_lsH=root.RW_LINE_SUCCESSION.panelHtml(s)||'';}catch(_eLsP278){} /* [B278] 빈 자리(승계 대기) 섹션 */
      var idx=html.indexOf('</h3>');
-     if(idx>=0)html=html.slice(0,idx+5)+b+html.slice(idx+5);
+     if(idx>=0)html=html.slice(0,idx+5)+b+_lsH+html.slice(idx+5);
      html=replaceTreeHtml(s,html);
     }
    }catch(e2){}
