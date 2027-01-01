@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리얼월드">
-<meta name="app-version" content="B248">
+<meta name="app-version" content="B249">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-180.png">
@@ -20,8 +20,17 @@
   /* 다크 테마 기본 — 오픈월드 다크 지도(#06101A)와 같은 네이비·슬레이트 계열로 HUD·탭 바 통일 */
   :root {
     color-scheme: only dark;
-    --ground: #142234;
-    --card: #1F3046;
+    /* [B249] 삼성 인터넷 30.0 Force Dark 우회 — 10×10px SVG data-URI 타일(실기기 실측 생존). background-size:auto(자연 크기 반복) 고정 */
+    --si-blue-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='%232563EB'/%3E%3C/svg%3E");
+    --si-sky-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='%2338BDF8'/%3E%3C/svg%3E");
+    --si-ground-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='%23142234'/%3E%3C/svg%3E");
+    --si-card-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='%231F3046'/%3E%3C/svg%3E");
+    --si-blue: var(--si-blue-img) repeat border-box;
+    --si-sky: var(--si-sky-img) repeat border-box;
+    --si-ground: var(--si-ground-img) repeat border-box;
+    --si-card: var(--si-card-img) repeat border-box;
+    --ground: var(--si-ground-img) #142234 repeat border-box;
+    --card: var(--si-card-img) #1F3046 repeat border-box;
     --fill: rgb(255 255 255 / .10);
     --fill2: rgb(255 255 255 / .17);
     --text: #F4F8FD;
@@ -37,7 +46,7 @@
     --overlay: rgb(0 0 0 / .62);
     --shadow: 0 8px 28px rgb(0 0 0 / .5);
     --map-bg: #06101A;
-    --hud-map: #142234;
+    --hud-map: var(--si-ground-img) #142234 repeat border-box;
     /* [B242] 안전영역 — 모든 env(safe-area-inset-*) 사용처는 이 변수를 거친다 */
     --sat: env(safe-area-inset-top, 0px);
     --sab: env(safe-area-inset-bottom, 0px);
@@ -2842,7 +2851,9 @@
 
   :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], .season-row.lb .s-nick .s-me, .ib-top .ib-map-btn.on, #shipyard-card .syx-tab.on, .syx-chip.on, .syx-clsbtn.on) {
     background-color: #2563EB !important;
-    background-image: none !important;
+    background-image: var(--si-blue-img) !important;
+    background-repeat: repeat !important;
+    background-size: auto !important;
     color: #FFFFFF !important;
     border-color: #60A5FA !important;
     -webkit-backdrop-filter: none !important;
@@ -2878,10 +2889,14 @@
   .chip.on .b90-st { color: #FFFFFF !important; }
   .chip.on .b90-st.on { color: #FDE047 !important; background: rgb(8 20 45 / .58) !important; border-radius: 50% !important; text-shadow: 0 1px 2px rgb(0 0 0 / .5) !important; }
   /* 스위치·진행 바·토스트 */
-  .switch input:checked + i { background-color: #2563EB !important; box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92); }
+  .switch input:checked + i { background-color: #2563EB !important; background-image: var(--si-blue-img) !important; background-repeat: repeat !important; background-size: auto !important; box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92); }
   .switch input:checked + i::after { background: #FFFFFF !important; }
   .bar, .con-bar { background-color: rgb(255 255 255 / .16) !important; }
-  .bar > i, .con-bar > i { background-color: #38BDF8 !important; }
+  .bar > i, .con-bar > i { background-color: #38BDF8 !important; background-image: var(--si-sky-img) !important; background-repeat: repeat !important; background-size: auto !important; }
+  /* [B249] 삼성 인터넷 Force Dark 우회 — 배경 단색·그라디언트가 어둡게 눌리는 문제: 10×10px SVG 타일 원색을 유지
+     · 지면·HUD·카드·시트·섹션: :root 의 --ground/--card/--hud-map 이 타일로 확장되어 기존 모든 사용처를 자동 커버(폴백 background-color 포함)
+     · 첫 화면 메인 CTA(.imx-cta): 그라디언트 → #2563EB 타일 폴백(테두리·글로우·반짝임 유지) */
+  .imx-cta { background-color: #2563EB !important; background-image: var(--si-blue-img) !important; background-repeat: repeat !important; background-size: auto !important; }
   #toast { background-color: #1E293B !important; color: #FFFFFF !important; border: 1px solid #60A5FA !important; box-shadow: 0 8px 28px rgb(0 0 0 / .5) !important; }
   #toast.reward { color: #4ADE80 !important; border-color: #4ADE80 !important; }
   #toast.bad { color: #FFB0B0 !important; border-color: #FFB0B0 !important; }
