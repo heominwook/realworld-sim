@@ -44800,6 +44800,7 @@ if(p.edu.degree!=='highschool'&&p.edu.stage!=='grad')reasons.push('고등학교 
 if(ageOf(s)<18)reasons.push('18세 이상');
 if(p.edu.stage==='univ')reasons.push('이미 재학 중');
 if(p.edu.gpa<ac.reqGpa)reasons.push('내신 '+ac.reqGpa+'점 이상 (현재 '+p.edu.gpa+'점)');
+if(ac.reqCsatGrade){const _csBest=csatBestOf(s);if(!_csBest||_csBest.grade==null)reasons.push('수능 성적 없음 ('+ac.reqCsatGrade+'등급 이내 필요)');else if(_csBest.grade>ac.reqCsatGrade)reasons.push('수능 '+_csBest.grade+'등급 ('+ac.reqCsatGrade+'등급 이내 필요)');}/* [B255] 사관학교·경찰대학 수능 등급 요건 */
 if(ac.req)Object.keys(ac.req).forEach(function(k){if(p.stats[k]<ac.req[k])reasons.push(({health:'건강',martial:'무력',knowledge:'지식',charm:'매력'}[k]||k)+' '+ac.req[k]+' 이상');});
 if(isImprisoned(s))reasons.push('수감 중');
 return{ok:reasons.length===0,reasons:reasons,academy:ac};
