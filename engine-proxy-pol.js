@@ -1243,6 +1243,7 @@ function nodeHtml(s,pp,node,level,noKids){ /* [B232] noKids=true → 상세 전�
  h+='<div class="px-meta">충성 '+Math.round(loy)+'% · 능력 '+Math.round(node.skill||0)+' · 야심 '+Math.round(node.ambition||0)+' · 노출 '+r1(node.exposure||0)+'% · 지시 전달률 '+Math.round(DEPTH_RATE[d-1]*100)+'%</div>';
  h+=barHtml(loy,loy<REFUSE_LOYALTY?'red':'green');
  h+='<div class="px-meta px-area">🏴 영향 구역 '+_ag.length+'곳'+( _ag.length?(' ('+esc(_gnames)+')'):'')+' · 자금 '+Math.round(node.funds||0)+' · 연패 '+(node.lossStreak||0)+'/'+LOSS_COLLAPSE+'</div>';
+ try{if(root.RW_SUB_TRIBUTE_B274&&root.RW_SUB_TRIBUTE_B274.nodeLineHtml)h+=root.RW_SUB_TRIBUTE_B274.nodeLineHtml(s,node);}catch(eTr274){} /* [B274] 상납 10% 한 줄 */
  if(office){
   var dleft=Math.max(0,Math.ceil((office.until-(s.clock||0))/DAY_MIN));
   h+='<div class="px-meta">🎩 '+esc(office.label)+' · '+esc(office.regionName)+' · 득표 '+office.share+'% · 임기 D-'+dleft+'</div>';

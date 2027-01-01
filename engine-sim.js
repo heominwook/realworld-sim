@@ -3848,10 +3848,14 @@ ledgerAdd(s,'생활','자동차 유지비 ('+ownedVhList.map(function(v){return 
 if(p.tax.agent){const payTaxAg=Math.min(Math.max(0,p.cash),500000);cashFloorSub(p,(500000));p.lifetime.spent+=500000;ledgerAdd(s,'세무','세무사 월 급여',-500000,false,[{k:'세무',t:'세무사·회계사 월 기장료 (세무사무소 지급)',a:-500000}]);void payTaxAg;}
 ledScope(s,'사업','비서실·비서 월 급여',function(){secretaryMonthly(s);});
 let subPay=0;
+/* [B274] 심복 총소득 10% 상납 — 월급 지급·대표이사 보수·10% 상납을 모듈이 일괄 정산 */
+if(root.RW_SUB_TRIBUTE_B274&&root.RW_SUB_TRIBUTE_B274.directMonthly){try{root.RW_SUB_TRIBUTE_B274.directMonthly(s);}catch(eSubT274){}}
+else{
 p.subordinates.forEach(function(sub){cashDelta(p,-(sub.salary));p.lifetime.spent+=sub.salary;subPay+=sub.salary;});
 if(subPay>0){
 const subItems=p.subordinates.filter(function(sb){return sb.salary>0;}).map(function(sb){return{k:'인사',t:'심복 '+sb.name+' 월 급여 (직원 지급)',a:-sb.salary};});
 ledgerAdd(s,'인사','심복 급여 ('+p.subordinates.length+'명)',-subPay,false,ledgerFitItems(subItems,-subPay));
+}
 }
 (function(){
 const troopN=Math.max(0,Math.round(p.troops||0));
@@ -4481,6 +4485,7 @@ ensureSubFiscal(sub);
 const sc=subScopeOf(sub);
 if(!sc){
 if(dongDeposits[sub.uid]||sub.treasury>0){
+sub._b274DelegBonus=0;
 try{settleSubFiscal(s,sub,dongDeposits[sub.uid]||0);}catch(eS1){}
 }
 return;
@@ -4500,6 +4505,7 @@ subBonusTotal+=bonus;
 pushFeed(s,'심복 '+sub.name+' 자동 수금 — '+scopeShortName(sc.scope,sc.id)+' 세금 보너스 +'+fmtWonX(bonus)+' → 영지 금고','money');
 }
 if(gInc>0||sub.treasury>0){
+sub._b274DelegBonus=bonus; /* [B274] 영지 위임 대행 수당(세금 보너스) — 심복 총소득 10% 상납 재원 */
 try{settleSubFiscal(s,sub,gInc+bonus);}catch(eS2){}
 }
 });
@@ -5245,7 +5251,8 @@ sub.treasury=Math.max(0,sub.treasury)+deposit;
 f.lastIncome=deposit;f.lastReserve=res.total;
 let paid=0,arrears=0;
 if(res.total>0){paid=Math.min(sub.treasury,res.total);sub.treasury-=paid;arrears=Math.max(0,res.total-paid);}
-const monthNet=Math.max(0,deposit-res.total);
+const _b274Deleg=Math.max(0,Math.round(+((sub&&sub._b274DelegBonus)||0)));if(sub)sub._b274DelegBonus=0;
+const monthNet=Math.max(0,deposit-_b274Deleg-res.total); /* [B274] 대행 수당은 영지 세수 상납(titheRate) 기준에서 제외 — 이중 상납 0 */
 const rebelling=(typeof sub.loyalty==='number'?sub.loyalty:100)<=0;
 const tithe=rebelling?0:Math.min(Math.floor(sub.treasury),Math.round(monthNet*sub.titheRate/100));
 f.lastTithe=tithe;f.lastArrears=arrears;f.lastSettledAt=s.clock;
@@ -5255,6 +5262,8 @@ cashDelta(p,+(tithe));p.lifetime.earned+=tithe;
 const tLabel=sub.name+' 심복 ('+label+') 영지 상납 ('+sub.titheRate+'%)';
 ledgerAdd(s,'영토',tLabel,tithe,false,[{k:'영토',t:tLabel+' — 수입 '+subMoney(deposit)+' − 운영비 '+subMoney(res.total)+' × '+sub.titheRate+'%',a:tithe}]);
 }
+/* [B274] 심복 개인 총소득 10% 상납 — 영지 위임 대행 수당의 10% (반란 중이면 거부) */
+try{if(_b274Deleg>0&&!rebelling&&root.RW_SUB_TRIBUTE_B274&&root.RW_SUB_TRIBUTE_B274.onDelegationAllowance)root.RW_SUB_TRIBUTE_B274.onDelegationAllowance(s,sub,_b274Deleg);}catch(eTr274){}
 const cushion=Math.floor(sub.treasury);
 let loyDelta=0;let stressed=false;
 if(arrears>0){
