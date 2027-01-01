@@ -564,7 +564,8 @@ function panelSectionHtml(s){
   for(var i=0;i<arr.length;i++){
    var g=arr[i];var prof=g.prof;
    var line=lineHtml(s,prof,{attr:' data-hc-panel="'+esc(prof.key)+'"'});
-   h+='<div class="hc-org" data-hc-org="'+esc(prof.key)+'"><div class="hc-org-h">'+(prof.track==='diplo'?'🌐':(prof.track==='legal'?'⚖️':'🏢'))+' '+esc(prof.name)+' <span class="tag">'+esc(prof.clsLabel||prof.type||'')+'</span> <span class="tag">'+(prof.track==='pubcorp'?esc(prof.basis):(prof.track==='corp'?('본부 '+prof.hq+'곳'):esc(prof.basis)))+'</span> <span class="tag">라인 '+g.members+'명'+(g.self?' + 본체':'')+'</span></div>'+line+'</div>';
+   var _ctl282='';try{if(root.RW_LINE_CONTROL&&root.RW_LINE_CONTROL.cardHtml)_ctl282=root.RW_LINE_CONTROL.cardHtml(s,prof)||'';}catch(_eCtl282){} /* [B282] 장악률 배지·3줄 게이지·효과/리스크 */
+   h+='<div class="hc-org" data-hc-org="'+esc(prof.key)+'"><div class="hc-org-h">'+(prof.track==='diplo'?'🌐':(prof.track==='legal'?'⚖️':'🏢'))+' '+esc(prof.name)+' <span class="tag">'+esc(prof.clsLabel||prof.type||'')+'</span> <span class="tag">'+(prof.track==='pubcorp'?esc(prof.basis):(prof.track==='corp'?('본부 '+prof.hq+'곳'):esc(prof.basis)))+'</span> <span class="tag">라인 '+g.members+'명'+(g.self?' + 본체':'')+'</span></div>'+line+_ctl282+'</div>';
   }
   h+='</div></details>';
   return h;

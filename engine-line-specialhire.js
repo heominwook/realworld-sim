@@ -15,7 +15,7 @@
  *  - 기존 pp.exposure · B221 비선 수사 시스템(노출도 100 도달 시 수사) 재사용 · B274 상납·B277 역방향 줄·B278 승계 그대로 동작.
  */
 (function(root){'use strict';
-var VERSION='b280-1.0.0';
+var VERSION='b280-1.0.0'; /* [B282] 장악률 훅 연결(버전 문자열은 B280 회귀 보존) */
 var DAY_MIN=1440;
 var SPONSOR_MIN_LEVEL=3;        /* 후원자 최소 직급 — Lv.3 이상(부장·과장급↑) */
 var MAX_SPEC_LEVEL=2;           /* 비리 특채 최대 Lv.2 경력직 특채 */
@@ -77,16 +77,20 @@ function hcProbe(sp){sp=sp||{};var c={track:sp.track,entity:sp.entityId||null,le
  return c;}
 function hcBlock(s,sp,level,uid){try{var HC=root.RW_LINE_HEADCOUNT;if(HC&&HC.blockReason)return HC.blockReason(s,hcProbe(sp),level,uid)||'';}catch(e){}return '';}
 function hcLineHtml(s,sp){try{var HC=root.RW_LINE_HEADCOUNT;if(HC&&HC.lineFor)return HC.lineFor(s,hcProbe(sp),{});}catch(e){}return '';}
+/* [B282] 장악률 보정 훅 — engine-line-control.js(없으면 보정 없음) · 실질 장악: 추천비 ×0.75·성공률 +15%p / 완전 장악: ×0.50·+30%p·비리 특채 적발 ×0.55 */
+function ctrlMod(s,sp){try{var RC=root.RW_LINE_CONTROL;if(RC&&RC.referralMod){var m=RC.referralMod(s,sp&&sp.track,sp&&sp.entityId,(sp&&sp.cat)?{cat:sp.cat}:null);if(m)return m;}}catch(e){}return {stage:'none',costMult:1,chanceAdd:0,detectMult:1};}
+function ctrlNoteHtml(s,sp){try{var RC=root.RW_LINE_CONTROL;if(RC&&RC.specialNoteHtml)return RC.specialNoteHtml(s,sp&&sp.track,sp&&sp.entityId,(sp&&sp.cat)?{cat:sp.cat}:null)||'';}catch(e){}return '';}
 
 /* ─────────────────────────── 직급·비용·확률 ─────────────────────────── */
 /* Lv.4~5(사장·임원)일수록 비용 효율↑ — Lv.3 1.00 · Lv.4 0.85 · Lv.5 0.70 */
 function sponsorCostMult(level){var d=clamp(Math.floor(+level||3)-3,0,2);return [1.00,0.85,0.70][d];}
-function referralCost(s,sp,node){return priceOf(s,Math.round(REF_BASE*multOfDepth(depthOf(node))*sponsorCostMult(sp.level)));}
+function referralCost(s,sp,node){return priceOf(s,Math.round(REF_BASE*multOfDepth(depthOf(node))*sponsorCostMult(sp.level)*ctrlMod(s,sp).costMult));} /* [B282] 장악률 보정 — 실질 ×0.75 · 완전 ×0.50 */
 function parachuteCost(s,sp,node,level){return priceOf(s,Math.round(PARA_BASE*multOfDepth(depthOf(node))*(level>=2?PARA_LV2_MULT:1)*sponsorCostMult(sp.level)));}
 /* 합격 확률: 상급자 Lv + 후보 능력(skill) 반영 — 실패 가능 */
 function referralChance(s,sp,node){
  var skill=clamp(+node.skill||0,0,100);
- return clamp(0.40+0.12*((sp.level||3)-3)+skill*0.004,0.10,0.95);
+ var _cadd=ctrlMod(s,sp).chanceAdd;
+ return clamp(0.40+0.12*((sp.level||3)-3)+skill*0.004+_cadd,0.10,_cadd>0?0.98:0.95); /* [B282] 실질 +15%p · 완전 +30%p (장악 보정 없으면 기존 상한 0.95 그대로) */
 }
 /* 비리 특채: 스펙 컷 우회 높은 성공률 (경력직 Lv.2 는 조금 낮음) */
 function parachuteChance(s,sp,node,level){
@@ -96,7 +100,7 @@ function parachuteChance(s,sp,node,level){
 /* 적발률: 발동 직후 노출도가 높을수록 ↑ · 경력직 Lv.2 +5%p */
 function detectChance(s,pp,sp,level){
  var e=clamp((pp&&pp.exposure)||0,0,100);
- return clamp(DETECT_BASE+e/400+(level>=2?0.05:0),0.05,0.85);
+ return clamp((DETECT_BASE+e/400+(level>=2?0.05:0))*ctrlMod(s,sp).detectMult,0.05,0.85); /* [B282] 완전 장악 내부 결재라인 장악 — 적발률 ×0.55 */
 }
 /* 비리 특채 발동 즉시 노출도 상승분 — Lv.1 +6 · Lv.2 +10 · 후원자 Lv.4~5 +1~2 */
 function paraExposureAdd(sp,level){
@@ -268,6 +272,8 @@ function specialHire(s,opts){
  if(_hc){try{if(root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT.bumpStat){root.RW_LINE_HEADCOUNT.bumpStat(pp,'specialBlocks',1);root.RW_LINE_HEADCOUNT.bumpStat(pp,'blocked',1);}}catch(eHb){}return fail('🚫 '+_hc);}
  var now=s.clock||0;
  var cost=(kind==='referral')?referralCost(s,sp,node):parachuteCost(s,sp,node,level);
+ var _cm=ctrlMod(s,sp); /* [B282] 장악률 단계 — 메시지·반환에 반영 */
+ var _ctlTag=(_cm.stage==='full')?' · 👑 완전 장악 — 추천비 −50%·성공률 +30%p':((_cm.stage==='substantial')?' · 🔑 실질 장악 — 추천비 −25%·성공률 +15%p':'');
  if((p.cash||0)<cost)return fail('자금 부족 — 필요 '+fmtWon(cost)+' (보유 '+fmtWon(p.cash||0)+')');
  p.cash=(p.cash||0)-cost;if(p.lifetime)p.lifetime.spent=(p.lifetime.spent||0)+cost;
  var tName=t.name;
@@ -285,18 +291,18 @@ function specialHire(s,opts){
   node.lastLspTryAt=now;node.lspRefCd=now+REF_CD_DAYS*DAY_MIN;
   if(roll>=chance){
    st.stats.referral++;st.stats.referralFail++;
-   var msgR='📄 추천 특채 불합격 — '+depthOf(node)+'차 '+node.name+' · '+sp.entityName+' (합격률 '+Math.round(chance*100)+'% · 추천비 '+fmtWon(cost)+' 소진 · 노출도 변화 0 · '+REF_CD_DAYS+'일 쿨다운)';
+   var msgR='📄 추천 특채 불합격 — '+depthOf(node)+'차 '+node.name+' · '+sp.entityName+' (합격률 '+Math.round(chance*100)+'% · 추천비 '+fmtWon(cost)+' 소진 · 노출도 변화 0 · '+REF_CD_DAYS+'일 쿨다운)'+_ctlTag;
    pushFeed(s,msgR,'warn');
-   return ok({hired:false,kind:'referral',cost:cost,chance:chance,roll:roll,level:1,exposureAdded:0,exposure:pp.exposure||0,cash:p.cash,cooldownUntil:node.lspRefCd,msg:msgR});
+   return ok({hired:false,kind:'referral',cost:cost,chance:chance,roll:roll,level:1,exposureAdded:0,exposure:pp.exposure||0,cash:p.cash,cooldownUntil:node.lspRefCd,controlStage:_cm.stage,costMult:_cm.costMult,chanceAdd:_cm.chanceAdd,msg:msgR});
   }
   var c1=mkCareer(sp,node,1,now,'referral');
   node.career=c1;node.careerFiredAt=0;node.careerRehireAt=0;node.careerResignedAt=0;
   bumpHires(pp);
   st.stats.referral++;st.stats.referralOk++;
   var lab1=careerLabelOf(c1);
-  var msgS1='🤝 추천 특채 합격 — '+depthOf(node)+'차 '+node.name+' → '+lab1+' (추천비 '+fmtWon(cost)+' · 합격률 '+Math.round(chance*100)+'% · 노출도 변화 0 · 후원 '+sp.label+')';
+  var msgS1='🤝 추천 특채 합격 — '+depthOf(node)+'차 '+node.name+' → '+lab1+' (추천비 '+fmtWon(cost)+' · 합격률 '+Math.round(chance*100)+'% · 노출도 변화 0 · 후원 '+sp.label+')'+_ctlTag;
   pushFeed(s,msgS1,'good');
-  return ok({hired:true,kind:'referral',hireKind:'referral',cost:cost,chance:chance,roll:roll,level:1,track:sp.track,entityId:sp.entityId,entityName:sp.entityName,careerLabel:lab1,career:(LC()&&LC().careerView)?LC().careerView(s,node):null,exposureAdded:0,exposure:pp.exposure||0,cash:p.cash,sponsor:{kind:sp.kind,uid:sp.uid,name:sp.name,level:sp.level},msg:msgS1});
+  return ok({hired:true,kind:'referral',hireKind:'referral',cost:cost,chance:chance,roll:roll,level:1,track:sp.track,entityId:sp.entityId,entityName:sp.entityName,careerLabel:lab1,career:(LC()&&LC().careerView)?LC().careerView(s,node):null,exposureAdded:0,exposure:pp.exposure||0,cash:p.cash,sponsor:{kind:sp.kind,uid:sp.uid,name:sp.name,level:sp.level},controlStage:_cm.stage,costMult:_cm.costMult,chanceAdd:_cm.chanceAdd,msg:msgS1});
  }
 
  /* 🕵️ 비리 특채(낙하산) — 발동 즉시 노출도 상승 + 적발 판정 */
@@ -318,22 +324,22 @@ function specialHire(s,opts){
   var msgD='🚨 비리 특채(낙하산) 적발 — '+depthOf(node)+'차 '+node.name+' 부정채용 파면! ('+sp.entityName+' '+(level>=2?'Lv.2 경력직':'Lv.1 신입')+' · 적발률 '+Math.round(dChance*100)+'%) · 노출도 +'+(expAdd+expMore)+' → '+pp.exposure+' · '+REHIRE_BAN_DAYS+'일 재취업 금지';
   pushFeed(s,msgD,'bad');
   pushNews(s,{tag:'[속보]',cat:'politics',headline:'부정채용(낙하산) 적발 — 내 라인 '+node.name+' 파면',body:node.name+'이(가) '+sp.entityName+'에 '+(level>=2?'Lv.2 경력직':'Lv.1 신입')+' 비리 특채(낙하산)로 들어가려다 적발돼 파면됐다. 비선 라인 노출도가 '+pp.exposure+'까지 올랐다.',kind:'bad'});
-  return ok({hired:false,detected:true,fired:true,kind:'parachute',hireKind:'parachute',level:level,cost:cost,chance:sChance,roll:sRoll,detectChance:dChance,detectRoll:dRoll,exposureAdded:(expAdd+expMore),exposure:pp.exposure,cash:p.cash,rehireAt:node.careerRehireAt,scandals:(cc&&cc.stats)?cc.stats.scandals:null,msg:msgD});
+  return ok({hired:false,detected:true,fired:true,kind:'parachute',hireKind:'parachute',level:level,cost:cost,chance:sChance,roll:sRoll,detectChance:dChance,detectRoll:dRoll,exposureAdded:(expAdd+expMore),exposure:pp.exposure,cash:p.cash,rehireAt:node.careerRehireAt,scandals:(cc&&cc.stats)?cc.stats.scandals:null,controlStage:_cm.stage,detectMult:_cm.detectMult,msg:msgD});
  }
  if(sRoll>=sChance){
   st.stats.parachuteFail++;
   var msgF='📉 비리 특채(낙하산) 무산 — '+depthOf(node)+'차 '+node.name+' → '+sp.entityName+' (성공률 '+Math.round(sChance*100)+'% · 적발은 면함 · 공작비 '+fmtWon(cost)+' 소진 · 노출도 +'+expAdd+' → '+pp.exposure+')';
   pushFeed(s,msgF,'warn');
-  return ok({hired:false,detected:false,kind:'parachute',level:level,cost:cost,chance:sChance,roll:sRoll,detectChance:dChance,detectRoll:dRoll,exposureAdded:expAdd,exposure:pp.exposure,cash:p.cash,msg:msgF});
+  return ok({hired:false,detected:false,kind:'parachute',level:level,cost:cost,chance:sChance,roll:sRoll,detectChance:dChance,detectRoll:dRoll,exposureAdded:expAdd,exposure:pp.exposure,cash:p.cash,controlStage:_cm.stage,detectMult:_cm.detectMult,msg:msgF});
  }
  var c2=mkCareer(sp,node,level,now,'parachute');
  node.career=c2;node.careerFiredAt=0;node.careerRehireAt=0;node.careerResignedAt=0;
  bumpHires(pp);
  st.stats.parachuteOk++;
  var lab2=careerLabelOf(c2);
- var msgS2='🪂 비리 특채(낙하산) 성공 — '+depthOf(node)+'차 '+node.name+' → '+lab2+' (공작비 '+fmtWon(cost)+' · 성공률 '+Math.round(sChance*100)+'% · 적발 면함 · 노출도 +'+expAdd+' → '+pp.exposure+')';
+ var msgS2='🪂 비리 특채(낙하산) 성공 — '+depthOf(node)+'차 '+node.name+' → '+lab2+' (공작비 '+fmtWon(cost)+' · 성공률 '+Math.round(sChance*100)+'% · 적발 면함 · 노출도 +'+expAdd+' → '+pp.exposure+')'+((_cm.stage==='full')?' · 👑 완전 장악 — 적발률 ×0.55':'');
  pushFeed(s,msgS2,'good');
- return ok({hired:true,detected:false,kind:'parachute',hireKind:'parachute',level:level,cost:cost,chance:sChance,roll:sRoll,detectChance:dChance,detectRoll:dRoll,exposureAdded:expAdd,exposure:pp.exposure,track:sp.track,entityId:sp.entityId,entityName:sp.entityName,careerLabel:lab2,career:(LC()&&LC().careerView)?LC().careerView(s,node):null,cash:p.cash,sponsor:{kind:sp.kind,uid:sp.uid,name:sp.name,level:sp.level},msg:msgS2});
+ return ok({hired:true,detected:false,kind:'parachute',hireKind:'parachute',level:level,cost:cost,chance:sChance,roll:sRoll,detectChance:dChance,detectRoll:dRoll,exposureAdded:expAdd,exposure:pp.exposure,track:sp.track,entityId:sp.entityId,entityName:sp.entityName,careerLabel:lab2,career:(LC()&&LC().careerView)?LC().careerView(s,node):null,cash:p.cash,sponsor:{kind:sp.kind,uid:sp.uid,name:sp.name,level:sp.level},controlStage:_cm.stage,detectMult:_cm.detectMult,msg:msgS2});
 }
 
 /* ─────────────────────────── UI (360px 넘침·잘림 0) ─────────────────────────── */
@@ -410,6 +416,7 @@ function nodeChipsHtml(s,pp,node){
   h+='<div class="lsp-note">'+esc(sp.label)+' — 같은 라인 미취업 하위 심복을 '+esc(sp.entityName)+'에 특채로 초대합니다</div>';
   h+='<div class="lsp-note">🤝 추천 특채(합법): 추천비 소액 · 노출도 0 · 불합격 가능('+REF_CD_DAYS+'일 쿨다운) → Lv.1 신입 · 🕵️ 비리 특채(낙하산): 공작비↑ · 발동 즉시 노출도↑ · 적발 시 파면+'+REHIRE_BAN_DAYS+'일 재취업 금지+노출 +'+EXP_DETECT_ADD+' 추가 · 최대 Lv.'+MAX_SPEC_LEVEL+' 경력직(Lv.'+ABSOLUTE_TOP_LEVEL+' 불가)</div>';
   h+=hcLineHtml(s,sp); /* [B281] 특채 목적지 기관·기업 직급별 정원(TO) */
+  h+=ctrlNoteHtml(s,sp); /* [B282] 장악률 할인·보너스 표기 */
   for(var i=0;i<cands.length&&i<MAX_UI_CAND;i++)h+=candRowHtml(s,sp,cands[i],now);
   if(cands.length>MAX_UI_CAND)h+='<div class="lsp-note">외 '+(cands.length-MAX_UI_CAND)+'명 — 차수·능력 순 상위 '+MAX_UI_CAND+'명만 표시</div>';
   h+='</div></details>';
@@ -428,6 +435,7 @@ function panelHtml(s){
   var h='<details class="lsp-sec" data-lsp-sec="1" id="lsp280-sec"><summary class="lsp-sum"><span>🤝 본체 특채 초대</span><span class="tag good">'+esc(sp.label)+'</span><span class="tag" data-lsp-cand-n="'+cands.length+'">후보 '+cands.length+'</span><span class="tag" data-lsp-stats="1">추천 '+st.stats.referralOk+' · 낙하산 '+st.stats.parachuteOk+' · 적발 '+st.stats.detected+'</span></summary><div class="lsp-body">';
   h+='<div class="lsp-note">본체가 재직 중인 '+esc(sp.entityName)+'에 내 라인 미취업 하위 심복(2~5차 우선)을 특채로 초대합니다 — 🤝 추천 특채(합법 · 노출 0 · '+REF_CD_DAYS+'일 쿨다운) · 🕵️ 비리 특채(낙하산 · 최대 Lv.'+MAX_SPEC_LEVEL+' 경력직 · 발동 즉시 노출도↑ · 적발 시 파면+'+REHIRE_BAN_DAYS+'일 재취업 금지)</div>';
   h+=hcLineHtml(s,sp); /* [B281] 특채 목적지 기관·기업 직급별 정원(TO) */
+  h+=ctrlNoteHtml(s,sp); /* [B282] 장악률 할인·보너스 표기 */
   if(!cands.length)h+='<div class="lsp-sub">초대할 미취업 라인 심복이 없습니다 — 하위 심복을 영입하면 목록에 표시됩니다.</div>';
   for(var i=0;i<cands.length&&i<MAX_UI_CAND;i++)h+=candRowHtml(s,sp,cands[i],now);
   if(cands.length>MAX_UI_CAND)h+='<div class="lsp-note">외 '+(cands.length-MAX_UI_CAND)+'명 — 차수·능력 순 상위 '+MAX_UI_CAND+'명만 표시</div>';

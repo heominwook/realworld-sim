@@ -295,8 +295,9 @@ function corpCeoCount(s){
  var n=0;try{var pp=s&&s.proxyPol;if(pp&&pp.nodes)for(var uid in pp.nodes){var c=careerOf(pp.nodes[uid]);if(c&&c.track==='corp'&&c.level>=5)n++;}}catch(e){}
  return n;
 }
-function pubcorpFavorBonus(s){return Math.min(PUB_BONUS_CAP, r2(pubcorpExecCount(s)*PUB_BONUS_PER));}   /* 발주/경영 우호 보너스 (상한 캡) */
-function corpCreditBonus(s){return Math.min(CORP_CREDIT_CAP, corpCeoCount(s)*CORP_CREDIT_PER);}        /* 신용 보너스 (상한 캡) */
+function controlContractBonus(s){try{var RC=root.RW_LINE_CONTROL;if(RC&&RC.contractBonus)return RC.contractBonus(s);}catch(eCb282){}return null;} /* [B282] 장악 기관·기업 우대 */
+function pubcorpFavorBonus(s){var _cb282=controlContractBonus(s);return Math.min(PUB_BONUS_CAP, r2(pubcorpExecCount(s)*PUB_BONUS_PER+((_cb282&&_cb282.favor)||0)));}   /* 발주/경영 우호 보너스 (상한 캡) — [B282] 장악 기관 우대 가산 */
+function corpCreditBonus(s){var _cb282=controlContractBonus(s);return Math.min(CORP_CREDIT_CAP, corpCeoCount(s)*CORP_CREDIT_PER+((_cb282&&_cb282.credit)||0));}        /* 신용 보너스 (상한 캡) — [B282] 장악 기업 우대 가산 */
 function corpInfoBonus(s){return Math.min(CORP_INFO_CAP, r2(corpCeoCount(s)*CORP_INFO_PER));}          /* 금융/투자 정보 보너스 (상한 캡) */
 
 /* ─────────────────────────── 비용·확률 ─────────────────────────── */
@@ -331,8 +332,11 @@ function lobbyChance(s,node,risky){
 function lobbyRisk(s,node,risky){
  var c=careerOf(node);
  if(!c)return risky?0.30:0.10;
- if(risky)return clamp(0.30+0.10*(c.riskyCount||0),0.05,0.80);   /* 무리한 로비 반복 시 적발 위험 누적(+10%p씩) */
- return clamp(0.10+0.03*(c.lobbyCount||0),0.05,0.50);            /* 일반 인맥 로비는 완만하게 누적 */
+ var base;
+ if(risky)base=clamp(0.30+0.10*(c.riskyCount||0),0.05,0.80);   /* 무리한 로비 반복 시 적발 위험 누적(+10%p씩) */
+ else base=clamp(0.10+0.03*(c.lobbyCount||0),0.05,0.50);       /* 일반 인맥 로비는 완만하게 누적 */
+ try{var RC282=root.RW_LINE_CONTROL;if(RC282&&RC282.careerMods){var m282=RC282.careerMods(s,c);if(m282&&m282.lobbyRiskMult&&m282.lobbyRiskMult!==1)base=clamp(base*m282.lobbyRiskMult,0.05,0.80);}}catch(eLr282){} /* [B282] 완전 장악 — 내부 감사·징계 방어력↑(적발 위험 ×0.5) */
+ return base;
 }
 
 /* ─────────────────────────── 1) 취업 (항상 Lv.1 맨 밑 입사) ─────────────────────────── */
@@ -895,7 +899,8 @@ function powers(s){
  return {diploAuthority:hasDiploAuthority(s),diploLabel:diploAuthorityLabel(s),prosecutor:hasProsecutorGeneral(s),prosecutorLabel:prosecutorLabel(s),
   legalCostMult:legalCostMult(s),exposureDecayMult:exposureDecayMult(s),
   pubcorpExecs:pubcorpExecCount(s),pubcorpFavorBonus:pubcorpFavorBonus(s),pubcorpFavorCap:PUB_BONUS_CAP,
-  corpCeos:corpCeoCount(s),corpCreditBonus:corpCreditBonus(s),corpCreditCap:CORP_CREDIT_CAP,corpInfoBonus:corpInfoBonus(s),corpInfoCap:CORP_INFO_CAP};
+  corpCeos:corpCeoCount(s),corpCreditBonus:corpCreditBonus(s),corpCreditCap:CORP_CREDIT_CAP,corpInfoBonus:corpInfoBonus(s),corpInfoCap:CORP_INFO_CAP,
+  controlBonus:controlContractBonus(s)||{favor:0,credit:0,substantial:0,full:0,list:[]}}; /* [B282] 장악 기관·기업 우대 */
 }
 
 /* ─────────────────────────── UI ─────────────────────────── */
@@ -1055,6 +1060,8 @@ function summaryHtml(s){
   h+='<div class="lc-banner-h">💼 심복 취업 · 관료/재계 라인 <span class="tag good">1차 절대충성 100% 고정</span></div>';
   h+='<div class="lc-banner-i">'+(pw.diploAuthority?('🌐 외교·통상 개방 — '+esc(pw.diploLabel)):'🌐 외교·통상 권한: 외교부 1차관(Lv.5) 미보유')+' · '+(pw.prosecutor?('⚖️ '+esc(pw.prosecutorLabel)+' — 노출 감쇠 ×2 · 221 법무비 −40%'):'⚖️ 검사장(Lv.5) 미보유')+'</div>';
   h+='<div class="lc-banner-i">🏭 공공기관 사장/기관장 '+pw.pubcorpExecs+'명 — 발주·경영 우호 +'+Math.round(pw.pubcorpFavorBonus*100)+'%p (상한 +'+Math.round(pw.pubcorpFavorCap*100)+'%p) · 🏢 대기업·금융 CEO '+pw.corpCeos+'명 — 신용 +'+pw.corpCreditBonus+' (상한 +'+pw.corpCreditCap+') · 금융·투자정보 +'+Math.round(pw.corpInfoBonus*100)+'%p (상한 +'+Math.round(pw.corpInfoCap*100)+'%p)</div>';
+  var _ctl282='';try{if(root.RW_LINE_CONTROL&&root.RW_LINE_CONTROL.bannerSummaryHtml)_ctl282=root.RW_LINE_CONTROL.bannerSummaryHtml(s)||'';}catch(_eCtlB282){} /* [B282] 장악 기관·기업 요약 */
+  if(_ctl282)h+='<div class="lc-banner-i" data-lc282-banner="1">'+esc(_ctl282)+'</div>';
   h+='<div class="lc-banner-i">⬆️ 2차가 1차를 이기면 하극상으로 1차 교체(승계·절대충성 고정) · 3~5차는 기존 야심·배신·견제 유지</div>';
   h+='<div class="lc-banner-i">👥 직속 하위 정원 — 본체·1차~4차 모두 기본 8명 → 최대 15명(등급·성장·공직·영토·자금) · 내 라인 상한 2,000명 · 🕶️ 시야: 본체는 전부 열람, 심복은 직속 상·하만 알고 그 위 조상(본체 포함)·옆 라인은 🔒 미상(비공개)</div>';
   var _vc=virtualSubCount(s);

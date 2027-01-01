@@ -92,6 +92,9 @@ function careerLabelOf(node){
 function seatReasonLabel(r){
  return r==='promotion'?'승진':(r==='fired'?'파면':(r==='resigned'?'퇴사':(r==='removed'?'라인 이탈':(r==='succession'?'연쇄 승계':'공석'))));
 }
+/* [B282] 장악률 빈 자리 우선순위 훅 — 🔑 실질 장악 1(우선 노출) · 👑 완전 장악 2(최우선 승계·유효기간 2배·같은 기업 재직자 우선). engine-line-control.js 없으면 0 */
+function ctrlPrio(s,seat){try{var RC=root.RW_LINE_CONTROL;if(RC&&RC.seatPriority)return +RC.seatPriority(s||STATE(),seat)||0;}catch(e){}return 0;}
+function ctrlTtlDays(s,seat){return TTL_DAYS*(ctrlPrio(s,seat)>=2?2:1);}
 /* 자리 식별 키 — B277 실제 기업·기관 단위(외교·법조는 트랙 전체 1자리) */
 function seatKeyOfSeat(seat){var t=trackOf(seat&&seat.track);if(!t)return '';return t.entities?(t.id+':'+(seat.entityId||'')):t.id;}
 function careerSeatKey(c){
@@ -180,7 +183,7 @@ function prune(s,pp){
   if(typeof v.vacatedAt!=='number'||!isFinite(v.vacatedAt))v.vacatedAt=now;
   if(typeof v.rootUid!=='string'&&v.rootUid)v.rootUid=String(v.rootUid);
   if(v.status!=='filled'&&v.status!=='open')continue;
-  if(now-v.vacatedAt>TTL_DAYS*DAY_MIN){                       /* 90일 만료 */
+  if(now-v.vacatedAt>ctrlTtlDays(s,v)*DAY_MIN){               /* 90일 만료 — [B282] 완전 장악 자리는 180일 */
    if(v.status==='open')st.stats.expired++;
    continue;
   }
@@ -305,7 +308,8 @@ function candidatesFor(s,pp,seat){
  var out=[];
  if(!pp||!pp.nodes||!seat||seat.status!=='open')return out;
  var now=(s&&s.clock)||0;
- if(now-(seat.vacatedAt||0)>TTL_DAYS*DAY_MIN)return out;
+ if(now-(seat.vacatedAt||0)>ctrlTtlDays(s,seat)*DAY_MIN)return out; /* [B282] 완전 장악 자리 유효기간 2배 */
+ var _cp=ctrlPrio(s,seat);
  var vac=pp.nodes[seat.vacatedByUid];
  var subMap={};if(vac){var sub=collectSubtree(pp,vac.uid);for(var i=0;i<sub.length;i++)if(sub[i]!==seat.vacatedByUid)subMap[sub[i]]=1;}
  var root=pp.nodes[seat.rootUid];
@@ -316,10 +320,11 @@ function candidatesFor(s,pp,seat){
   var tier=ancMap[uid]?-1:(subMap[uid]?0:(rootMap[uid]?1:-1));
   if(tier<0)continue;
   var info=eligInfo(pp,seat,n,tier);if(!info)continue;
+  info.ctrlSame=!!(_cp>=2&&info.employed&&info.entity&&seat.entityId&&String(info.entity)===String(seat.entityId)); /* [B282] 완전 장악 최우선권 — 같은 기관·기업 재직자 우선 */
   out.push(info);
  }
  out.sort(function(a,b){
-  return (a.tier-b.tier)||(b.skill-a.skill)||((b.employed?1:0)-(a.employed?1:0))||(b.level-a.level)||((a.depth||0)-(b.depth||0))||String(a.name).localeCompare(String(b.name));
+  return (a.tier-b.tier)||((b.ctrlSame?1:0)-(a.ctrlSame?1:0))||(b.skill-a.skill)||((b.employed?1:0)-(a.employed?1:0))||(b.level-a.level)||((a.depth||0)-(b.depth||0))||String(a.name).localeCompare(String(b.name));
  });
  return out;
 }
@@ -327,7 +332,7 @@ function giveBlockReason(s,pp,seat,node){
  var now=(s&&s.clock)||0;
  if(!seat)return '빈 자리를 찾을 수 없습니다';
  if(seat.status!=='open')return '이미 승계된 자리입니다';
- if(now-(seat.vacatedAt||0)>TTL_DAYS*DAY_MIN)return '빈 자리 유효기간('+TTL_DAYS+'일)이 지났습니다';
+ if(now-(seat.vacatedAt||0)>ctrlTtlDays(s,seat)*DAY_MIN)return '빈 자리 유효기간('+ctrlTtlDays(s,seat)+'일)이 지났습니다'; /* [B282] 완전 장악 자리 180일 */
  var t=trackOf(seat.track);if(!t)return '알 수 없는 취업 트랙입니다';
  if(!node)return '라인 노드를 찾을 수 없습니다';
  if(node.uid===seat.vacatedByUid)return '전임자 본인에게는 같은 자리를 되돌릴 수 없습니다';
@@ -456,6 +461,7 @@ function openVacancies(s){
  var pp=s&&s.proxyPol;if(!pp||!Array.isArray(pp.vacantSeats))return [];
  ensureSucc(pp);prune(s,pp);
  var out=[];for(var i=0;i<pp.vacantSeats.length;i++){var v=pp.vacantSeats[i];if(v&&v.status==='open')out.push(v);}
+ out.sort(function(a,b){return (ctrlPrio(s,b)-ctrlPrio(s,a))||((b.vacatedAt||0)-(a.vacatedAt||0));}); /* [B282] 장악 기관·기업 빈 자리 우선 노출(실질 1·완전 2) */
  return out;
 }
 
@@ -508,7 +514,8 @@ function panelHtml(s){
     var cands=[];for(var q=0;q<rawCands.length;q++){if(!giveBlockReason(s,pp,seat,rawCands[q].node))cands.push(rawCands[q]);}
     var days=Math.max(0,Math.floor((now-(seat.vacatedAt||now))/DAY_MIN));
     h+='<div class="ls-row" data-ls-seat="'+esc(seat.id)+'">';
-    h+='<div class="ls-t">🪑 <b>'+esc(seatLabel(seat))+'</b> · 전임 '+esc(seat.vacatedByName)+' ('+esc(seatReasonLabel(seat.reason))+(days>0?(' '+days+'일 전'):' 오늘')+')</div>';
+    var _cp=ctrlPrio(s,seat);var _cpTag=_cp>=2?' <span class="tag good" data-lc282-prio="2">👑 완전 장악 · 최우선 승계</span>':(_cp>=1?' <span class="tag" data-lc282-prio="1">🔑 실질 장악 · 우선 노출</span>':''); /* [B282] */
+    h+='<div class="ls-t">🪑 <b>'+esc(seatLabel(seat))+'</b> · 전임 '+esc(seat.vacatedByName)+' ('+esc(seatReasonLabel(seat.reason))+(days>0?(' '+days+'일 전'):' 오늘')+')</div>'+_cpTag;
     if(!cands.length){
      var why=(rawCands.length&&rawCands.length>0)?giveBlockReason(s,pp,seat,rawCands[0].node):'';
      h+='<div class="ls-sub">'+(why?('승계 불가 — '+esc(why)):'승계 후보 없음 — 같은 계통 하위 심복이 취업하거나 더 낮은 직급이 되면 후보가 됩니다')+'</div>';
