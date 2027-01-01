@@ -946,7 +946,7 @@ if(p.job.rankIdx<0)p.job.rankIdx=0;
 }
 const rk=ranksUsed[p.job.rankIdx]||ranksUsed[0];
 const promoMultR=coRt?(coRt.promoMult||1):1;
-return Object.assign({job:job,ladder:null,rank:rk,idx:p.job.rankIdx,max:ranksUsed.length-1,name:ceProb?(ceProbLabel||rk.name):rk.name,baseName:rk.name,salary:Math.round(adjustedSalary(s,job,rk)*(ceProb?0.8:1)),baseSalary:rk.salary,allowance:certAllowance(s)+degreeAllowance(s,rk.salary),monthsNeed:(function(){if(job&&job.id==='doctor'&&root.RW_MED_SPEC){const _mn=root.RW_MED_SPEC.monthsNeedFor(s,p.job);if(_mn!==undefined)return _mn;}return (rk.months===null||rk.months===undefined)?null:Math.round(rk.months*promoMultR);})(),cmd:0,perk:rk.perk||'',ranks:ranksUsed,company:coRt,rankTrackId:rtTrack?rtTrack.id:null,execStartIdx:rtTrack?rtTrack.execStartIdx:6,ceoRankIdx:rtTrack?rtTrack.ceoRankIdx:7,promoMult:promoMultR},cMeta);
+return Object.assign({job:job,ladder:null,rank:rk,idx:p.job.rankIdx,max:ranksUsed.length-1,name:ceProb?(ceProbLabel||rk.name):rk.name,baseName:rk.name,salary:Math.round(adjustedSalary(s,job,rk)*(ceProb?0.8:1)),baseSalary:rk.salary,allowance:certAllowance(s)+degreeAllowance(s,rk.salary),monthsNeed:(function(){if(job&&job.id==='doctor'&&root.RW_MED_SPEC){const _mn=root.RW_MED_SPEC.monthsNeedFor(s,p.job);if(_mn!==undefined)return _mn;}if(job&&(job.id==='dentist'||job.id==='hanui')&&root.RW_DENTAL_HANUI_SPEC){const _dn=root.RW_DENTAL_HANUI_SPEC.monthsNeedFor(s,p.job);if(_dn!==undefined)return _dn;}return (rk.months===null||rk.months===undefined)?null:Math.round(rk.months*promoMultR);})(),cmd:0,perk:rk.perk||'',ranks:ranksUsed,company:coRt,rankTrackId:rtTrack?rtTrack.id:null,execStartIdx:rtTrack?rtTrack.execStartIdx:6,ceoRankIdx:rtTrack?rtTrack.ceoRankIdx:7,promoMult:promoMultR},cMeta);
 }
 function commandBonus(s){
 const ri=rankInfo(s);
@@ -1610,6 +1610,7 @@ bonus+=jobCertBonus(s);
 if(p.job.since!=null){const yrs=clamp((s.clock-p.job.since)/YEAR_MIN,0,30);mult*=1+Math.min(0.30,Math.floor(yrs)*0.012);}
 const tp=titlePassive(s);
 let _msBase=rk.salary;try{if(job&&job.id==='doctor'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.payBase){const _mb=root.RW_MED_SPEC.payBase(s,rk);if(_mb!=null&&isFinite(_mb))_msBase=_mb;}}catch(eMsPay){}
+try{if(job&&(job.id==='dentist'||job.id==='hanui')&&root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.payBase){const _mb2=root.RW_DENTAL_HANUI_SPEC.payBase(s,rk);if(_mb2!=null&&isFinite(_mb2))_msBase=_mb2;}}catch(eDhPay){}
 return Math.round((_msBase*mult+bonus*(econ.wageMult||1))*(1+(tp.salary||0))*priceIndexOf(s));                                                                         
 }
 const PERF_GRADES=[
@@ -1800,8 +1801,11 @@ if(!b)return b;
 b.seizedReason=null;b.seizedAt=null;b.seizedCure=null;b.closureKind=null;b.closureUntil=null;
 return b;
 }
-function bizCost(s,bt){let _msC=(bt&&bt.id==='clinic'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.clinicCostMult)?(function(){try{return root.RW_MED_SPEC.clinicCostMult(s);}catch(e){return 1;}})():1;return Math.round(priceOf(s,bt.cost)*_msC*(1+clamp(assemblyPolicyNum(s,'carbonTax'),0,0.2)));}                              
-function bizBaseRev(s,bt){let _msY=(bt&&bt.id==='clinic'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.clinicYieldMult)?(function(){try{return root.RW_MED_SPEC.clinicYieldMult(s);}catch(e){return 1;}})():1;return Math.round(bt.rev*_msY*(econOf(s).priceMult||1)*(priceIndexOf(s)+wageIndexOf(s))/2*(1+clamp(assemblyPolicyNum(s,'bizBoost'),0,0.5)));}                                     
+/* [B265] 의료 사업체(의원·치과의원·한의원·한방병원) 개원 배수 라우팅 — 현재 직업·면허로 의사 모듈 / 치과·한의 모듈 선택 */
+function bizClinicKind265(s,bt){try{const p=s&&s.player;if(!p||!bt)return null;const jid=p.job&&p.job.id;if(bt.id==='clinic'){if(jid==='dentist')return 'dh';if(jid==='doctor')return 'med';if(jid==='hanui')return 'dh';const _d=hasCert(p,'doctor_lic'),_t=hasCert(p,'dentist_lic');if(_d&&!_t)return 'med';if(_t)return 'dh';return 'med';}if(bt.id==='hanui_clinic'||bt.id==='hanui_hosp')return 'dh';}catch(eK265){}return null;}
+function bizClinicMult265(s,bt,which){try{const k=bizClinicKind265(s,bt);if(k==='dh'){const D=root.RW_DENTAL_HANUI_SPEC;if(D&&D[which]){const v=D[which](s);if(v!=null&&isFinite(v)&&v>0)return v;}}else if(k==='med'){const M=root.RW_MED_SPEC;if(M&&M[which]){const v=M[which](s);if(v!=null&&isFinite(v)&&v>0)return v;}}}catch(eM265){}return 1;}
+function bizCost(s,bt){const _msC=bizClinicMult265(s,bt,'clinicCostMult');return Math.round(priceOf(s,bt.cost)*_msC*(1+clamp(assemblyPolicyNum(s,'carbonTax'),0,0.2)));}                              
+function bizBaseRev(s,bt){const _msY=bizClinicMult265(s,bt,'clinicYieldMult');return Math.round(bt.rev*_msY*(econOf(s).priceMult||1)*(priceIndexOf(s)+wageIndexOf(s))/2*(1+clamp(assemblyPolicyNum(s,'bizBoost'),0,0.5)));}                                     
 function bizCostModelOf(bt){
 const M=(L&&L.BIZ_COST_MODEL)||{};
 const cm=(bt&&(M[bt.id]||M[bt.cat]))||M.default||{cogs:0.25,rent:0.08,cogsLabel:'재료비·매입원가'};
@@ -1891,7 +1895,7 @@ if(hasCert(p,'trade_eng')&&bt.id==='logistics')revMult*=1.05;
 if(hasCert(p,'realtor')&&bt.id==='realestate')revMult*=1.05;
 if(hasCert(p,'tax_acc')&&bt.id==='taxoffice')revMult*=1.10;
 if(hasCert(p,'labor_att')&&bt.id==='laboroffice')revMult*=1.10;
-if((hasCert(p,'doctor_lic')||hasCert(p,'pharmacist_lic'))&&(bt.id==='clinic'||bt.id==='pharmacy'))revMult*=1.10;
+if((hasCert(p,'doctor_lic')||hasCert(p,'dentist_lic')||hasCert(p,'pharmacist_lic'))&&(bt.id==='clinic'||bt.id==='pharmacy'))revMult*=1.10;
 if(hasCert(p,'lawyer_lic')&&bt.id==='lawfirm')revMult*=1.10;
 if(hasCert(p,'safety_eng')&&kind==='factory')riskMult*=0.9;
 if(kind==='finance_bank'){
@@ -3098,7 +3102,7 @@ function proOwnerSettle(s,ri){
 const p=s.player;ensurePlayerExtras(p);ensureInsurance(p);const tw=ensureTaxWin(p);
 const rk=ri.rank||{};
 const econ=econOf(s);const ph=(s.living&&s.living.macro&&s.living.macro.phase)||'boom';
-let _msRev=(rk.bizRev||30000000);try{if(ri.job&&ri.job.id==='doctor'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.clinicYieldMult)_msRev*=(root.RW_MED_SPEC.clinicYieldMult(s)||1);}catch(eMsR){}
+let _msRev=(rk.bizRev||30000000);try{if(ri.job&&ri.job.id==='doctor'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.clinicYieldMult)_msRev*=(root.RW_MED_SPEC.clinicYieldMult(s)||1);else if(ri.job&&(ri.job.id==='dentist'||ri.job.id==='hanui')&&root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.clinicYieldMult)_msRev*=(root.RW_DENTAL_HANUI_SPEC.clinicYieldMult(s)||1);}catch(eMsR){}
 const revBase=Math.round(_msRev*(econ.priceMult||1)*priceIndexOf(s));
 const revMult=ph==='boom'?1.18:ph==='overheat'?1.06:ph==='recession'?0.82:0.95;
 const reg=W.REGIONS[p.regionId];let locMult=1;
@@ -3568,6 +3572,7 @@ if(dNow.d===10)regionIncome(s,dNow);
 if(dNow.d===10){try{tierMonthly(s,dNow);}catch(eTm){}}
 if(dNow.d===25)payday(s,dNow);
 try{if(root.RW_MED_SPEC&&root.RW_MED_SPEC.dailyTick)root.RW_MED_SPEC.dailyTick(s,dNow);}catch(eMedD){}
+try{if(root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.dailyTick)root.RW_DENTAL_HANUI_SPEC.dailyTick(s,dNow);}catch(eDhD){}
 marketTick(s);
 if(typeof stockDividendDaily==='function'){try{stockDividendDaily(s,dNow);}catch(eDiv){}}
 aiTurn(s,dNow);
@@ -5543,6 +5548,7 @@ return ok({passed:false,near:{chancePct:chancePct}});
 function promoteJob(s,silent){
 const p=s.player;if(!p.job)return false;
 if(p.job.id==='doctor'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.blockAutoPromote(s))return false;
+if((p.job.id==='dentist'||p.job.id==='hanui')&&root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.blockAutoPromote(s))return false;
 const ri=rankInfo(s);
 if(!ri||ri.monthsNeed===null||ri.idx>=ri.max)return false;
                                                       
@@ -5703,7 +5709,7 @@ let _b159=null;try{if(sim.corpB159&&sim.corpB159.promoGate)_b159=sim.corpB159.pr
 if(_b159&&_b159.handled){
 if(_b159.examJob){if(_b159.pass){const _g155p=b155Gate(s);if(!_g155p||_g155p.allowed)pushFeed(s,ri.job.name+' 승진 시험 응시 자격 충족! (커리어 탭에서 응시)','info');}}
 else if(_b159.pass)promoteJob(s,false);
-}else if(ri.monthsNeed!==null&&p.job.months>=ri.monthsNeed&&p.job.perf>=needPerf&&!(ri.job.id==='doctor'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.blockAutoPromote(s))){
+}else if(ri.monthsNeed!==null&&p.job.months>=ri.monthsNeed&&p.job.perf>=needPerf&&!(ri.job.id==='doctor'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.blockAutoPromote(s))&&!((ri.job.id==='dentist'||ri.job.id==='hanui')&&root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.blockAutoPromote(s))){
 if(!ri.job.publicExam)promoteJob(s,false);
 else {const _g155p=b155Gate(s);if(!_g155p||_g155p.allowed)pushFeed(s,ri.job.name+' 승진 시험 응시 자격 충족! (커리어 탭에서 응시)','info');}                    
 }
@@ -9406,7 +9412,7 @@ if(p.prisonUntil>s.clock)reasons.push('수감 중');
 if(req.minAge&&ageOf(s)<req.minAge)reasons.push(req.minAge===19?'성인 이상':req.minAge+'세 이상');
 if(req.edu==='univ'&&p.edu.degree!=='univ'&&p.edu.degree!=='master'&&p.edu.degree!=='phd')reasons.push('대학교 졸업');
 if(req.edu==='high'&&p.edu.degree==='none')reasons.push('고등학교 졸업');
-if(req.degree==='phd'&&p.edu.degree!=='phd'&&!(jobId==='univ_prof'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.facultyEligible&&root.RW_MED_SPEC.facultyEligible(s)))reasons.push('박사 학위(대학원 졸업) 필수');
+if(req.degree==='phd'&&p.edu.degree!=='phd'&&!(jobId==='univ_prof'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.facultyEligible&&root.RW_MED_SPEC.facultyEligible(s))&&!(jobId==='univ_prof'&&root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.facultyEligible&&root.RW_DENTAL_HANUI_SPEC.facultyEligible(s)))reasons.push('박사 학위(대학원 졸업) 필수');
 if(req.degree==='master'&&!(p.edu.degree==='master'||p.edu.degree==='phd'))reasons.push('석사 학위 이상');
 if(req.major&&!(hasUnivDegree(p)&&hasMajor(p,req.major)))reasons.push('전공 '+(L.MAJOR_MAP[req.major]||{}).name);
 if(req.any&&!req.any.some(function(c){
@@ -12562,6 +12568,7 @@ return{ok:false,msg:'스펙 심사 탈락 — '+screenRes.summary,screening:scre
 }
 let rankIdx=0;
 if(jobId==='doctor'&&root.RW_MED_SPEC&&root.RW_MED_SPEC.startRankFor){const _msRk=root.RW_MED_SPEC.startRankFor(p);if(_msRk!=null)rankIdx=_msRk;}
+if((jobId==='dentist'||jobId==='hanui')&&root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.startRankFor){const _dhRk=root.RW_DENTAL_HANUI_SPEC.startRankFor(p);if(_dhRk!=null)rankIdx=_dhRk;}
 if(jobId==='civil'){
 const serC=civilSeriesDef(opts.series||'admin');
 if(!serC)return fail('공무원 직렬을 선택하세요');
@@ -31324,6 +31331,7 @@ const hasDoc=hasCert(p,'doctor_lic')||hasCert(p,'dentist_lic')||hasCert(p,'hanui
 const jid=p.job&&p.job.id;
 if(hasDoc){
 try{if(hasCert(p,'doctor_lic')&&root.RW_MED_SPEC&&root.RW_MED_SPEC.loanTier){const _msLT=root.RW_MED_SPEC.loanTier(s);if(_msLT&&_msLT.max)return{ok:true,why:'',max:_msLT.max,label:_msLT.label,tier:_msLT.tier};}}catch(eMsLT){}
+try{if((hasCert(p,'dentist_lic')||hasCert(p,'hanui_lic'))&&root.RW_DENTAL_HANUI_SPEC&&root.RW_DENTAL_HANUI_SPEC.loanTier){const _dhLT=root.RW_DENTAL_HANUI_SPEC.loanTier(s);if(_dhLT&&_dhLT.max)return{ok:true,why:'',max:_dhLT.max,label:_dhLT.label,tier:_dhLT.tier};}}catch(eDhLT){}
 if(jid==='doctor'||jid==='dentist'||jid==='hanui')return{ok:true,why:'',max:300000000,label:'재직 의료인 최대 3억',tier:'practicing'};
 return{ok:true,why:'',max:100000000,label:'의·치·한 면허 최대 1억',tier:'license'};
 }
