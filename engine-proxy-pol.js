@@ -18,6 +18,8 @@
  *  - 새 노드 필드: funds(활동 자금), lossStreak, challenge, rival, boostUntil, suppressedUntil, reinforced
  *  - 새 액션(data-k): expand | promote | aid | side | suppress | recall
  *  - 현금 증가 0: 확장은 노드 활동 자금(node.funds)만 사용(Δcash 0) · 개입(지원·억제)은 p.cash 지출(−)만 · Δearned 0.
+ *  [B275] 🌱 자동 육성 — autoTickB220 확장: 노드 자체 자금(n.funds)으로 직속 하위 자동 영입 · 자동 훈련 · 자체 활동 수익 축적
+ *          + engine-line-career.js 자동 취업·월간 성과·성과 기반 자동 승진 (pp.auto ON/OFF 존중 · p.cash 불변 · MAX_NODES/childCap 방어).
  */
 /* [B224] 222 감사 P0·P1 — ① 막후 지시 배수 전역 상한 일치(지가 5·세수 4) ② 단일 선출직 좌석 유일성(1석 1명) ③ 세대 승계 onSuccession ④ 꼬리 자르기 확인 모달용 cutPreview ⑤ 지시 거부 쿨다운 순서(같은 날 3연타 차단) */
 (function(root){'use strict';
@@ -40,6 +42,17 @@ var DEF_OTHER=42;                  /* 타 세력 수비 기준(42 + hash*16) */
 var AUTO_EXPAND_CHANCE=0.5;        /* 자율 확장 일일 확률(결정론적 해시 롤) */
 var AUTO_CD_DAYS=4;                /* 노드별 자율 확장 쿨다운(일) */
 var AUTO_MAX_PER_DAY=1;            /* 하루 자율 확장 시도 상한 */
+/* [B275] 🌱 내 라인 자동 육성 — 자동 영입·자동 훈련·자체 활동 수익 (노드 자체 자금 전용 · p.cash 불변) */
+var AG275={
+ RECRUIT_FUNDS_BASE:20, RECRUIT_FUNDS_PER_DEPTH:6,  /* 자체 영입 비용(노드 자금) = 20 + 6×새 차수 (2차 32 · 3차 38 · 4차 44 · 5차 50) */
+ RECRUIT_CD_DAYS:30, RECRUIT_CHANCE:0.35,           /* 노드별 자동 영입 쿨다운(일) · 일일 확률 */
+ DAILY_RECRUIT_CAP:1,                               /* 하루 전체 자동 영입 상한 */
+ SEED_FUNDS_BASE:12, SEED_FUNDS_RAND:10,            /* 자동 영입된 하위 시작 자금 12~21 */
+ GROW_COST:6, GROW_CD_DAYS:7, GROW_CHANCE:0.5,      /* 자동 훈련 1회 비용 · 노드별 쿨다운(일) · 일일 확률 */
+ GROW_SKILL_CAP:95, DAILY_GROW_CAP:2,               /* 능력 상한 · 하루 전체 자동 훈련 상한 */
+ INCOME_DAYS:30, INCOME_BASE:2, INCOME_CAREER_PER_LV:1, INCOME_OFFICE:3, /* 월간 자체 활동 수익 — 기본 2 + 커리어 Lv + 현직 공직 3 */
+ FUNDS_CAP:200                                      /* 자동 수익으로 쌓이는 노드 자금 상한 */
+};
 var RIVAL_CD_DAYS=15;              /* 같은 상위→대상 견제 쿨다운(일) */
 var RIVAL_TACTICS=['budget_cut','audit','public_war','purge'];
 var RIVAL_TACTIC_LABEL={budget_cut:'예산 삭감',audit:'감사',public_war:'여론전',purge:'숙청 시도'};
@@ -104,7 +117,7 @@ function randomName(g){var l=L();try{if(l&&typeof l.randomName==='function')retu
 function barHtml(pct,cls){return '<div class="bar '+(cls||'')+'"><i style="width:'+clamp(pct,0,100)+'%"></i></div>';}
 
 /* ─────────────────────────── 상태·구조 ─────────────────────────── */
-function freshLine(){return {v:220,nodes:{},officials:[],seq:0,exposure:0,cd:{},log:[],lastDay:null,areas:{},autoLog:[],rivalCd:{},rivalSeq:0,autoDay:null,lastDayAuto:null,stats:{recruited:0,runs:0,wins:0,directives:0,rewards:0,cut:0,betray:0,expanded:0,appointed:0,challenges:0,rival:0,collapse:0,promotions:0,autoExpansions:0,reinforced:0,aided:0,sided:0,suppressed:0,recalled:0}};}
+function freshLine(){return {v:220,nodes:{},officials:[],seq:0,exposure:0,cd:{},log:[],lastDay:null,areas:{},autoLog:[],rivalCd:{},rivalSeq:0,autoDay:null,lastDayAuto:null,stats:{recruited:0,runs:0,wins:0,directives:0,rewards:0,cut:0,betray:0,expanded:0,appointed:0,challenges:0,rival:0,collapse:0,promotions:0,autoExpansions:0,reinforced:0,aided:0,sided:0,suppressed:0,recalled:0,agRecruit:0,agGrow:0,agHire:0,agPromo:0}};}
 function subByUid(s,uid){var subs=(s&&s.player&&s.player.subordinates)||[];for(var i=0;i<subs.length;i++){if(subs[i]&&subs[i].uid===uid)return subs[i];}return null;}
 function subSkill(sub){return clamp(Math.round(40+((sub&&sub.level)||1)*8+(sub&&sub.type==='politics'?6:(sub&&sub.type==='force'?0:3))),30,95);}
 function subAmbition(sub){return r2(clamp(25+(100-clamp((sub&&sub.loyalty)||50,0,100))*0.35+(sub&&sub.type==='force'?10:0),5,95));}
@@ -122,8 +135,9 @@ function ensureLine(s){
  if(!Array.isArray(pp.autoLog))pp.autoLog=[];
  if(!pp.rivalCd||typeof pp.rivalCd!=='object')pp.rivalCd={};
  if(typeof pp.rivalSeq!=='number'||!isFinite(pp.rivalSeq))pp.rivalSeq=0;
+ if(!pp.ag275||typeof pp.ag275!=='object')pp.ag275={day:-1,r:0,g:0,h:0,p:0}; /* [B275] 자동 육성 일일 카운터 */
  if(!pp.stats.expanded&&pp.stats.expanded!==0)pp.stats.expanded=0;
- ['expanded','appointed','challenges','rival','collapse','promotions','autoExpansions','reinforced','aided','sided','suppressed','recalled'].forEach(function(kk){if(typeof pp.stats[kk]!=='number'||!isFinite(pp.stats[kk]))pp.stats[kk]=0;});
+ ['expanded','appointed','challenges','rival','collapse','promotions','autoExpansions','reinforced','aided','sided','suppressed','recalled','agRecruit','agGrow','agHire','agPromo'].forEach(function(kk){if(typeof pp.stats[kk]!=='number'||!isFinite(pp.stats[kk]))pp.stats[kk]=0;});
  if(typeof pp.seq!=='number'||!isFinite(pp.seq))pp.seq=0;
  if(typeof pp.exposure!=='number'||!isFinite(pp.exposure))pp.exposure=0;
  if(typeof pp.v!=='number')pp.v=219;
@@ -138,7 +152,7 @@ function ensureLine(s){
   }else{
    n.loyalty=clamp(sub.loyalty==null?n.loyalty:sub.loyalty,0,100);
    n.name=sub.name||n.name;
-   n.skill=subSkill(sub);
+   var _sk275=subSkill(sub);n.skill=(typeof n.skill==='number'&&isFinite(n.skill)&&n.skill>_sk275)?n.skill:_sk275; /* [B275] 자동 훈련으로 오른 1차 능력 유지(심복 기본 능력이 더 높으면 그 값) */
    n.level=sub.level||1;n.type=sub.type||'econ';
    if(!Array.isArray(n.children))n.children=[];
   }
@@ -1146,6 +1160,161 @@ function intervene(s,kind,nodeUid,opts){
  }
  return fail('알 수 없는 개입 종류 (aid·side·suppress·recall)');
 }
+
+/* ═══════════════════════ [B275] 🌱 내 라인 자동 육성 — 자동 영입 · 자동 훈련 · 자체 활동 수익 ═══════════════════════ */
+/* autoTickB220(pp.auto!==false · autoDay 하루 1회 가드) 안에서만 호출. 모든 비용은 노드 자체 자금(n.funds)에서만 차감 — p.cash·p.lifetime 절대 불변.
+ *  - 자동 영입: depth<5 · 직속 정원(childCapOf) 여유 · 노드 수<MAX_NODES · n.funds>=비용(20+6×새 차수) · 노드별 30일 쿨다운 · 일일 확률 35% · 하루 전체 1명
+ *  - 자동 훈련: 여유 자금 있는 상급 노드가 직속 하위(없으면 본인) 능력 +1 · 하위는 상급 능력을 넘지 못함 · 상한 95 · 노드별 7일 쿨다운 · 일일 확률 50% · 하루 전체 2회
+ *  - 자체 활동 수익: 30일마다 기본 2 + 커리어 Lv ×1 + 현직 공직 3 → 노드 자금 상한 200 */
+function ag275State(pp,day){
+ if(!pp.ag275||typeof pp.ag275!=='object')pp.ag275={day:-1,r:0,g:0,h:0,p:0};
+ var st=pp.ag275;
+ if(typeof st.day!=='number'||!isFinite(st.day))st.day=-1;
+ if(st.day!==day){st.day=day;st.r=0;st.g=0;st.h=0;st.p=0;}
+ return st;
+}
+function ag275RecruitFunds(newDepth){return AG275.RECRUIT_FUNDS_BASE+AG275.RECRUIT_FUNDS_PER_DEPTH*clamp(newDepth||2,2,DEPTH_MAX);}
+/* 현직 공직 노드는 기존 자율 확장(EXPAND_FUNDS) 몫을 남겨두고 그 위의 여유 자금만 자동 육성에 쓴다(기존 확장 밸런스 보존) */
+function ag275ReserveOf(s,node){return activeOfficeOf(s,node)?EXPAND_FUNDS:0;}
+/* 자체 자금으로 직속 하위 1명 자동 영입 — p.cash 불변(상위 노드 n.funds 에서만 차감) */
+function ag275AutoRecruit(s,pp,parent,now,day){
+ var pd=parent.depth||1, nd=pd+1;
+ if(nd>DEPTH_MAX)return null;
+ if(!Array.isArray(parent.children))parent.children=[];
+ var cap=(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.childCapOf)?root.RW_LINE_CAREER.childCapOf(s,parent):MAX_CHILDREN;
+ if(parent.children.length>=cap)return null;
+ if(Object.keys(pp.nodes).length>=MAX_NODES)return null;
+ var cost=ag275RecruitFunds(nd);
+ if((parent.funds||0)<cost+ag275ReserveOf(s,parent))return null;
+ pp.seq=(pp.seq||0)+1;var seq=pp.seq;
+ var gender=(h01('b275|g|'+parent.uid+'|'+seq)<0.5)?'m':'f';
+ var name=randomName(gender);
+ var uid='pl'+seq+'_d'+nd;var guard=0;
+ while(pp.nodes[uid]&&guard++<50){pp.seq=(pp.seq||0)+1;uid='pl'+pp.seq+'_d'+nd;}
+ var hs=h01('b275|sk|'+parent.uid+'|'+seq),hl=h01('b275|ly|'+parent.uid+'|'+seq),ha=h01('b275|am|'+parent.uid+'|'+seq);
+ var pLoy=nodeLoyalty(s,parent),pSkill=clamp(parent.skill||50,20,95);
+ var skill=clamp(Math.round(pSkill*0.88+4+hs*10),25,95);
+ var loyalty=clamp(Math.round(35+(pLoy-50)*0.5+hl*25),15,90);
+ var ambition=clamp(Math.round(35+(100-loyalty)*0.3+nd*4+ha*20),5,95);
+ var seed=AG275.SEED_FUNDS_BASE+Math.floor(ha*AG275.SEED_FUNDS_RAND);
+ var mIdx=Math.floor(day/AG275.INCOME_DAYS);
+ parent.funds=Math.max(0,(parent.funds||0)-cost);
+ var node={uid:uid,depth:nd,parentUid:parent.uid,rootSubUid:parent.rootSubUid||parent.uid,rootLevel:parent.rootLevel||parent.level||1,rootType:parent.rootType||parent.type||'econ',name:name,gender:gender,loyalty:loyalty,ambition:ambition,skill:skill,exposure:nodeExposureOf(nd),office:null,children:[],since:now,createdAt:now,defiance:0,refusedAt:0,funds:seed,lossStreak:0,challenge:null,rival:null,boostUntil:0,suppressedUntil:0,appointedAt:0,agMonth:mIdx,agCareerMonth:mIdx};
+ pp.nodes[uid]=node;
+ parent.children.push(uid);
+ if(parent.depth===1&&parent.subUid){var sb=subByUid(s,parent.subUid);if(sb){if(!Array.isArray(sb.subAgents))sb.subAgents=[];if(sb.subAgents.indexOf(uid)<0)sb.subAgents.push(uid);}}
+ pp.cd['ag:r:'+parent.uid]=now+AG275.RECRUIT_CD_DAYS*DAY_MIN;
+ bumpStat(pp,'agRecruit');
+ var msg='🌱 자동 영입 — '+pd+'차 '+parent.name+' → '+nd+'차 '+name+' (자체 자금 −'+cost+' · 충성 '+loyalty+'% · 능력 '+skill+' · 활동 자금 '+seed+')';
+ autoLogAdd(s,pp,{kind:'agRecruit',uid:uid,text:msg});
+ pushFeed(s,msg,'good');
+ return {uid:uid,name:name,depth:nd,cost:cost,funds:parent.funds};
+}
+/* 자동 훈련 상한 — 1차는 95, 2차 이하는 직속 상위의 현재 능력(하위가 상급을 넘지 못해 하극상 밸런스 보존) */
+function ag275SkillCapOf(pp,node){
+ if((node.depth||1)<=1)return AG275.GROW_SKILL_CAP;
+ var par=pp.nodes[node.parentUid];
+ if(!par)return AG275.GROW_SKILL_CAP;
+ return Math.min(AG275.GROW_SKILL_CAP,Math.round(clamp(par.skill||0,0,100)));
+}
+/* 자동 훈련 — 여유 자금 있는 상급 노드가 직속 하위(또는 본인) 능력 +1 · 하위가 상급 능력을 넘지 않게(하극상 밸런스 보존) */
+function ag275AutoGrow(s,pp,node,now,day){
+ if((node.funds||0)<AG275.GROW_COST+ag275ReserveOf(s,node))return null;
+ var selfSkill=Math.round(clamp(node.skill||40,0,100));
+ var childCap=Math.min(AG275.GROW_SKILL_CAP,selfSkill);
+ var kids=(node.children||[]).map(function(c){return pp.nodes[c];}).filter(Boolean);
+ var tgt=null;
+ for(var i=0;i<kids.length;i++){
+  var k=kids[i];var ks=Math.round(clamp(k.skill||0,0,100));
+  if(ks>=childCap)continue;
+  if(!tgt||ks<Math.round(clamp(tgt.skill||0,0,100))||(ks===Math.round(clamp(tgt.skill||0,0,100))&&k.uid<tgt.uid))tgt=k;
+ }
+ var who=tgt?{kind:'child',node:tgt}:{kind:'self',node:node};
+ var cap=who.kind==='child'?childCap:ag275SkillCapOf(pp,node);
+ var before=Math.round(clamp(who.node.skill||0,0,100));
+ if(before>=cap)return null;
+ var after=Math.min(cap,before+1);
+ if(after<=before)return null;
+ who.node.skill=after;
+ node.funds=Math.max(0,(node.funds||0)-AG275.GROW_COST);
+ pp.cd['ag:g:'+node.uid]=now+AG275.GROW_CD_DAYS*DAY_MIN;
+ bumpStat(pp,'agGrow');
+ var msg='🌱 자동 훈련 — '+(node.depth||1)+'차 '+node.name+' → '+(who.kind==='child'?((who.node.depth||1)+'차 '+who.node.name):'본인')+' 능력 '+before+'→'+after+' (자체 자금 −'+AG275.GROW_COST+')';
+ autoLogAdd(s,pp,{kind:'agGrow',uid:who.node.uid,text:msg});
+ return {targetUid:who.node.uid,kind:who.kind,skill:after,cost:AG275.GROW_COST};
+}
+/* 월간 자체 활동 수익 — 노드 자체 자금(n.funds)에만 적립(상한 FUNDS_CAP) · p.cash 무관 */
+function ag275MonthlyIncome(s,pp,node,day){
+ var m=Math.floor(day/AG275.INCOME_DAYS);
+ if(node.agMonth===undefined||node.agMonth===null){node.agMonth=m;return 0;}
+ if(node.agMonth===m)return 0;
+ node.agMonth=m;
+ var c=node.career||null;
+ var lv=(c&&c.level)?c.level:0;
+ var off=(node.office&&(s.clock||0)<(node.office.until||0))?AG275.INCOME_OFFICE:0;
+ var inc=AG275.INCOME_BASE+lv*AG275.INCOME_CAREER_PER_LV+off;
+ var f0=node.funds||0;
+ if(f0>=AG275.FUNDS_CAP)return 0;
+ var f1=Math.min(AG275.FUNDS_CAP,f0+inc);
+ node.funds=f1;
+ return f1-f0;
+}
+function autoGrowB275(s,pp,now,day){
+ if(!pp||pp.auto===false)return null;
+ var st=ag275State(pp,day);
+ var uids=Object.keys(pp.nodes).sort(function(a,b){return ((pp.nodes[a].depth||1)-(pp.nodes[b].depth||1))||(a<b?-1:1);});
+ var out={recruits:0,grows:0,income:0};
+ for(var i=0;i<uids.length;i++){
+  var n=pp.nodes[uids[i]];if(!n)continue;
+  out.income+=ag275MonthlyIncome(s,pp,n,day);
+ }
+ for(var i2=0;i2<uids.length;i2++){
+  var n2=pp.nodes[uids[i2]];if(!n2)continue;
+  if(st.g>=AG275.DAILY_GROW_CAP)break;
+  if((pp.cd['ag:g:'+n2.uid]||0)>now)continue;
+  if((n2.funds||0)<AG275.GROW_COST+ag275ReserveOf(s,n2))continue;
+  if(h01('b275|ag|'+n2.uid+'|'+day)>=AG275.GROW_CHANCE)continue;
+  var gr=ag275AutoGrow(s,pp,n2,now,day);
+  if(gr){st.g++;out.grows++;}
+ }
+ for(var i3=0;i3<uids.length;i3++){
+  if(st.r>=AG275.DAILY_RECRUIT_CAP)break;
+  var n3=pp.nodes[uids[i3]];if(!n3)continue;
+  if((n3.depth||1)>=DEPTH_MAX)continue;
+  if(!Array.isArray(n3.children))n3.children=[];
+  var cap3=(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.childCapOf)?root.RW_LINE_CAREER.childCapOf(s,n3):MAX_CHILDREN;
+  if(n3.children.length>=cap3)continue;
+  if(Object.keys(pp.nodes).length>=MAX_NODES)break;
+  if((n3.funds||0)<ag275RecruitFunds((n3.depth||1)+1)+ag275ReserveOf(s,n3))continue;
+  if((pp.cd['ag:r:'+n3.uid]||0)>now)continue;
+  if(h01('b275|ar|'+n3.uid+'|'+day)>=AG275.RECRUIT_CHANCE)continue;
+  var rc=ag275AutoRecruit(s,pp,n3,now,day);
+  if(rc){st.r++;out.recruits++;}
+ }
+ return out;
+}
+function ag275ToggleAuto(s){
+ var pp=ensureLine(s);if(!pp)return fail('세이브 상태가 없습니다');
+ if(pp.auto===false){pp.auto=true;return ok({auto:true,msg:'🌱 자동 운영 ON — 내 라인이 자체 자금으로 하위를 자동 영입·훈련·승진시킵니다'});}
+ pp.auto=false;return ok({auto:false,msg:'⏸️ 자동 운영 OFF — 자동 영입·성장·승진·확장이 모두 멈춥니다'});
+}
+function ag275SummaryHtml(s,pp){
+ var on=(pp.auto!==false);
+ var td=dayIdx(s);
+ var st=(pp.ag275&&pp.ag275.day===td)?pp.ag275:null;
+ var tr=st?(+st.r||0):0,tg=st?((+st.g||0)+(+st.h||0)):0,tp=st?(+st.p||0):0;
+ var ss=pp.stats||{};
+ var cs=+ss.agRecruit||0,cg=(+ss.agGrow||0)+(+ss.agHire||0),cp=+ss.agPromo||0;
+ var brk='자동 성장 = 훈련 '+(+ss.agGrow||0)+'회 + 자체 취업 '+(+ss.agHire||0)+'회';
+ var h='';
+ h+='<div class="px-ag" id="px275-ag" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:5px 0 4px;min-width:0">';
+ h+='<button type="button" class="chip sm px-ag-tg'+(on?' on':'')+'" id="px275-autotoggle" data-a="pxAct" data-k="agAutoToggle" aria-pressed="'+(on?'true':'false')+'" title="자동 운영 '+(on?'ON':'OFF')+' — 내 라인 노드가 자체 자금으로 하위 자동 영입·훈련·자동 취업·성과 승진을 스스로 진행합니다 (유저 현금 차감 없음)">🌱 자동 운영 '+(on?'ON':'OFF')+'</button>';
+ h+='<div class="px-ag-sum" id="px275-sum" style="flex:1 1 170px;min-width:0;font-size:11px;line-height:1.4;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere" title="'+esc(brk)+'">';
+ h+='<div data-ag-today="1">오늘 자동 영입 '+tr+'명 · 자동 성장 '+tg+'회 · 자동 승진 '+tp+'회</div>';
+ h+='<div data-ag-total="1">누적 자동 영입 '+cs+'명 · 자동 성장 '+cg+'회 · 자동 승진 '+cp+'회</div>';
+ h+='</div></div>';
+ return h;
+}
 function autoTickB220(s){
  var pp=ensureLine(s);if(!pp||pp.auto===false)return null;
  var now=s.clock||0;var day=dayIdx(s);
@@ -1166,6 +1335,7 @@ function autoTickB220(s){
   var r=expandNode(s,u,tg[0].gid,{auto:true});
   if(r&&r.ok){tried++;pp.cd['e:'+u]=now+AUTO_CD_DAYS*DAY_MIN;bumpStat(pp,'autoExpansions');autoRes.push({uid:u,win:!!r.win,target:tg[0].gid,mode:r.mode||'expand'});}
  }
+ try{autoGrowB275(s,pp,now,day);}catch(_eAg275){} /* [B275] 자동 영입·자동 훈련·자체 활동 수익 */
  try{evaluatePromotions(s);}catch(_eEv){}
  return autoRes;
 }
@@ -1214,7 +1384,11 @@ function injectCss(){
    '.px-card .px-autolog-h{font-size:11.5px;font-weight:800;margin:0 0 2px}'+
    '.px-card .px-autolog-i{font-size:11px;line-height:1.35;padding:2px 0;border-top:1px dashed var(--fill,#2a2f3a);overflow-wrap:anywhere}'+
    '.px-card .px-autolog-i:first-of-type{border-top:0}'+
-   '.px-card .px-area{font-size:11px}';
+   '.px-card .px-area{font-size:11px}'+
+   '.px-card .px-ag{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:5px 0 4px;min-width:0}'+
+   '.px-card .px-ag-tg{white-space:nowrap;flex:0 0 auto;height:auto;font-size:11.5px;line-height:1.25;padding:5px 8px}'+
+   '.px-card .px-ag-tg.on{outline:2px solid #4ade80;font-weight:800}'+
+   '.px-card .px-ag-sum{flex:1 1 170px;min-width:0;font-size:11px;line-height:1.4;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere}';
   document.head.appendChild(st);
  }catch(e){}
 }
@@ -1287,6 +1461,7 @@ function panelHtml(s,p){
  var h='';
  h+='<div class="card px-card" id="px219-card" data-sec-key="px219-line" data-sec-title="🎭 내 라인 · 비선 정계">';
  h+='<h3>🎭 내 라인 · 비선 정계 <span class="tag">'+all.length+'명 · 최대 '+maxDepth+'단계</span></h3>';
+ h+=ag275SummaryHtml(s,pp); /* [B275] 자동 운영 ON/OFF + 오늘/누적 자동 육성 요약 */
  h+='<p class="sub">나(흑막) → 1차 직속 심복 → 2차 → 3차 → 4차 → 5차까지 이어지는 재귀 점조직. 깊을수록 본체 노출 위험이 급감(5차 0.03×)하는 대신 중간 배신 기준·공작비(최대 2.8×)가 커집니다. 지시 전달률은 1~5단계 모두 100%입니다.</p>';
  h+='<div class="kv"><span class="k">내 라인 규모</span><span class="v">'+all.length+'명 · 최대 '+maxDepth+'단계</span></div>';
  h+='<div class="kv"><span class="k">본체 노출도</span><span class="v">'+r1(pp.exposure||0)+' / 100</span></div>';
@@ -1360,6 +1535,7 @@ function act(a,el){
  else if(k==='side')r=intervene(s,'side',uid);
  else if(k==='suppress')r=intervene(s,'suppress',uid);
  else if(k==='recall')r=intervene(s,'recall',uid);
+ else if(k==='agAutoToggle')r=ag275ToggleAuto(s); /* [B275] 자동 운영 ON/OFF */
  else r=fail('알 수 없는 비선 정계 명령');
  return r;
 }
@@ -1409,6 +1585,7 @@ var API={
  subtreeGroups:function(uid,s0){var _s=s0||STATE();var _pp=ensureLine(_s);return Object.keys(subtreeGroups(_s,_pp,uid));},
  expandPower:function(uid,s0){var _s=s0||STATE();var _pp=ensureLine(_s);return _pp.nodes[uid]?expandPowerOf(_s,_pp,_pp.nodes[uid]):0;},
  autoTick:function(s0){return autoTickB220(s0||STATE());},
+ ag275:AG275,ag275RecruitFunds:ag275RecruitFunds,ag275ToggleAuto:function(s0){return ag275ToggleAuto(s0||STATE());},ag275SummaryHtml:function(s0){var _s=s0||STATE();return ag275SummaryHtml(_s,ensureLine(_s));},ag275AutoTick:function(s0){var _s=s0||STATE();var _pp=ensureLine(_s);return _pp?autoGrowB275(_s,_pp,_s.clock||0,dayIdx(_s)):null;}, /* [B275] */
  SIDO_PROMOTE_THRESHOLD:SIDO_PROMOTE_THRESHOLD,EXPAND_FUNDS:EXPAND_FUNDS,FAIL_FUNDS:FAIL_FUNDS,FAIL_LOYALTY:FAIL_LOYALTY,LOSS_COLLAPSE:LOSS_COLLAPSE,
  DEF_NEUTRAL:DEF_NEUTRAL,DEF_OTHER:DEF_OTHER,AUTO_EXPAND_CHANCE:AUTO_EXPAND_CHANCE,AUTO_CD_DAYS:AUTO_CD_DAYS,AUTO_MAX_PER_DAY:AUTO_MAX_PER_DAY,
  RIVAL_CD_DAYS:RIVAL_CD_DAYS,RIVAL_TACTICS:RIVAL_TACTICS,RIVAL_TACTIC_LABEL:RIVAL_TACTIC_LABEL,AID_BASE:AID_BASE,SUPPRESS_BASE:SUPPRESS_BASE,

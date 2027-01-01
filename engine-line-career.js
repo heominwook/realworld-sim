@@ -16,6 +16,7 @@
  *  - [B232-3] #px219-card 2모드 UI: 🌳 조직도(기본 1차만, 탭한 노드의 직속 depth+1만 펼침 · 부모 접으면 하위 펼침 초기화 · expandMap) / 📋 차수별 표(1~5차 필터 · 20명 페이징)
  *  - [사용자 확정 232-2] 점조직 시야 비대칭(visibleInfo): 본체는 1~5차 전부 열람 · 노드는 직속 상위 1명·직속 하위만 알고 그 위 조상(본체 포함)·옆 라인·타 지부는 🔒 미상(비공개)
  *  - 돈복사 차단: 모든 취업·지원·로비 Δcash ≤ 0 · lifetime.earned 증감 0 (현금 증가 코드 0).
+ *  - [B275] 💼 커리어 자동 성장: 노드 자체 자금(n.funds) 자동 취업 · 월간 성과 축적 · 성과 기반 안전 자동 승진(무리한 로비·파면 없음 · p.cash 불변 · pp.auto ON/OFF 존중).
  */
 (function(root){'use strict';
 var VERSION='b232-1.0.0';
@@ -34,6 +35,10 @@ var PUB_BONUS_PER=0.03, PUB_BONUS_CAP=0.12;   /* 공기업 사장/임원 1명 +3
 var CORP_CREDIT_PER=15, CORP_CREDIT_CAP=45;   /* 대기업·금융 CEO 1명 신용 +15 · 상한 +45 */
 var CORP_INFO_PER=0.02, CORP_INFO_CAP=0.08;   /* 금융·투자 정보 +2%p · 상한 +8%p */
 var DEPTH_COST=[1.00,1.35,1.75,2.20,2.80];
+/* [B275] 💼 커리어 자동 성장 — 자체 자금 자동 취업 · 월간 성과 · 성과 기반 안전 자동 승진 (p.cash 0 · 무리한 로비/파면 없음) */
+var AG275_C={MONTH_DAYS:30,HIRE_FUNDS_BASE:12,HIRE_FUNDS_PER_DEPTH:4,HIRE_FAIL_CD_DAYS:20,DAILY_HIRE_CAP:1,
+ PERF_BASE:1,DAILY_PROMO_CAP:3,PERF_NEED_BASE:4,PERF_NEED_PER_LV:2,
+ PROMO_CHANCE_BASE:0.35,PROMO_CHANCE_SKILL:0.004,PROMO_CHANCE_OVER:0.05,PROMO_CHANCE_MIN:0.20,PROMO_CHANCE_MAX:0.90};
 
 var PUB16=[
  {id:'kepco',name:'한국전력공사'},{id:'kwater',name:'한국수자원공사'},{id:'kogas',name:'한국가스공사'},{id:'knoc',name:'한국석유공사'},
@@ -497,6 +502,114 @@ function bossCapInfo(s){ /* 본체(나) 직속 1차 정원 — engine-sim subord
  return {cap:8,base:8,tierName:'평민'};
 }
 
+/* ═══════════════════════ [B275] 💼 커리어 자동 성장 — 자체 자금 자동 취업 · 월간 성과 · 성과 기반 안전 자동 승진 ═══════════════════════ */
+/* engine-proxy-pol dailyTick → line-career dailyTick 안에서 호출. pp.auto===false 면 전부 정지.
+ *  - 자동 취업: 무직 노드가 n.funds(12+4×depth)로 자체 응시 — 성공 시 Lv.1 맨 밑 입사(수동 hire 와 동일 규칙), 실패 시 20일 쿨다운
+ *  - 성과 축적: 취업 노드가 30일마다 성과 +2~3 (능력 60 미만 +1 · 60~84 +2 · 85+ +3)
+ *  - 자동 승진 평가: 성과 ≥ (4+2×Lv) 이면 평가(성공률 35% + 능력×0.4%p + 초과 성과×5%p · 20~90%) → 통과 시 임계치만큼 성과 차감 후 승진
+ *    · 무리한 로비·부정청탁·파면 없음 · p.cash 절대 불변 */
+function agCState275(pp,day){
+ if(!pp.ag275||typeof pp.ag275!=='object')pp.ag275={day:-1,r:0,g:0,h:0,p:0};
+ var st=pp.ag275;
+ if(typeof st.day!=='number'||!isFinite(st.day))st.day=-1;
+ if(st.day!==day){st.day=day;st.r=0;st.g=0;st.h=0;st.p=0;}
+ return st;
+}
+function agCStats275(pp){
+ if(!pp.stats||typeof pp.stats!=='object')pp.stats={};
+ var ks=['agRecruit','agGrow','agHire','agPromo'];
+ for(var i=0;i<ks.length;i++)if(typeof pp.stats[ks[i]]!=='number'||!isFinite(pp.stats[ks[i]]))pp.stats[ks[i]]=0;
+ return pp.stats;
+}
+function agCHireFunds275(depth){return AG275_C.HIRE_FUNDS_BASE+AG275_C.HIRE_FUNDS_PER_DEPTH*clamp(depth||1,1,5);}
+function agCLog275(pp,now,kind,uid,text){
+ if(!Array.isArray(pp.autoLog))pp.autoLog=[];
+ pp.autoLog.unshift({at:now,kind:kind,uid:uid,text:String(text||'')});
+ if(pp.autoLog.length>30)pp.autoLog.length=30;
+}
+function agAutoHire275(s,pp,node,now,day){
+ if(careerOf(node))return null;
+ if(node.careerRehireAt&&now<(node.careerRehireAt||0))return null;
+ if((pp.cd['ag:h:'+node.uid]||0)>now)return null;
+ var cost=agCHireFunds275(node.depth);
+ if((node.funds||0)<cost)return null;
+ var t=TRACKS[TRACK_ORDER[zHash('b275|trk|'+node.uid)%TRACK_ORDER.length]];
+ if(!t)return null;
+ var ent=t.entities?defaultEntity(node,t):null;
+ var cc=careerPP(pp);cc.seq++;
+ var chance=clamp(hireChance(s,node,t.id,1),0.05,0.95);
+ var roll=h01('b275|hire|'+node.uid+'|'+t.id+'|'+cc.seq);
+ node.funds=Math.max(0,(node.funds||0)-cost);
+ node.lastHireTryAt=now;
+ var stt=agCStats275(pp);
+ if(roll>=chance){
+  pp.cd['ag:h:'+node.uid]=now+AG275_C.HIRE_FAIL_CD_DAYS*DAY_MIN;
+  agCLog275(pp,now,'agHireFail',node.uid,'📄 자동 취업 탈락 — '+(node.depth||1)+'차 '+node.name+' · '+t.name+' (합격률 '+Math.round(chance*100)+'% · 자체 자금 −'+cost+')');
+  return {hired:false};
+ }
+ node.career={track:t.id,entity:ent?ent.id:null,level:1,hiredAt:now,since:now,lastSupportAt:0,lastLobbyAt:0,lobbyCount:0,riskyCount:0,scandals:0,attempts:0,perf:0};
+ node.careerFiredAt=0;node.careerRehireAt=0;
+ node.agCareerMonth=Math.floor(day/AG275_C.MONTH_DAYS);
+ stt.agHire++;
+ var lab=careerLabel(node.career);
+ var msg='💼 자동 취업 — '+(node.depth||1)+'차 '+node.name+' → '+lab+' (자체 자금 −'+cost+' · 합격률 '+Math.round(chance*100)+'% · 맨 밑 Lv.1 입사)';
+ agCLog275(pp,now,'agHire',node.uid,msg);
+ pushFeed(s,msg,'good');
+ return {hired:true,track:t.id,entity:node.career.entity,label:lab,cost:cost};
+}
+function agCareerMonth275(s,pp,node,now,day,st){
+ var c=careerOf(node);if(!c)return null;
+ var m=Math.floor(day/AG275_C.MONTH_DAYS);
+ if(node.agCareerMonth===undefined||node.agCareerMonth===null){node.agCareerMonth=m;return null;}
+ if(node.agCareerMonth===m)return null;
+ node.agCareerMonth=m;
+ var t=TRACKS[c.track];if(!t)return null;
+ if(c.perf==null||!isFinite(c.perf))c.perf=0;
+ var gain=AG275_C.PERF_BASE+((clamp(node.skill||40,0,100)>=60)?1:0)+((clamp(node.skill||40,0,100)>=85)?1:0);
+ c.perf=Math.round((c.perf+gain)*100)/100;
+ c.perfMonth=m;
+ if(c.level>=t.maxLevel)return {perf:c.perf,gain:gain,promoted:false};
+ var need=AG275_C.PERF_NEED_BASE+AG275_C.PERF_NEED_PER_LV*c.level;
+ if(c.perf<need)return {perf:c.perf,gain:gain,promoted:false};
+ if(st.p>=AG275_C.DAILY_PROMO_CAP)return {perf:c.perf,gain:gain,promoted:false};
+ var chance=clamp(AG275_C.PROMO_CHANCE_BASE+clamp(node.skill||40,0,100)*AG275_C.PROMO_CHANCE_SKILL+(c.perf-need)*AG275_C.PROMO_CHANCE_OVER,AG275_C.PROMO_CHANCE_MIN,AG275_C.PROMO_CHANCE_MAX);
+ var cc=careerPP(pp);cc.seq++;
+ var roll=h01('b275|promo|'+node.uid+'|'+c.track+'|'+c.level+'|'+cc.seq);
+ if(roll>=chance){
+  agCLog275(pp,now,'agPromoFail',node.uid,'📉 자동 승진 평가 미통과 — '+(node.depth||1)+'차 '+node.name+' '+careerLabel(c)+' (성과 '+c.perf+'/'+need+' · 평가 성공률 '+Math.round(chance*100)+'% · 다음 달 재평가)');
+  return {perf:c.perf,gain:gain,promoted:false,chance:chance,roll:roll};
+ }
+ var before=careerLabel(c);
+ c.perf=Math.max(0,Math.round((c.perf-need)*100)/100);
+ var lab=applyPromotion(s,pp,node,c.level+1,'자동 성과');
+ st.p++;agCStats275(pp).agPromo++;
+ var msg='📈 자동 승진 — '+(node.depth||1)+'차 '+node.name+' '+before+' → '+lab+' (성과 평가 통과 · 성공률 '+Math.round(chance*100)+'% · 잔여 성과 '+c.perf+')';
+ agCLog275(pp,now,'agPromo',node.uid,msg);
+ return {perf:c.perf,gain:gain,promoted:true,level:c.level,label:lab,chance:chance,roll:roll};
+}
+function autoCareerB275(s){
+ var pp=s&&s.proxyPol;if(!pp||!pp.nodes)return null;
+ if(pp.auto===false)return null;
+ var now=s.clock||0;var day=Math.floor(now/DAY_MIN);
+ var st=agCState275(pp,day);
+ agCStats275(pp);
+ var uids=Object.keys(pp.nodes).sort(function(a,b){return ((pp.nodes[a].depth||1)-(pp.nodes[b].depth||1))||(a<b?-1:1);});
+ var out={hires:0,promos:0};
+ for(var i=0;i<uids.length;i++){
+  var n=pp.nodes[uids[i]];if(!n)continue;
+  if(!careerOf(n)){
+   if(st.h<AG275_C.DAILY_HIRE_CAP){
+    var hr=agAutoHire275(s,pp,n,now,day);
+    if(hr&&hr.hired){st.h++;out.hires++;}
+   }
+  }else{
+   var pr=agCareerMonth275(s,pp,n,now,day,st);
+   if(pr&&pr.promoted)out.promos++;
+  }
+ }
+ return out;
+}
+
 /* ─────────────────────────── 일일 틱 (engine-proxy-pol dailyTick 훅) ─────────────────────────── */
 function dailyTick(s){
  if(!s||!s.player||!s.proxyPol)return null;
@@ -508,6 +621,7 @@ function dailyTick(s){
   if(n.subUid){var sb=subByUid(s,n.subUid);if(sb)sb.loyalty=100;}
  }
  try{autoUsurpTick(s);}catch(e){}
+ try{autoCareerB275(s);}catch(e){} /* [B275] 자체 자금 자동 취업·월간 성과·성과 기반 자동 승진 */
  return null;
 }
 
@@ -848,6 +962,7 @@ var API={
  lobby:function(uid,opts,s0){return promoteLobby(s0||STATE(),uid,opts||{});},
  usurp:function(uid,opts,s0){return usurpRoot(s0||STATE(),uid,opts||{});},
  autoUsurpTick:function(s0){return autoUsurpTick(s0||STATE());},
+ AG275:AG275_C,autoCareerB275:autoCareerB275,agHireFunds:function(uid,s0){var s=s0||STATE();var n=s&&s.proxyPol&&s.proxyPol.nodes[uid];return agCHireFunds275(n?n.depth:1);}, /* [B275] */
  dailyTick:dailyTick,
  hireCost:function(track,nodeDepth,prep,s0){return hireCost(s0||STATE(),track,nodeDepth,prep);},
  hireChance:function(nodeOrUid,track,prep,s0){var s=s0||STATE();var n=typeof nodeOrUid==='string'?((s&&s.proxyPol&&s.proxyPol.nodes[nodeOrUid])||null):nodeOrUid;return hireChance(s,n,track,prep);},
