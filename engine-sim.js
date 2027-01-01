@@ -9564,7 +9564,7 @@ if(job.sportReq){const bt=bestSportTier(s);const altS=!!(job.sportMajorAlt&&hasU
 if(job.__adltOff&&!false);
 if(req.cert&&!hasCert(p,req.cert))reasons.push('자격증 '+((L.CERT_MAP[req.cert]||{}).name||req.cert));
 if(jobId==='soldier'&&p.military.status==='serving')reasons.push('복무 중');
-if(hasCriminalRecord(p)&&PUBLIC_JOB_IDS.indexOf(jobId)>=0)reasons.push('전과 기록 (공직 제한 — 대통령 특별사면·복권 시 해제)');
+if(hasCriminalRecord(p)&&(PUBLIC_JOB_IDS.indexOf(jobId)>=0||(L.JOB_MAP[jobId]&&L.JOB_MAP[jobId].cat==='공공기관')))reasons.push('전과 기록 (공직 제한 — 대통령 특별사면·복권 시 해제)');
 else if(hasCriminalRecord(p)&&CRIMINAL_GATE_JOB_IDS.indexOf(jobId)>=0)reasons.push('전과 기록 (법령상 종사자 결격사유 — 대통령 특별사면·복권 시 해제)');
 if(jobId==='civil'&&opts&&opts.series){
 const ser=(L.CIVIL_SERVICE_SERIES_MAP||{})[opts.series];
@@ -9708,6 +9708,7 @@ const JOB_DIR_CAT_BY_ID_B156={
 function jobDirCatOf(job){
 if(job&&root.RW_PCE215&&root.RW_PCE215.catOverride){var _pceC=root.RW_PCE215.catOverride(job.id);if(_pceC)return _pceC;}             
 if(!job)return'corp';
+if(job.cat==='공공기관')return'agency';
 return JOB_DIR_CAT_BY_ID_B156[job.id]||'corp';
 }
 function jobDirCatNameOf(job){

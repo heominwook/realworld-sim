@@ -142,7 +142,7 @@ function multOfDepth(d){return DEPTH_COST[clamp(d||1,1,5)-1];}
 
 /* ─────────────────────────── 트랙·직위 ─────────────────────────── */
 function trackOf(id){return TRACKS[id]||null;}
-function entityOf(track,id){var es=track&&track.entities;if(!es)return null;for(var i=0;i<es.length;i++)if(es[i].id===id)return es[i];return null;}
+function entityOf(track,id){var es=track&&track.entities;if(!es)return null;for(var i=0;i<es.length;i++)if(es[i].id===id)return es[i];/* [B279] 전체 공공기관 카탈로그(entity id) 폴백 */if(track&&track.id==='pubcorp'&&id&&root.RW_PUBORGS&&root.RW_PUBORGS.byId){var po=root.RW_PUBORGS.byId(id);if(po)return {id:po.id,name:po.name};}return null;}
 /* [B276] 공공기관 카탈로그(window.RW_PUBORGS — B277)가 있으면 공기업·공단 풀에 자동 편입 (얇은 확장 훅).
  *   RW_PUBORGS: 배열 | {list|orgs|items|all|data:[...]} | {byId:{...}} · 각 항목 {id|orgId|jobId, name|orgName, kind|type, field|category, jobId} */
 function pubOrgsCatalog(){
@@ -151,7 +151,7 @@ function pubOrgsCatalog(){
  if(Object.prototype.toString.call(rp)==='[object Array]')arr=rp;
  else if(rp&&typeof rp==='object'){
   var ks=['list','orgs','items','all','data'];
-  for(var i=0;i<ks.length;i++){if(rp[ks[i]]&&Object.prototype.toString.call(rp[ks[i]])==='[object Array]'){arr=rp[ks[i]];break;}}
+  for(var i=0;i<ks.length;i++){var _v=rp[ks[i]];if(typeof _v==='function'){try{_v=_v.call(rp);}catch(eV){_v=null;}}if(_v&&Object.prototype.toString.call(_v)==='[object Array]'){arr=_v;break;}}
   if(!arr&&rp.byId&&typeof rp.byId==='object'){arr=[];for(var k in rp.byId)if(rp.byId[k])arr.push(rp.byId[k]);}
  }
  if(!arr||!arr.length)return [];
@@ -164,7 +164,7 @@ function pubOrgsCatalog(){
   if(!oid||!onm)continue;
   if(baseId[oid]||baseName[onm]||seen[oid])continue;
   seen[oid]=1;
-  out.push({id:oid,name:onm,kind:String(o.kind||o.type||'공공기관'),field:String(o.field||o.category||o.sector||''),jobId:(o.jobId&&String(o.jobId)!==oid?String(o.jobId):null),ext:1});
+  out.push({id:oid,name:onm,kind:String(o.kind||o.type||'공공기관'),field:String(o.field||o.category||o.sector||''),jobId:(o.jobId!=null&&o.jobId!==''?String(o.jobId):null),ext:1});
  }
  return out;
 }
@@ -196,6 +196,9 @@ function defaultEntity(node,track){
   return co?{cat:cat.id,id:co.id,name:co.name,kind:'company'}:null;
  }
  if(track.id==='pubcorp'){
+  /* [B279] 실제 공공기관 354곳(기존 15 + 카탈로그 339) 풀에서 결정적 배정 — 카탈로그가 없으면 기존 PUB16 그대로 */
+  var _pool=[];try{_pool=pubOrgPool(true);}catch(ePool){}
+  if(_pool&&_pool.length)return _pool[zHash('b232|ent|'+(node&&node.uid||'')+'|pubcorp')%_pool.length];
   return PUB16[zHash('b232|ent|'+(node&&node.uid||'')+'|pubcorp')%PUB16.length];
  }
  return track.entities[zHash('b232|ent|'+(node&&node.uid||'')+'|'+track.id)%track.entities.length];
@@ -993,6 +996,7 @@ function nodeChipsHtml(s,pp,node){
     var t=TRACKS[TRACK_ORDER[i]];
     h+='<button type="button" class="chip sm" data-a="pxAct" data-k="lcHire" data-uid="'+uid+'" data-track="'+t.id+'" title="'+esc(t.desc)+' · 준비금 '+fmtWon(hireCost(s,t.id,node.depth,1))+'">'+t.icon+' '+esc(t.name)+'</button>';
    }
+   if(root.RW_PUBORGS&&root.RW_PUBORGS.count){h+='<button type="button" class="chip sm" data-a="pboAct" data-k="linePick" data-uid="'+uid+'" title="실제 공공기관 '+root.RW_PUBORGS.count()+'곳 중 선택해 심복을 취업시킵니다 (공공기관 Lv.1 사원 입사 · 준비금 '+fmtWon(hireCost(s,'pubcorp',node.depth,1))+')">🏛️ 공공기관 전체 선택 ('+root.RW_PUBORGS.count()+')</button>';}
    h+='</div>'+lcPickHtml(s,node)+'</details>';
   }else{
    var tr=TRACKS[c.track];
