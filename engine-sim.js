@@ -6410,7 +6410,7 @@ const tier=L.TIERS[p.tierId]||L.TIERS.middle;
 const _delMoto=pt.id==='moto_delivery'?deliveryMotoOf(p):null;
 const mult=((tier.passive&&tier.passive.parttimePay)||1)*(_delMoto?motoDeliveryPayMult(_delMoto):1);
 ensurePlayerExtras(p);ensureInsurance(p);
-const hourly=Math.round(Math.max(INS_RATES.minWage,pt.hourly)*priceIndexOf(s));                                     
+const hourly=Math.round(Math.max(INS_RATES.minWage,(pt.id==='tutor_elite'?tutorHourlyOf(s):pt.hourly))*priceIndexOf(s));                                     
 const base=Math.round(hourly*act.hours*mult);
 const dWk=dt(s.clock);
 const dayIdxWk=Math.floor((s.clock-(dWk.h*60+dWk.mi))/DAY_MIN);
@@ -6431,7 +6431,7 @@ p.tax.freelanceIncome=(p.tax.freelanceIncome||0)+gross;p.tax.freelanceWithheld=(
 }
 cashDelta(p,+(net));p.lifetime.earned+=net;p.lifetime.parttimeEarned=(p.lifetime.parttimeEarned||0)+net;
 if(pt.cashOnly)p.tax.untraceable=(p.tax.untraceable||0)+net;
-const detail=[{k:'급여',t:pt.name+' '+act.hours+'시간 기본급 (최저시급 '+hourly.toLocaleString('ko-KR')+'원 기준)',a:base}];
+const detail=[{k:'급여',t:pt.name+' '+act.hours+'시간 기본급 ('+(pt.id==='tutor_elite'?'시급 ':'최저시급 ')+hourly.toLocaleString('ko-KR')+'원 기준)',a:base}];
 if(weekly>0)detail.push({k:'급여',t:'주휴수당 (20%)',a:weekly});
 if(nightHours>0)detail.push({k:'급여',t:'야간수당 (22~06시 '+nightHours+'시간 · 50% 가산)',a:night});
 if(withheld>0)detail.push({k:'세금',t:'원천징수 3.3% (소득세 3% + 지방세 0.3% · 5월 종합소득세 정산)',a:-withheld});
@@ -6740,9 +6740,33 @@ const rest=needDeltasB107(p,b);
 const body=parts.concat(rest).join(' · ')||'운동 완료';
 pushFeed(s,title+' — '+((sp&&sp.name)?sp.name+' 기준 · ':'')+body,'good');
 }
+function tutorHourlyOf(s){
+const p=s&&s.player;if(!p)return 35000;
+const e=p.edu||{};let h=35000;
+const t=e.schoolTier;
+if(t==='S')h=60000;else if(t==='A'||t==='TECH')h=Math.max(h,45000);
+if(e.major==='medical'||e.major==='dental'||e.major==='oriental'||e.major==='vet')h=60000;
+let cs=null;try{cs=csatBestOf(s);}catch(e0){cs=e.csatBest||e.csat||null;}
+if(cs&&cs.grade){if(cs.grade<=1)h=Math.max(h,60000);else if(cs.grade===2)h=Math.max(h,45000);}
+return h;
+}
+function parttimeReqOk(s,ptOrId){
+const pt=typeof ptOrId==='string'?(L.PARTTIME_MAP[ptOrId]||null):ptOrId;
+if(!pt)return{ok:false,why:'알바 없음',hourly:0};
+if(pt.id!=='tutor_elite')return{ok:true,why:'',hourly:pt.hourly};
+const p=s&&s.player;const e=(p&&p.edu)||{};
+if(!(e.stage==='univ'&&!e.academy))return{ok:false,why:'요건 미달 — 대학 재학(휴학 포함) 중만 가능',hourly:0};
+const tierOk=['S','A','TECH'].indexOf(e.schoolTier)>=0;
+let cs=null;try{cs=csatBestOf(s);}catch(e0){cs=e.csatBest||e.csat||null;}
+const csatOk=!!(cs&&cs.grade&&cs.grade<=2);
+const knowOk=((p.stats&&p.stats.knowledge)||0)>=75;
+if(!tierOk&&!csatOk&&!knowOk)return{ok:false,why:'요건 미달 — 대학 재학(S·A·TECH) · 수능 1~2등급 · 지식 75 중 1개 필요',hourly:0};
+return{ok:true,why:'',hourly:tutorHourlyOf(s)};
+}
 function workParttime(ptId,hours){
 const s=S(),p=s.player;const pt=L.PARTTIME_MAP[ptId];
 if(!pt)return fail('알바 없음');
+if(pt.id==='tutor_elite'){const trq=parttimeReqOk(s,pt);if(!trq.ok)return fail('고스펙 대학생 과외 '+trq.why);}
 if(ageOf(s)<pt.minAge)return fail((pt.minAge===19?'성인':Math.ceil(pt.minAge)+'세')+' 이상만 가능합니다');
 if(pt.needsVehicle==='moto'){
 const dm0=deliveryMotoOf(p);
@@ -31107,6 +31131,24 @@ const mx=Math.min((prod&&prod.rate.max)||cap,cap);
 if(!isFinite(r))r=mx;
 return Math.max(mn,Math.min(mx,Math.round(r*10000)/10000));
 }
+function doctorLoanStatus(s){
+const p=s&&s.player;if(!p)return{ok:false,why:'의·치·한의대 본과 3·4학년 또는 의사·치과의사·한의사 면허 보유자만 신청할 수 있습니다',max:0,label:'',tier:'none'};
+const e=p.edu||{};
+const hasDoc=hasCert(p,'doctor_lic')||hasCert(p,'dentist_lic')||hasCert(p,'hanui_lic');
+const jid=p.job&&p.job.id;
+if(hasDoc){
+if(jid==='doctor'||jid==='dentist'||jid==='hanui')return{ok:true,why:'',max:300000000,label:'재직 의료인 최대 3억',tier:'practicing'};
+return{ok:true,why:'',max:100000000,label:'의·치·한 면허 최대 1억',tier:'license'};
+}
+const isDocMajor=e.major==='medical'||e.major==='dental'||e.major==='oriental';
+if(!(e.stage==='univ'&&!e.academy&&isDocMajor))return{ok:false,why:'의·치·한의대 본과 3·4학년 또는 의사·치과의사·한의사 면허 보유자만 신청할 수 있습니다',max:0,label:'',tier:'none'};
+const m=loanNum(e.univMonths,0);
+let grade=0;try{grade=curStage(s).grade||0;}catch(e0){grade=Math.floor(m/12)+1;}
+if(m<24)return{ok:false,why:'예과생(1~2학년) 대상 아님 — 본과 3학년부터 개설 가능',max:0,label:'예과생 대상 아님',tier:'pre'};
+if(m<48&&grade<5)return{ok:false,why:'본과 1·2학년 대상 아님 — 본과 3학년부터 개설 가능',max:0,label:'본과 1·2학년 대상 아님',tier:'pre'};
+if(m>=60||grade>=6)return{ok:true,why:'',max:30000000,label:'본과 4학년 최대 3,000만',tier:'pre4'};
+return{ok:true,why:'',max:20000000,label:'본과 3학년 최대 2,000만',tier:'pre3'};
+}
 function loanRateOf(s,prod,opts){
 opts=opts||{};
 const p=s.player;if(!prod)return 0.05;
@@ -31246,6 +31288,8 @@ lim=Math.min(priceOf(s,10000000),priceOf(s,500000*6));
 lim=Math.min(priceOf(s,100000000),Math.max(priceOf(s,50000000),Math.round(annualRev*0.5)));                                 
 }else if(prod.limit.specialTrade){
 lim=Math.min(priceOf(s,3000000000),Math.max(priceOf(s,100000000),Math.round(annualRev*0.5)));                                
+}else if(prod.limit.specialDoctor){
+const drLim=doctorLoanStatus(s);lim=drLim.ok?priceOf(s,drLim.max):0;
 }else{
 if(prod.limit.multipleIncome){
 const cm=prod.limit.multipleCompany?(prod.limit.multipleCompany[eg.grade]||0.3):1;
@@ -31446,6 +31490,7 @@ const minAmt=priceOf(s,Math.max(prod.limit.min||100000,100000));
 const isUniv=!!(p.edu&&p.edu.stage==='univ'&&!p.edu.academy);
 const minorAllowed=prod.eligible.minorPolicy==='student'&&age>=18&&age<19&&isUniv;
 if(age<19&&!minorAllowed)addHF('minor','미성년자는 대출을 받을 수 없습니다 (성인 · 학자금 대출은 만 18세 대학생만)');
+if(prod.id==='bank_doctor_loan'){const drChk=doctorLoanStatus(s);if(!drChk.ok)addHF('doctor',drChk.why);}
 if(prod.kind==='student'){
 const _iclOpenS=(p.loans||[]).filter(function(l){return l&&l.icl&&l.status!=='closed'&&l.status!=='bankrupt';});
 const _iclBalS=_iclOpenS.reduce(function(a,l){return a+Math.max(0,loanNum(l.principal,0));},0);
@@ -60235,6 +60280,7 @@ sim.loanAnnualIncome=loanAnnualIncome;sim.surrenderValueOf=surrenderValueOf;sim.
 sim.loanExternalDebt=loanExternalDebt;sim.loanAnnualDebtService=loanAnnualDebtService;sim.loanDebtSummary=loanDebtSummary;
 sim.loanMonthlyPayOf=loanMonthlyPayOf;sim.loanRateOf=loanRateOf;sim.loanLimitOf=loanLimitOf;sim.loanPrepayFee=loanPrepayFee;sim.loanRateText=loanRateText;
 sim.loanQuotePre=loanQuotePre;sim.loanScreenScore=loanScreenScore;sim.loanScreen=loanScreen;sim.loanQuote=loanQuote;sim.loanQuoteAll=loanQuoteAll;sim.loanProductsFor=loanProductsFor;
+sim.doctorLoanStatus=doctorLoanStatus;sim.parttimeReqOk=parttimeReqOk;sim.tutorHourlyOf=tutorHourlyOf;sim.parttimeHourlyOf=function(s,pt){const r=parttimeReqOk(s,pt);return r.ok?r.hourly:0;};
 sim.loanApply=loanApply;sim.loanDisburse=loanDisburse;sim.loanRepay=loanRepay;sim.loanPrepayQuote=loanPrepayQuote;sim.loanPrepay=loanPrepay;
 sim.loanExtendQuote=loanExtendQuote;sim.loanExtend=loanExtend;sim.loanOverdraftUse=loanOverdraftUse;sim.loanJoinMutual=loanJoinMutual;sim.loanDepositSync=loanDepositSync;
 sim.loanRefinanceQuote=loanRefinanceQuote;sim.loanRefinance=loanRefinance;
