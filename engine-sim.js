@@ -380,7 +380,7 @@ needs:{hunger:70,fatigue:75,stress:15,social:60},
 body:{heightCm:gender==='f'?162:175,weightKg:gender==='f'?55:68,intakeToday:0,burnToday:0,type:'표준'},
 edu:{
 stage:'preschool',degree:'none',electives:[],mastery:{},exams:[],afterSchool:'none',
-schoolDays:0,gpa:0,gpaCount:0,univMonths:0,major:null,tuitionPaid:0,penalties:0,
+schoolDays:0,gpa:0,gpaCount:0,gpaW:0,univMonths:0,major:null,tuitionPaid:0,penalties:0,
 csat:null,csatBest:null,csatPrep:0,csatAttempts:0,csatNextAt:0,
 gradKind:null,gradMonths:0,gradFunding:'scholarship',gradTuitionPaid:0,gradPayTotal:0,gradAt:0
 },
@@ -3683,11 +3683,17 @@ let allAplus=true;
 subs.forEach(function(id){if((scores[id]||0)<95)allAplus=false;});
 p.edu.exams.push({y:d.y,m:d.m,d:d.d,kind:kind,avg:avg,scores:scores,allAplus:allAplus});
 if(p.edu.exams.length>16)p.edu.exams.shift();
-p.edu.gpa=Math.round(((p.edu.gpa*p.edu.gpaCount)+avg)/(p.edu.gpaCount+1)*10)/10;
+/* [B270] 내신 가중 누적 — 초등 40% · 중등 80% · 고등 100% (초등 시험이 고교 내신에 1:1로 누적되던 함정 완화) */
+const _gpaStage=(curStage(s)||{}).stage;
+const _gpaW=(_gpaStage==='elem')?0.4:(_gpaStage==='mid'?0.8:1);
+const _gpaPrevW=(typeof p.edu.gpaW==='number'&&p.edu.gpaW>0)?p.edu.gpaW:(p.edu.gpaCount||0);
+const _gpaNextW=_gpaPrevW+_gpaW;
+p.edu.gpa=Math.round((((p.edu.gpa||0)*_gpaPrevW)+avg*_gpaW)/_gpaNextW*10)/10;
+p.edu.gpaW=_gpaNextW;
 p.edu.gpaCount++;
 addStat(p,'knowledge',avg*0.004);
 p.needs.stress=clamp(p.needs.stress+6,0,100);
-pushFeed(s,kind+' 결과: 평균 '+avg+'점 · 누적 내신 '+p.edu.gpa+'점',avg>=80?'good':'info');
+pushFeed(s,kind+' 결과: 평균 '+avg+'점 · 누적 내신 '+p.edu.gpa+'점 (초 40%·중 80%·고 100% 가중)',avg>=80?'good':'info');
 }
 function onBirthday(s,d){
 const p=s.player;
@@ -3700,7 +3706,7 @@ if(ns.stage==='elem'){pushFeed(s,'초등학교에 입학했습니다.','info');}
 else if(ns.stage==='mid'){
 if(!Array.isArray(p.edu.electives))p.edu.electives=[];
 pushFeed(s,'중학교에 입학했습니다. 선택 과목을 정할 수 있습니다.','info');
-}else if(ns.stage==='high'){pushFeed(s,'고등학교에 입학했습니다.','info');}
+}else if(ns.stage==='high'){pushFeed(s,'고등학교에 입학했습니다. 내신은 초 40%·중 80%·고 100% 가중으로 누적돼 고교 시험 비중이 가장 큽니다.','info');}
 else if(ns.stage==='grad'){
 p.edu.stage='grad';p.edu.degree='highschool';
 pushFeed(s,'고등학교를 졸업했습니다. 이제 대학 진학이나 사회 진출을 선택할 수 있습니다.','good');
@@ -6922,7 +6928,9 @@ return fail('수능은 연 1회 시행입니다 — 다음 응시까지 '+left+'
 }
 if(p.currentAct)finishCurrentAct();
 const rd=csatReadiness(s);
-const roll=clamp(rd.readiness+rndn()*6,0,100);
+/* [B270] 고준비도(≥95) 구간 난수 축소 — 95→×0.20 · 98→×0.08 · 100→×0.04 (준비도 99.5에서도 2등급이 떠 재수하던 과도한 운빨 완화) */
+const _csatNoiseK=(rd.readiness>=95)?clamp((100-rd.readiness)/25,0.04,1):1;
+const roll=clamp(rd.readiness+rndn()*6*_csatNoiseK,0,100);
 const pct=csatPercentileOf(roll);
 const grade=csatGradeOf(pct);
 const std=Math.round(100+pct*1.0);
@@ -26400,7 +26408,7 @@ name:child.name,gender:child.gender,tierId:heirTierId,countryId:old.countryId,gr
 stats:stats,traits:['가문 승계 '+s.generation+'세'],alive:true,death:null,
 needs:{hunger:70,fatigue:75,stress:15,social:60},
 body:{heightCm:child.gender==='f'?162:175,weightKg:child.gender==='f'?55:68,intakeToday:0,burnToday:0,type:'표준'},
-edu:{stage:estage,degree:degree,degrees:hpB170.degrees,electives:[],mastery:{},exams:[],afterSchool:'none',schoolDays:0,gpa:gs.gpa,gpaCount:gs.gpaCount,univMonths:0,major:null,tuitionPaid:0},
+edu:{stage:estage,degree:degree,degrees:hpB170.degrees,electives:[],mastery:{},exams:[],afterSchool:'none',schoolDays:0,gpa:gs.gpa,gpaCount:gs.gpaCount,gpaW:gs.gpaCount,univMonths:0,major:null,tuitionPaid:0},
 job:(child&&child.job&&typeof child.job==='object')?child.job:null,parttime:null,                                  
 military:{status:'none',branch:null,startClock:null,endClock:null,qual:0},
 sports:{activeId:old.sports.activeId,prog:{},medals:{gold:0,silver:0,bronze:0},national:false,pension:0,pro:false},
@@ -27611,7 +27619,7 @@ function milServiceMonthsOf(s,branch){var sy=milCountrySys(s);var base=(sy&&sy.m
 function milStatusSettled(p){return!!(p&&p.military&&['done','exempt','serving','served'].indexOf(p.military.status)>=0);}
 function milEnlistQueueDrop(s){try{if(s&&Array.isArray(s.pending))s.pending=s.pending.filter(function(e){return!e||e.defId!=='military_enlist';});}catch(e){}}
 function milEnlistGuard(s2,p2){if(milStatusSettled(p2)){milEnlistQueueDrop(s2);return false;}return true;}
-function milClearDeferral(p2){if(!p2)return;if(!p2.flags)p2.flags={};p2.flags.militaryDeferred=false;p2.flags.deferredUntilAge=0;p2.flags.militaryDeferUntilClock=0;p2.flags.militaryEvent=true;}
+function milClearDeferral(p2){if(!p2)return;if(!p2.flags)p2.flags={};p2.flags.militaryDeferred=false;p2.flags.deferredUntilAge=0;p2.flags.militaryDeferUntilClock=0;p2.flags.militaryEvent=true;p2.flags.milMedLicReleaseB270=false;}
 function milSetServing(s2,p2,branch,months,extra){if(!milEnlistGuard(s2,p2))return false;var st=s2.clock;var m={status:'serving',branch:branch,startClock:st,endClock:st+Math.round(months*30.44*DAY_MIN)};if(extra)Object.keys(extra).forEach(function(k){m[k]=extra[k];});p2.military=m;milClearDeferral(p2);return true;}
 function milSetExempt(s2,p2,reason){if(!milEnlistGuard(s2,p2))return false;p2.military={status:'exempt',branch:'exempt',startClock:null,endClock:null,exemptReason:reason||'신체검사'};milClearDeferral(p2);return true;}
 function milMedLicense(p){try{if(hasCert(p,'doctor_lic')||(p&&p.job&&p.job.id==='doctor'))return 'doctor';if(hasCert(p,'dentist_lic')||(p&&p.job&&p.job.id==='dentist'))return 'dentist';if(hasCert(p,'hanui_lic')||(p&&p.job&&p.job.id==='hanui'))return 'hanui';}catch(e){}return null;}
@@ -27662,10 +27670,38 @@ if(r&&r.ok){if((r.added||0)>0)m.rewardGrantAt=s.clock;return true;}
 }catch(e){}
 return false;
 }
+/* [B270] 의·치·한 6년제 학업 연기 자동 연장 — 재학·면허 전에는 졸업(면허) 시점까지 재통지 보류, 면허 취득 후 즉시 재통지(군의관·공보의·현역 선택) */
+function milMedDeferMajorsB270(){return ['medical','dental','oriental'];}
+function milMedDeferStateB270(s,p){
+try{
+if(!milIsKR(s))return null;
+var ed=(p&&p.edu)||{};var meds=milMedDeferMajorsB270();
+var mj=ed.major?(L.MAJOR_MAP[ed.major]||null):null;
+var enrolled=!!(ed.stage==='univ'&&!ed.academy&&ed.major&&meds.indexOf(ed.major)>=0&&(!mj||(+mj.years||0)>=6));
+if(enrolled)return 'hold';
+var holder=false;
+var ds=Array.isArray(ed.degrees)?ed.degrees:[];
+holder=ds.some(function(dg){return dg&&dg.degree==='bachelor'&&meds.indexOf(dg.majorId)>=0&&(+dg.years||0)>=6;});
+if(!holder&&ed.degree==='univ'&&meds.indexOf(ed.major)>=0)holder=true;
+if(!holder)return null;
+return milMedLicense(p)?'licensed':'hold';
+}catch(eMds){return null;}
+}
+function milMedDeferAutoExtendB270(s,p){
+var st=milMedDeferStateB270(s,p);if(!st)return;
+var f=p.flags||(p.flags={});
+if(st==='hold'){
+var lim=milDeferLimitOf(s);
+if((f.deferredUntilAge||0)<lim){f.deferredUntilAge=lim;pushFeed(s,'🎖️ 의대·치대·한의대 6년제 학업 연기 자동 연장 — 졸업·면허 취득 시점(만 '+lim+'세)까지 입영이 연기됩니다. 면허 취득 후 군의관·공보의·현역 선택 통지서가 발부됩니다.','info');}
+}else if(st==='licensed'){
+if(f.deferredUntilAge!==18){f.deferredUntilAge=18;f.milMedLicReleaseB270=true;}
+}
+}
 function militaryDeferTick(s){
 var p=s&&s.player;if(!p||!p.military)return;
 var f=p.flags||{};
-if(p.military.status!=='none'){if(f.militaryDeferred){f.militaryDeferred=false;f.deferredUntilAge=0;f.militaryDeferUntilClock=0;}return;}                                         
+if(p.military.status!=='none'){if(f.militaryDeferred){f.militaryDeferred=false;f.deferredUntilAge=0;f.militaryDeferUntilClock=0;}return;}
+if(f.militaryDeferred&&!f.militaryEvent24){try{milMedDeferAutoExtendB270(s,p);}catch(eMdB270){}}                                         
                                                                 
 if(milDraftAgeOver(ageOf(s))){if(milAgeOverExemptIfDue(s,p))return;try{milClearDeferral(p);milEnlistQueueDrop(s);}catch(eAgeDf){}return;}
 if(!f.militaryDeferred||f.militaryEvent24)return;
@@ -27705,7 +27741,7 @@ title:'징병 검사 통지서',
 text:function(params){
 const s=S(),p=s.player;const cn=milCountryName(s);
 if(params&&params.heirReturn)return'승계한 후계자('+(params.age||Math.floor(ageOf(s)))+'세 '+(p.gender==='f'?'여성':'남성')+') — '+cn+' 병역 의무를 마치지 않았습니다(미필). 어떻게 할까요?';                
-if(params&&params.deferredReturn){var da=(p.flags&&p.flags.deferredUntilAge)?('(만 '+p.flags.deferredUntilAge+'세)'):'';return cn+' 남성 — 입영 연기 기간이 만료되어'+da+' 병역 의무 통지서가 다시 발부되었습니다. 어떻게 할까요?';}
+if(params&&params.deferredReturn){if(p.flags&&p.flags.milMedLicReleaseB270)return cn+' 남성 — 의·치·한 면허를 취득해 학업 연기가 종료되었습니다. 군의관·공보의·현역 중 복무 형태를 선택할 수 있는 병역 의무 통지서가 발부되었습니다. 어떻게 할까요?';var da=(p.flags&&p.flags.deferredUntilAge)?('(만 '+p.flags.deferredUntilAge+'세)'):'';return cn+' 남성 — 입영 연기 기간이 만료되어'+da+' 병역 의무 통지서가 다시 발부되었습니다. 어떻게 할까요?';}
 return cn+' 남성 18세 — 병역 의무가 시작됩니다. 어떻게 할까요?';
 },
 choices:function(params){
@@ -62247,7 +62283,7 @@ if(m.status&&m.status!=='none')return 0;
 if(!p.flags)p.flags={};
 var f=p.flags;
 var age=ageOf(s);if(!(age>=18))return 0;
-                                                               
+if(f.militaryDeferred&&!f.militaryEvent24){try{milMedDeferAutoExtendB270(s,p);}catch(eMdB270b){}}
 if(milDraftAgeOver(age)){milAgeOverExemptIfDue(s,p);return 0;}
 if(typeof f.militaryDeferUntilClock==='number'&&f.militaryDeferUntilClock>0&&s.clock<f.militaryDeferUntilClock)return 0;
 var isF=p.gender==='f';
