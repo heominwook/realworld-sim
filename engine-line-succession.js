@@ -339,6 +339,7 @@ function giveBlockReason(s,pp,seat,node){
  }
  var holder=topSeatHolder(s,pp,seat,node.uid);
  if(holder)return 'Lv.'+seat.level+' 최고직급 자리는 1인만 — 이미 '+holder.name+' 재직 중';
+ try{var _HC=root.RW_LINE_HEADCOUNT;if(_HC&&_HC.blockReason){var _hb=_HC.blockReason(s,pseudoCareerOfSeat(seat,node.uid),seat.level,node.uid);if(_hb)return _hb;}}catch(eHc){} /* [B281] 빈 자리 승계도 목표 직급 정원(TO) 안에서만 — 정원 마감 시 차단 */
  return '';
 }
 

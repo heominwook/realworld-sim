@@ -70,6 +70,13 @@ function rankNameAt(t,lv){if(!t||!t.steps)return '';return t.steps[clamp(lv,1,t.
 function collectSubtree(pp,uid){try{var lc=LC();if(lc&&lc._t&&lc._t.collectSubtree)return lc._t.collectSubtree(pp,uid);}catch(e){}return [];}
 function careerLabelOf(c){try{var lc=LC();if(lc&&lc.careerLabel)return lc.careerLabel(c)||'';}catch(e){}return '';}
 function careerOf(node){try{var lc=LC();if(lc&&lc.careerOf)return lc.careerOf(node);}catch(e){}return null;}
+/* [B281] 대상 기업·기관 정원(TO) 훅 — engine-line-headcount.js 단일 소스(없으면 무동작) */
+function hcProbe(sp){sp=sp||{};var c={track:sp.track,entity:sp.entityId||null,level:1,hiredAt:0};
+ if(sp.track==='corp'){c.corpId=sp.entityId||null;c.corpName=sp.entityName||null;c.corpKind='company';c.cat=sp.cat||null;c.ev=276;}
+ else if(sp.track==='pubcorp'){c.corpId=sp.entityId||null;c.corpName=sp.entityName||null;c.corpKind='org';c.jobId=(sp.jobId!=null?sp.jobId:(sp.entityId||null));c.ev=276;}
+ return c;}
+function hcBlock(s,sp,level,uid){try{var HC=root.RW_LINE_HEADCOUNT;if(HC&&HC.blockReason)return HC.blockReason(s,hcProbe(sp),level,uid)||'';}catch(e){}return '';}
+function hcLineHtml(s,sp){try{var HC=root.RW_LINE_HEADCOUNT;if(HC&&HC.lineFor)return HC.lineFor(s,hcProbe(sp),{});}catch(e){}return '';}
 
 /* ─────────────────────────── 직급·비용·확률 ─────────────────────────── */
 /* Lv.4~5(사장·임원)일수록 비용 효율↑ — Lv.3 1.00 · Lv.4 0.85 · Lv.5 0.70 */
@@ -257,6 +264,8 @@ function specialHire(s,opts){
  }
  var block=candBlockReason(s,pp,sp,node,kind);
  if(block)return fail('🚫 '+block);
+ var _hc=hcBlock(s,sp,level,node.uid); /* [B281] 목표 직급 정원(TO) 마감 — 비용 차감 전 차단(추천·비리 공통) */
+ if(_hc){try{if(root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT.bumpStat){root.RW_LINE_HEADCOUNT.bumpStat(pp,'specialBlocks',1);root.RW_LINE_HEADCOUNT.bumpStat(pp,'blocked',1);}}catch(eHb){}return fail('🚫 '+_hc);}
  var now=s.clock||0;
  var cost=(kind==='referral')?referralCost(s,sp,node):parachuteCost(s,sp,node,level);
  if((p.cash||0)<cost)return fail('자금 부족 — 필요 '+fmtWon(cost)+' (보유 '+fmtWon(p.cash||0)+')');
@@ -368,14 +377,19 @@ function candRowHtml(s,sp,node,now){
  h+='<div class="lsp-opts">';
  var rcDays=refCooldownDays(node,now);
  var rcost=referralCost(s,sp,node),rch=referralChance(s,sp,node);
+ var hcFull1='',hcFull2='';try{if(root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT.blockReason){hcFull1=root.RW_LINE_HEADCOUNT.blockReason(s,hcProbe(sp),1,node.uid)||'';hcFull2=root.RW_LINE_HEADCOUNT.blockReason(s,hcProbe(sp),2,node.uid)||'';}}catch(eHcF){}
  if(rcDays>0){
   h+='<button type="button" class="chip sm" disabled data-lsp-cd="1" title="'+esc('추천 특채 쿨다운 D-'+rcDays+'일')+'">🤝 추천 특채 쿨다운 D-'+rcDays+'</button>';
+ }else if(hcFull1){
+  h+='<button type="button" class="chip sm" disabled data-lsp-full="1" data-lsp-full-lv="1" title="'+esc('정원 마감 — '+hcFull1)+'">🤝 추천 특채 · 🚫 '+esc(hcFull1)+'</button>'; /* [B281] Lv.1 정원 마감 */
  }else{
   h+='<button type="button" class="chip sm" data-a="pxAct" data-k="lspHire" data-sponsor="'+sup+'" data-suid="'+suid+'" data-uid="'+uid+'" data-kind="referral" data-level="1" title="'+esc('추천 특채(합법) · 추천비 '+fmtWon(rcost)+' · 합격률 '+Math.round(rch*100)+'% · 노출도 변화 0 · 불합격 시 '+REF_CD_DAYS+'일 쿨다운 · 합격 시 Lv.1 신입 입사')+'">🤝 추천 특채 · '+esc(fmtWon(rcost))+' · '+Math.round(rch*100)+'% · 노출 0</button>';
  }
  for(var lv=1;lv<=MAX_SPEC_LEVEL;lv++){
   if(lv>=(sp.level||1)||lv>=ABSOLUTE_TOP_LEVEL)continue;
   var pcost=parachuteCost(s,sp,node,lv),pch=parachuteChance(s,sp,node,lv),pexp=paraExposureAdd(sp,lv);
+  var _hf=(lv===1?hcFull1:hcFull2);
+  if(_hf){h+='<button type="button" class="chip sm" disabled data-lsp-full="1" data-lsp-full-lv="'+lv+'" title="'+esc('정원 마감 — '+_hf)+'">🕵️ 비리 특채 Lv.'+lv+' · 🚫 '+esc(_hf)+'</button>';continue;} /* [B281] 목표 직급 정원 마감 */
   var lbl='🕵️ 비리 특채 '+(lv>=2?('Lv.'+lv+' 경력직'):('Lv.'+lv+' 신입'))+' · '+fmtWon(pcost)+' · '+Math.round(pch*100)+'% · 노출 +'+pexp;
   h+='<button type="button" class="chip sm px-danger" data-a="pxAct" data-k="lspHire" data-sponsor="'+sup+'" data-suid="'+suid+'" data-uid="'+uid+'" data-kind="parachute" data-level="'+lv+'" title="'+esc('비리 특채(낙하산) · 공작비 '+fmtWon(pcost)+' · 성공률 '+Math.round(pch*100)+'% · 발동 즉시 노출도 +'+pexp+' · 적발 시 파면 + '+REHIRE_BAN_DAYS+'일 재취업 금지 + 노출도 +'+EXP_DETECT_ADD+' 추가 · Lv.'+ABSOLUTE_TOP_LEVEL+' 불가')+'">'+esc(lbl)+'</button>';
  }
@@ -395,6 +409,7 @@ function nodeChipsHtml(s,pp,node){
   var h='<details class="lsp-pick" data-lsp-pick="'+esc(node.uid)+'"><summary class="chip sm">🤝 하위 특채 초대 ('+cands.length+')</summary><div class="lsp-body">';
   h+='<div class="lsp-note">'+esc(sp.label)+' — 같은 라인 미취업 하위 심복을 '+esc(sp.entityName)+'에 특채로 초대합니다</div>';
   h+='<div class="lsp-note">🤝 추천 특채(합법): 추천비 소액 · 노출도 0 · 불합격 가능('+REF_CD_DAYS+'일 쿨다운) → Lv.1 신입 · 🕵️ 비리 특채(낙하산): 공작비↑ · 발동 즉시 노출도↑ · 적발 시 파면+'+REHIRE_BAN_DAYS+'일 재취업 금지+노출 +'+EXP_DETECT_ADD+' 추가 · 최대 Lv.'+MAX_SPEC_LEVEL+' 경력직(Lv.'+ABSOLUTE_TOP_LEVEL+' 불가)</div>';
+  h+=hcLineHtml(s,sp); /* [B281] 특채 목적지 기관·기업 직급별 정원(TO) */
   for(var i=0;i<cands.length&&i<MAX_UI_CAND;i++)h+=candRowHtml(s,sp,cands[i],now);
   if(cands.length>MAX_UI_CAND)h+='<div class="lsp-note">외 '+(cands.length-MAX_UI_CAND)+'명 — 차수·능력 순 상위 '+MAX_UI_CAND+'명만 표시</div>';
   h+='</div></details>';
@@ -412,6 +427,7 @@ function panelHtml(s){
   var now=(s&&s.clock)||0;
   var h='<details class="lsp-sec" data-lsp-sec="1" id="lsp280-sec"><summary class="lsp-sum"><span>🤝 본체 특채 초대</span><span class="tag good">'+esc(sp.label)+'</span><span class="tag" data-lsp-cand-n="'+cands.length+'">후보 '+cands.length+'</span><span class="tag" data-lsp-stats="1">추천 '+st.stats.referralOk+' · 낙하산 '+st.stats.parachuteOk+' · 적발 '+st.stats.detected+'</span></summary><div class="lsp-body">';
   h+='<div class="lsp-note">본체가 재직 중인 '+esc(sp.entityName)+'에 내 라인 미취업 하위 심복(2~5차 우선)을 특채로 초대합니다 — 🤝 추천 특채(합법 · 노출 0 · '+REF_CD_DAYS+'일 쿨다운) · 🕵️ 비리 특채(낙하산 · 최대 Lv.'+MAX_SPEC_LEVEL+' 경력직 · 발동 즉시 노출도↑ · 적발 시 파면+'+REHIRE_BAN_DAYS+'일 재취업 금지)</div>';
+  h+=hcLineHtml(s,sp); /* [B281] 특채 목적지 기관·기업 직급별 정원(TO) */
   if(!cands.length)h+='<div class="lsp-sub">초대할 미취업 라인 심복이 없습니다 — 하위 심복을 영입하면 목록에 표시됩니다.</div>';
   for(var i=0;i<cands.length&&i<MAX_UI_CAND;i++)h+=candRowHtml(s,sp,cands[i],now);
   if(cands.length>MAX_UI_CAND)h+='<div class="lsp-note">외 '+(cands.length-MAX_UI_CAND)+'명 — 차수·능력 순 상위 '+MAX_UI_CAND+'명만 표시</div>';

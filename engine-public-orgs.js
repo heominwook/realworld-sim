@@ -1,7 +1,7 @@
 /* [B277] 🏛️ 현실 공공기관 300+곳 전수 카탈로그 — 본체 커리어(p.job) + 내 라인(engine-line-career) 양방향
  * - 데이터: 기획재정부 「공공기관 지정현황」 공개 목록(2026) 기반 실제 대한민국 공공기관 354곳
  *   (공기업 30 · 준정부기관 61 · 기타공공기관 263 — 기존 심화 16곳 포함·연결, 누락된 실제 기관만 신규 등록)
- * - 신규 기관은 공통 경량 7직급 래더(신입사원(NCS 공채) → 대리 → 과장 → 차장 → 부장 → 본부장·상임이사 → 사장·이사장/기관장)
+ * - 신규 기관은 공통 경량 7직급 래더(신입사원(NCS 공채) → 대리 → 과장 → 차장 → 부장(지사장) → 본부장(지역본부장) → 사장(기관장))
  *   로 L.JOB_MAP 에만 경량 등록(기존 직업 디렉터리 L.JOBS 미삽입 → 스크롤·렌더 폭주 0)
  * - UI: 커리어 → 취업·기업 → 🏛️ 공공기관 탭의 「🏛️ 전체 공공기관 디렉터리 (N곳)」 접힘 카드
  *   (분야 칩·유형 칩·기관명 검색·입사 지원·전보·내 라인 소속 표시)
@@ -20,7 +20,7 @@
   var DEEP = { ex: 'ex', lh: 'lh', korail: 'korail', iiac: 'iiac', kepco: 'kepco', kwater: 'kwater', kogas: 'kogas', knoc: 'knoc', kdic: 'kdic', kamco: 'kamco', hug: 'hug', kdb: 'kdb', nps: 'nps', nhis: 'nhis', kcomwel: 'kcomwel', port_corp: 'port_corp' };
   var PAY = { S: 3850000, A: 3600000, B: 3350000, C: 3150000, D: 2950000 };
   var KNOW = { S: 52, A: 48, B: 45, C: 42, D: 40 };
-  var RANK_NAMES = ['신입사원(NCS 공채)', '대리', '과장', '차장', '부장', '본부장·상임이사', '사장·이사장/기관장'];
+  var RANK_NAMES = ['신입사원(NCS 공채)', '대리', '과장', '차장', '부장(지사장)', '본부장(지역본부장)', '사장(기관장)'];
   var RANK_MULT = [1, 1.22, 1.55, 1.80, 2.10, 2.65, 3.70];
   var RANK_MONTHS = [24, 36, 42, 48, 54, 60, null];
   var FIELD_MAJORS = {
@@ -263,7 +263,7 @@
     var more = matches > shown ? '<button type="button" class="btn full" id="pbo-more" data-a="pboAct" data-k="more">더 보기 (+' + PAGE + '곳)</button>' : '<button type="button" class="btn full" id="pbo-more" data-a="pboAct" data-k="more" style="display:none">더 보기</button>';
     var h = '';
     h += '<div class="card pbo-dir" id="pbo-dir" data-sec-key="pbo-dir" data-sec-title="🏛️ 전체 공공기관 디렉터리 (' + ORGS.length + '곳)" data-sec-sum="공기업·준정부·기타 · 분야·검색·입사 지원">';
-    h += '<div class="pbo-note">실제 기획재정부 공공기관 지정 현황(2026) 기반 <b>' + ORGS.length + '곳</b> — 공기업 ' + TYPE_COUNTS['공기업'] + ' · 준정부기관 ' + TYPE_COUNTS['준정부기관'] + ' · 기타공공기관 ' + TYPE_COUNTS['기타공공기관'] + '. 기존 심화 16곳은 해당 직군으로 연결되고, 신규 기관은 공통 7직급 래더(신입사원(NCS 공채) → 대리 → 과장 → 차장 → 부장 → 본부장·상임이사 → 사장·이사장/기관장)로 입사·승진·월급·퇴직·전보할 수 있습니다.</div>';
+    h += '<div class="pbo-note">실제 기획재정부 공공기관 지정 현황(2026) 기반 <b>' + ORGS.length + '곳</b> — 공기업 ' + TYPE_COUNTS['공기업'] + ' · 준정부기관 ' + TYPE_COUNTS['준정부기관'] + ' · 기타공공기관 ' + TYPE_COUNTS['기타공공기관'] + '. 기존 심화 16곳은 해당 직군으로 연결되고, 신규 기관은 공통 7직급 래더(신입사원(NCS 공채) → 대리 → 과장 → 차장 → 부장(지사장) → 본부장(지역본부장) → 사장(기관장))로 입사·승진·월급·퇴직·전보할 수 있습니다.</div>';
     h += '<div class="pbo-chips" role="group" aria-label="기관 유형 필터">' + typeChipsHtml() + '</div>';
     h += '<div class="pbo-chips" role="group" aria-label="분야 필터">' + fieldChipsHtml(false) + '</div>';
     h += '<input type="text" id="pbo-q" class="sel pbo-q" data-sf="pboQ" placeholder="🔎 기관명·부처·지역·분야 검색" value="' + escH(UI_ST.q) + '" autocomplete="off" inputmode="search">';

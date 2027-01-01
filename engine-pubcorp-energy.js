@@ -59,11 +59,11 @@ var JOB_DEFS=[
   {name:'신입사원 (NCS 공채 · 송배전 현장)',salary:3700000,months:24},
   {name:'대리 (지사 설비·전력수급)',salary:4550000,months:36},
   {name:'과장 (요금·계통운영)',salary:5750000,months:42,perk:'전기요금 조정·계통연계·수급 경보 대응'},
-  {name:'처장 (본부장 — 송배전·경영기획)',salary:7600000,months:48,perk:'송배전망 투자·한전채/적자 관리·경영평가 총괄'},
+  {name:'차장 (송배전·경영기획)',salary:7600000,months:48,perk:'송배전망 투자·한전채/적자 관리·경영평가 총괄'},
   {name:'상임이사 (배전·영업 총괄)',salary:9800000,months:48,perk:'전사 요금·투자 의사결정'},
   {name:'사장 (기관장)',salary:13500000,months:null,perk:'공기업 경영 총괄 — 전력요금·투자·에너지 정책 결정'}
  ],
- desc:'신입사원→대리→과장→처장→상임이사→사장 · NCS 공채 · 송배전망 증설·산업용/주택용 전기요금 조정·전력수급 경보 대응·원자력/재생에너지 계통연계·누적적자/한전채 관리'},
+ desc:'신입사원→대리→과장→차장→상임이사→사장 · NCS 공채 · 송배전망 증설·산업용/주택용 전기요금 조정·전력수급 경보 대응·원자력/재생에너지 계통연계·누적적자/한전채 관리'},
 {id:'kwater',name:'한국수자원공사 (K-water · 댐·광역상수도)',cat:'공공기관',publicExam:true,kcalPerHour:22,
  req:{minAge:19,edu:'high',stats:{knowledge:50}},
  majors:['civil','environment','earth','urban','arch_eng','business','economics','public_admin','agri'],
@@ -72,11 +72,11 @@ var JOB_DEFS=[
   {name:'신입사원 (NCS 공채 · 댐·정수장)',salary:3650000,months:24},
   {name:'대리 (지사 수자원관리)',salary:4500000,months:36},
   {name:'과장 (댐운영·수도사업)',salary:5700000,months:42,perk:'댐 건설·방류·광역상수도 요금·가뭄/홍수 대응'},
-  {name:'처장 (지역본부장)',salary:7550000,months:48,perk:'친수구역(수변도시) 개발·수력발전 사업 총괄'},
+  {name:'차장 (지역본부)',salary:7550000,months:48,perk:'친수구역(수변도시) 개발·수력발전 사업 총괄'},
   {name:'상임이사 (수자원·환경 총괄)',salary:9750000,months:48,perk:'전사 수자원·방재 투자 의사결정'},
   {name:'사장 (기관장)',salary:13400000,months:null,perk:'공기업 경영 총괄 — 댐·수도·친수구역 정책 결정'}
  ],
- desc:'신입사원→대리→과장→처장→상임이사→사장 · NCS 공채 · 다목적댐 건설/방류·광역상수도 요금·친수구역(수변도시) 개발·가뭄/홍수 방재·수력발전'},
+ desc:'신입사원→대리→과장→차장→상임이사→사장 · NCS 공채 · 다목적댐 건설/방류·광역상수도 요금·친수구역(수변도시) 개발·가뭄/홍수 방재·수력발전'},
 {id:'kogas',name:'한국가스공사 (KOGAS · LNG 도입·주배관망)',cat:'공공기관',publicExam:true,kcalPerHour:23,
  req:{minAge:19,edu:'high',stats:{knowledge:52}},
  majors:['chemical_eng','ee','mech','industrial','economics','business','intl_trade','environment'],
@@ -85,11 +85,11 @@ var JOB_DEFS=[
   {name:'신입사원 (NCS 공채 · LNG기지·배관)',salary:3750000,months:24},
   {name:'대리 (LNG 도입·수급)',salary:4600000,months:36},
   {name:'과장 (도입계약·도매요금)',salary:5800000,months:42,perk:'해외 LNG 장기 도입계약·도매요금 조정'},
-  {name:'처장 (본부장 — 배관망·비축기지)',salary:7650000,months:48,perk:'주배관망 확장·LNG 비축기지·해외 자원개발 지분 총괄'},
+  {name:'차장 (배관망·비축기지)',salary:7650000,months:48,perk:'주배관망 확장·LNG 비축기지·해외 자원개발 지분 총괄'},
   {name:'상임이사 (가스사업 총괄)',salary:9850000,months:48,perk:'전사 가스 도입·요금 의사결정'},
   {name:'사장 (기관장)',salary:13500000,months:null,perk:'공기업 경영 총괄 — LNG 도입·가스요금 정책 결정'}
  ],
- desc:'신입사원→대리→과장→처장→상임이사→사장 · NCS 공채 · 해외 LNG 장기 도입계약·주배관망 확장·LNG 비축기지·도매요금 조정·해외 자원개발 지분'},
+ desc:'신입사원→대리→과장→차장→상임이사→사장 · NCS 공채 · 해외 LNG 장기 도입계약·주배관망 확장·LNG 비축기지·도매요금 조정·해외 자원개발 지분'},
 {id:'knoc',name:'한국석유공사 (KNOC · 비축유·유전)',cat:'공공기관',publicExam:true,kcalPerHour:23,
  req:{minAge:19,edu:'high',stats:{knowledge:50}},
  majors:['earth','chemical_eng','ee','mech','industrial','economics','business','intl_trade','materials'],
@@ -98,11 +98,11 @@ var JOB_DEFS=[
   {name:'신입사원 (NCS 공채 · 비축기지·유전)',salary:3750000,months:24},
   {name:'대리 (비축·수급관리)',salary:4600000,months:36},
   {name:'과장 (비축유·시추사업)',salary:5800000,months:42,perk:'전략비축유 비축/방출·유가 급등락 대응'},
-  {name:'처장 (본부장 — 해외사업·유통)',salary:7650000,months:48,perk:'동해/해외 유전 시추·석유제품 유통 안정 총괄'},
+  {name:'차장 (해외사업·유통)',salary:7650000,months:48,perk:'동해/해외 유전 시추·석유제품 유통 안정 총괄'},
   {name:'상임이사 (석유사업 총괄)',salary:9850000,months:48,perk:'전사 비축·시추·지분 투자 의사결정'},
   {name:'사장 (기관장)',salary:13500000,months:null,perk:'공기업 경영 총괄 — 비축유·유가 안정·에너지 안보 정책 결정'}
  ],
- desc:'신입사원→대리→과장→처장→상임이사→사장 · NCS 공채 · 전략비축유 비축/방출·동해/해외 유전 시추·석유제품 유통 안정·유가 급등락 대응'}
+ desc:'신입사원→대리→과장→차장→상임이사→사장 · NCS 공채 · 전략비축유 비축/방출·동해/해외 유전 시추·석유제품 유통 안정·유가 급등락 대응'}
 ];
 
                                  
@@ -122,7 +122,7 @@ function PW(o){
 var POWERS=[
                    
  PW({id:'kepco.field',job:'kepco',minRank:0,directRank:0,name:'송배전 설비 현장점검',icon:'⚡',desc:'안전지수 +3 · 경영평가 점수 +0.8 · 실적 +6 · 스트레스 +3',cdDays:14,effects:[{k:'perf',v:6},{k:'stress',v:3}],op:'kepco_field'}),
- PW({id:'kepco.grid',job:'kepco',minRank:1,directRank:3,approvalLabel:'처장',name:'송배전망 증설·계통 보강',icon:'🔌',desc:'전력 예비율 +1.5%p · 경영평가 +3.2 · 부채 +0.25조원 · 반도체 업종 +0.3% (60일) · 실적 +10',cdDays:120,effects:[{k:'perf',v:10}],op:'kepco_grid'}),
+ PW({id:'kepco.grid',job:'kepco',minRank:1,directRank:3,approvalLabel:'차장',name:'송배전망 증설·계통 보강',icon:'🔌',desc:'전력 예비율 +1.5%p · 경영평가 +3.2 · 부채 +0.25조원 · 반도체 업종 +0.3% (60일) · 실적 +10',cdDays:120,effects:[{k:'perf',v:10}],op:'kepco_grid'}),
  PW({id:'kepco.renew',job:'kepco',minRank:1,directRank:2,approvalLabel:'과장',name:'재생에너지 계통연계 확대',icon:'🌞',desc:'재생 비중 +2.5 · 예비율 +0.6%p · 경영평가 +2.2 · 내 구역 지지율 +1 · 실적 +8',cdDays:90,effects:[{k:'perf',v:8}],op:'kepco_renew'}),
  PW({id:'kepco.alert',job:'kepco',minRank:1,directRank:1,name:'전력수급 경보 대응(수요관리)',icon:'🚨',desc:'예비율 +2.2%p · 경영평가 +(예비율 8% 미만 시 +2.0 / 평시 +0.6) · 실적 +8 · 스트레스 +5',cdDays:30,effects:[{k:'perf',v:8},{k:'stress',v:5}],op:'kepco_alert'}),
  PW({id:'kepco.tariff_up',job:'kepco',minRank:2,directRank:4,approvalLabel:'상임이사',name:'산업용 전기요금 인상',icon:'💡',desc:'산업용 전기요금 지수 +0.04(상한 1.35) · 부채 −0.3조원 · 반도체·화학 업종 −0.6% (45일) · 내 구역 지지율 −1.2 · 실적 +8',cdDays:150,effects:[{k:'perf',v:8}],op:'kepco_tariff_up'}),
@@ -131,7 +131,7 @@ var POWERS=[
  PW({id:'kepco.president',job:'kepco',minRank:5,directRank:5,name:'전력 정책 총괄(사장)',icon:'🏛️',desc:'예비율 +2%p · 재생 +3 · 부채 −0.5조원 · 경영평가 +4.5 · 내 구역 지지율 +1 · 반도체 +0.4% (60일) · 물가 −0.05% · 실적 +15',cdDays:240,effects:[{k:'perf',v:15}],op:'kepco_president'}),
                     
  PW({id:'kwater.field',job:'kwater',minRank:0,directRank:0,name:'댐·정수장 안전점검',icon:'💧',desc:'안전지수 +3 · 경영평가 +0.8 · 실적 +6 · 스트레스 +3',cdDays:14,effects:[{k:'perf',v:6},{k:'stress',v:3}],op:'kwater_field'}),
- PW({id:'kwater.dam',job:'kwater',minRank:1,directRank:3,approvalLabel:'처장',name:'다목적댐 건설·증고',icon:'🏗️',desc:'댐 저수지수 +4%p · 홍수위험 −5 · 경영평가 +3.2 · 부채 +0.3조원 · 실적 +10',cdDays:150,effects:[{k:'perf',v:10}],op:'kwater_dam'}),
+ PW({id:'kwater.dam',job:'kwater',minRank:1,directRank:3,approvalLabel:'차장',name:'다목적댐 건설·증고',icon:'🏗️',desc:'댐 저수지수 +4%p · 홍수위험 −5 · 경영평가 +3.2 · 부채 +0.3조원 · 실적 +10',cdDays:150,effects:[{k:'perf',v:10}],op:'kwater_dam'}),
  PW({id:'kwater.release',job:'kwater',minRank:1,directRank:1,name:'댐 방류·홍수 조절',icon:'🌊',desc:'홍수위험 −14 · 저수지수 −3%p · 내 구역 지지율 +1.2 · 경영평가 +1.5(홍수위험 60↑ 시 +2.5) · 실적 +8',cdDays:30,effects:[{k:'perf',v:8}],op:'kwater_release'}),
  PW({id:'kwater.drought',job:'kwater',minRank:1,directRank:1,name:'가뭄 대응(비상급수·저수지 준설)',icon:'🏜️',desc:'저수지수 +2.5%p · 가뭄지수 −8 · 경영평가 +1.2(저수지수 45 미만 시 +1.8) · 실적 +8 · 스트레스 +4',cdDays:45,effects:[{k:'perf',v:8},{k:'stress',v:4}],op:'kwater_drought'}),
  PW({id:'kwater.tariff_up',job:'kwater',minRank:2,directRank:4,approvalLabel:'상임이사',name:'광역상수도 요금 인상',icon:'🚰',desc:'광역상수도 요금 지수 +0.04(상한 1.35) · 부채 −0.15조원 · 내 구역 지지율 −1 · 농업·식품·건설 원가↑ · 실적 +8',cdDays:150,effects:[{k:'perf',v:8}],op:'kwater_tariff_up'}),
@@ -141,7 +141,7 @@ var POWERS=[
  PW({id:'kwater.president',job:'kwater',minRank:5,directRank:5,name:'수자원 정책 총괄(사장)',icon:'🏛️',desc:'저수지수 +5%p · 홍수위험 −8 · 가뭄 −15 · 경영평가 +4.5 · 내 구역 지지율 +1 · 부채 −0.3조원 · 실적 +15',cdDays:240,effects:[{k:'perf',v:15}],op:'kwater_president'}),
                    
  PW({id:'kogas.field',job:'kogas',minRank:0,directRank:0,name:'주배관망·LNG기지 점검',icon:'🔥',desc:'안전지수 +3 · 경영평가 +0.8 · 실적 +6 · 스트레스 +3',cdDays:14,effects:[{k:'perf',v:6},{k:'stress',v:3}],op:'kogas_field'}),
- PW({id:'kogas.lng_deal',job:'kogas',minRank:1,directRank:3,approvalLabel:'처장',name:'해외 LNG 장기 도입계약',icon:'🚢',desc:'계약 이행률 +8 · LNG 비축일수 +2일 · 도매요금 −0.02 · 경영평가 +3.0 · 부채 +0.2조원 · 실적 +10',cdDays:150,effects:[{k:'perf',v:10}],op:'kogas_lng_deal'}),
+ PW({id:'kogas.lng_deal',job:'kogas',minRank:1,directRank:3,approvalLabel:'차장',name:'해외 LNG 장기 도입계약',icon:'🚢',desc:'계약 이행률 +8 · LNG 비축일수 +2일 · 도매요금 −0.02 · 경영평가 +3.0 · 부채 +0.2조원 · 실적 +10',cdDays:150,effects:[{k:'perf',v:10}],op:'kogas_lng_deal'}),
  PW({id:'kogas.pipeline',job:'kogas',minRank:1,directRank:2,approvalLabel:'과장',name:'주배관망 확장',icon:'🛢️',desc:'배관망 지수 +6 · 안전 +1.5 · 경영평가 +2.2 · 부채 +0.3조원 · 실적 +8',cdDays:120,effects:[{k:'perf',v:8}],op:'kogas_pipeline'}),
  PW({id:'kogas.stock',job:'kogas',minRank:1,directRank:1,name:'LNG 비축기지 추가 비축',icon:'❄️',desc:'LNG 비축일수 +3일(상한 40일) · 경영평가 +1.2(LNG 10일 미만 시 +1.6) · 실적 +8',cdDays:60,effects:[{k:'perf',v:8}],op:'kogas_stock'}),
  PW({id:'kogas.wholesale_up',job:'kogas',minRank:2,directRank:4,approvalLabel:'상임이사',name:'도매 가스요금 인상',icon:'💨',desc:'도매요금 지수 +0.04(상한 1.35) · 부채 −0.15조원 · 내 구역 지지율 −1 · 도시가스·화학 원가↑ · 실적 +8',cdDays:150,effects:[{k:'perf',v:8}],op:'kogas_wholesale_up'}),
@@ -150,9 +150,9 @@ var POWERS=[
  PW({id:'kogas.president',job:'kogas',minRank:5,directRank:5,name:'가스 정책 총괄(사장)',icon:'🏛️',desc:'계약 이행률 +10 · LNG 비축 +2일 · 도매요금 −0.02 · 경영평가 +4.5 · 부채 −0.2조원 · 내 구역 지지율 +1 · 실적 +15',cdDays:240,effects:[{k:'perf',v:15}],op:'kogas_president'}),
                    
  PW({id:'knoc.field',job:'knoc',minRank:0,directRank:0,name:'비축기지·유전 현장점검',icon:'🛢️',desc:'안전지수 +3 · 경영평가 +0.8 · 실적 +6 · 스트레스 +3',cdDays:14,effects:[{k:'perf',v:6},{k:'stress',v:3}],op:'knoc_field'}),
- PW({id:'knoc.explore',job:'knoc',minRank:1,directRank:3,approvalLabel:'처장',name:'해외·동해 유전 시추',icon:'⛏️',desc:'시추 지수 +8 · 공급능력 +15 · 경영평가 +2.6 · 부채 +0.3조원 · 적발 4% · 실적 +10',cdDays:150,risk:{corruption:0,expose:0.04},effects:[{k:'perf',v:10}],op:'knoc_explore'}),
+ PW({id:'knoc.explore',job:'knoc',minRank:1,directRank:3,approvalLabel:'차장',name:'해외·동해 유전 시추',icon:'⛏️',desc:'시추 지수 +8 · 공급능력 +15 · 경영평가 +2.6 · 부채 +0.3조원 · 적발 4% · 실적 +10',cdDays:150,risk:{corruption:0,expose:0.04},effects:[{k:'perf',v:10}],op:'knoc_explore'}),
  PW({id:'knoc.spr_fill',job:'knoc',minRank:1,directRank:1,name:'전략비축유 비축',icon:'📦',desc:'비축일수 +4일(상한 130일) · 경영평가 +1.2(비축 60일 미만 시 +1.6) · 실적 +8',cdDays:60,effects:[{k:'perf',v:8}],op:'knoc_spr_fill'}),
- PW({id:'knoc.spr_release',job:'knoc',minRank:1,directRank:3,approvalLabel:'처장',name:'전략비축유 방출(유가 안정)',icon:'🚨',desc:'비축일수 −8일 · 원유 선물 −2.5% (30일 하락압력) · 물가 −0.15% · 화학·철강 +0.5% · 내 구역 지지율 +1.2 · 경영평가 +2.6 · 비리 +2 · 적발 3% · 실적 +10',cdDays:120,risk:{corruption:2,expose:0.03},effects:[{k:'perf',v:10}],op:'knoc_spr_release'}),
+ PW({id:'knoc.spr_release',job:'knoc',minRank:1,directRank:3,approvalLabel:'차장',name:'전략비축유 방출(유가 안정)',icon:'🚨',desc:'비축일수 −8일 · 원유 선물 −2.5% (30일 하락압력) · 물가 −0.15% · 화학·철강 +0.5% · 내 구역 지지율 +1.2 · 경영평가 +2.6 · 비리 +2 · 적발 3% · 실적 +10',cdDays:120,risk:{corruption:2,expose:0.03},effects:[{k:'perf',v:10}],op:'knoc_spr_release'}),
  PW({id:'knoc.refine',job:'knoc',minRank:2,directRank:2,name:'석유제품 유통 안정(공급 확대)',icon:'🏭',desc:'공급능력 +10 · 유가안정 대응 +6 · 경영평가 +1.8 · 2차전지·에너지 +0.3% (30일) · 실적 +8',cdDays:60,effects:[{k:'perf',v:8}],op:'knoc_refine'}),
  PW({id:'knoc.price_guard',job:'knoc',minRank:2,directRank:2,name:'유가 급등락 대응(비축 조절)',icon:'📊',desc:'유가안정 대응 +8 · 원유 선물을 균형가($72) 쪽으로 2% 수렴 · 경영평가 +1.5 · 실적 +8',cdDays:90,effects:[{k:'perf',v:8}],op:'knoc_price_guard'}),
  PW({id:'knoc.overseas',job:'knoc',minRank:3,directRank:3,name:'해외 유전 지분 인수',icon:'🌍',desc:'해외 지분 +5 · 시추 +5 · 공급능력 +20 · 경영평가 +2.4 · 부채 +0.4조원 · 비리 +4 · 적발 6% · 실적 +10',cdDays:180,risk:{corruption:4,expose:0.06},effects:[{k:'perf',v:10}],op:'knoc_overseas'}),
