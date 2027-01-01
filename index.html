@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리얼월드">
-<meta name="app-version" content="B245">
+<meta name="app-version" content="B246">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-180.png">
@@ -20,7 +20,6 @@
   /* 다크 테마 기본 — 오픈월드 다크 지도(#06101A)와 같은 네이비·슬레이트 계열로 HUD·탭 바 통일 */
   :root {
     color-scheme: only dark;
-    forced-color-adjust: none;
     --ground: #142234;
     --card: #1F3046;
     --fill: rgb(255 255 255 / .10);
@@ -2835,56 +2834,62 @@
   .ulx-empty { margin-top: 6px; font-size: 11px; line-height: 1.45; color: var(--quiet); word-break: keep-all; overflow-wrap: anywhere; }
   .ulx-note { margin-top: 8px; font-size: 10.5px; line-height: 1.45; color: var(--faint); word-break: keep-all; overflow-wrap: anywhere; }
 
-  /* ===== [B243] 강제 다크모드(갤럭시 Chrome Auto Dark · Samsung Internet Force Dark) 차단 =====
-     갤럭시 PWA(설치앱)에서만 OS/브라우저 다크 모드가 켜지면 밝은 선택 버튼(#F5FAFF)이 자동으로 검게 뒤집히던 문제.
-     Blink ForceDark 실측 결과 background-image 그라데이션·forced-color-adjust:none 은 반전을 막지 못했고,
-     '이미 어두운 바탕 + 밝은 글자'로 칠한 요소만 알고리즘이 건드리지 않았다 → 거기에 filter:invert(1)을 걸어
-     최종 표시를 정확히 #F5FAFF / #0C1826 으로 되돌린다. 일반 모드에서도 invert 전후가 그대로 상쇄되어 동일하다.
-     (컬러 이모지는 아래 .b243-em 래퍼가 한 번 더 invert 해 원래 색을 보존한다 — 스크립트가 자동 래핑) */
-  :root, html, body { color-scheme: only dark; forced-color-adjust: none; }
+  /* ===== [B246] 활성·선택 버튼 — 선명한 블루(#2563EB) + 순백 글자(#FFFFFF) + 스카이 테두리(#60A5FA) =====
+     직전 배치의 CSS 색 반전 핵은 갤럭시 삼성 인터넷·크롬 Auto Dark에서 무시/해제되어 까만 갈색 바탕이 날것으로 노출됐다
+     (사용자 스크린샷 40017-55c20605…). B246은 그 반전 규칙과 보조 스크립트를 전면 삭제하고, '이미 어두운 바탕(중간 명도 블루)
+     + 밝은 글자' 조합으로 Force Dark가 건드리지 않는 선택 버튼을 직접 칠한다. */
+  :root, html, body { color-scheme: only dark; }
 
-  :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], #toast, .season-row.lb .s-nick .s-me) {
-    background-color: #0A0500 !important;      /* inv(#F5FAFF) */
+  :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], .season-row.lb .s-nick .s-me, .ib-top .ib-map-btn.on, #shipyard-card .syx-tab.on, .syx-chip.on, .syx-clsbtn.on) {
+    background-color: #2563EB !important;
     background-image: none !important;
-    color: #F3E7D9 !important;                 /* inv(#0C1826) */
-    border-color: #0A0500 !important;          /* 원래 border-color: var(--key) 였던 요소만 눈에 띔 — 나머지는 border:0 */
+    color: #FFFFFF !important;
+    border-color: #60A5FA !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
-    filter: invert(1) !important;
-    forced-color-adjust: none !important;
   }
-  :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], #toast, .season-row.lb .s-nick .s-me) .b243-em { filter: invert(1); }
-  .tabs-inline > .chip.on { box-shadow: 0 0 0 1px rgba(128,44,0,.45) !important; }
-  .ow-btn.on, .ow-btn.ow-map-toggle.enter { box-shadow: 0 4px 14px rgba(255,255,255,.35) !important; }
-  .ow-menu-chip[aria-expanded="true"] { box-shadow: 0 4px 14px rgba(255,255,255,.32) !important; }
-  .ow-manage-btn.on { box-shadow: 0 4px 14px rgba(255,255,255,.32) !important; }
-  .ow-enter-btn:not(.ow-npc-btn) { box-shadow: 0 6px 20px rgba(255,255,255,.45) !important; }
-  #toast { box-shadow: 0 8px 28px rgba(255,255,255,.5) !important; }
-  .switch input:checked + i { background-color: #0A0500 !important; filter: invert(1); }
-  .switch input:checked + i::after { background: #F3E7D9 !important; }
-  .bar > i, .con-bar > i { background-color: #0A0500 !important; filter: invert(1); }
-  /* 가드 요소 내부 보조 글자·배지 — 원래 색의 반전값으로 맞춘다 */
-  .b86-grid2 .btn.on small, .b117-chip.on small, .b150-opt.on .b150-opt-t small, .b150-opt.on .b150-opt-d,
-  .wkt-sp.on .wkt-sp-m, .btn.primary small, .member-plan.on .tag { color: #F3E7D9 !important; }
-  .b119-chip.on small { color: rgba(243,231,217,.78) !important; }
-  .wkt-sp.on .wkt-sp-t { background: rgb(243 231 217 / .16) !important; color: #F3E7D9 !important; }
-  .member-plan.on .tag { background: rgba(244,235,223,.08) !important; }
-  .ulx-btn.on small { color: #3B2A17 !important; }
-  .ow-menu-chip[aria-expanded="true"] .omc-n { background: #F3E7D9 !important; color: #00184F !important; }
-  .b147 .b217-toggle[aria-pressed="true"] .b217-n { background: rgba(0,0,0,.16) !important; color: #0B0702 !important; }
-  .btn.col.primary .biz-card-req.ok { color: #EBACD2 !important; }
-  .btn.col.primary .biz-card-req.no { color: #75D3F2 !important; }
-  /* [B245] 복합건물 층 선택(.bf-fl.on) 가드 내부 보조 글자·층코드·체크 — 반전 보정 */
-  .bf-fl.on .bf-fl-l small { color: #F3E7D9 !important; opacity: .82; }
-  .bf-fl.on .bf-fl-c { background: rgb(243 231 217 / .16) !important; color: #F3E7D9 !important; }
-  .bf-fl.on .bf-fl-on { color: #F3E7D9 !important; }
-  /* [B245] 사업·금융 상단 즐겨찾기 별(.b90-st) — 흰 선택 칩 위에서도 대비 4.5:1↑ (반전 보정: 최종 #0C1826 / #92400E) */
-  .chip.on .b90-st { color: #F3E7D9 !important; }
-  .chip.on .b90-st.on { color: #6DBFF1 !important; text-shadow: none !important; }
+  /* 테두리가 없는(border:0) 선택 버튼에도 스카이 테두리가 보이게 — 안쪽 1.5px 인셋 링 */
+  :is(.spd.on, .hc-spd.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-primary, .con-steps > span.on, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b119-chip.on:not([disabled])) {
+    box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92) !important;
+  }
+  /* 플로팅·오버레이 버튼 — 블루 글로우 + 스카이 링 */
+  .tabs-inline > .chip.on { box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92), 0 2px 10px rgb(37 99 235 / .42) !important; }
+  .ow-btn.on, .ow-btn.ow-map-toggle.enter { box-shadow: 0 4px 14px rgb(37 99 235 / .55), 0 0 0 1px rgb(96 165 250 / .5) !important; }
+  .ow-menu-chip[aria-expanded="true"] { box-shadow: 0 4px 14px rgb(37 99 235 / .5), 0 0 0 1px rgb(96 165 250 / .5) !important; }
+  .ow-manage-btn.on { box-shadow: 0 4px 14px rgb(37 99 235 / .5), 0 0 0 1px rgb(96 165 250 / .5) !important; }
+  .ow-enter-btn:not(.ow-npc-btn) { box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92), 0 6px 20px rgb(37 99 235 / .55) !important; }
+  /* 내부 보조 글자 — 연하늘 rgba(255,255,255,.94): #2563EB 위 4.8:1↑ (.88은 4.37:1로 4.5 미달) · opacity 1 고정 */
+  :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], .season-row.lb .s-nick .s-me, .ib-top .ib-map-btn.on, #shipyard-card .syx-tab.on, .syx-chip.on, .syx-clsbtn.on) small, :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], .season-row.lb .s-nick .s-me, .ib-top .ib-map-btn.on, #shipyard-card .syx-tab.on, .syx-chip.on, .syx-clsbtn.on) .tag, :is(.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], .season-row.lb .s-nick .s-me, .ib-top .ib-map-btn.on, #shipyard-card .syx-tab.on, .syx-chip.on, .syx-clsbtn.on) .bf-fl-l small { color: rgba(255,255,255,.94) !important; opacity: 1 !important; }
+  .tier-card.on .d { color: rgba(255,255,255,.94) !important; opacity: 1 !important; }
+  .member-plan.on .mp-sub { color: rgba(255,255,255,.94) !important; opacity: 1 !important; }
+  #onb-coach .oc-choice.on .ch-n, #onb-coach .oc-choice.on .ch-b { color: rgba(255,255,255,.94) !important; opacity: 1 !important; }
+  .b150-opt.on .b150-opt-d { color: rgba(255,255,255,.94) !important; opacity: 1 !important; }
+  .b150-opt.on .b150-opt-p { color: #FFFFFF !important; }
+  .btn.col.primary .biz-card-req.ok { color: #D1FAE5 !important; }
+  .btn.col.primary .biz-card-req.no { color: #FFFFFF !important; }
+  /* 배지·태그류 — 블루 위에서도 읽히게 짙은 남색 반투명 바탕 + 흰 글자 */
+  .bf-fl.on .bf-fl-c { background: rgb(8 20 45 / .38) !important; color: #FFFFFF !important; }
+  .bf-fl.on .bf-fl-on { color: #FFFFFF !important; }
+  .wkt-sp.on .wkt-sp-t { background: rgb(8 20 45 / .38) !important; color: #FFFFFF !important; }
+  .ow-menu-chip[aria-expanded="true"] .omc-n { background: rgb(8 20 45 / .45) !important; color: #FFFFFF !important; }
+  .b147 .b217-toggle[aria-pressed="true"] .b217-n { background: rgb(8 20 45 / .38) !important; color: #FFFFFF !important; }
+  .member-plan.on .tag { background: rgb(8 20 45 / .38) !important; }
+  /* [B245→B246] 사업·금융 상단 즐겨찾기 별(.b90-st) — 블루 선택 칩 위: ☆ #FFFFFF 5.17:1 · ★ #FDE047은 짙은 남색 원형 배지 위 8:1↑ */
+  .chip.on .b90-st { color: #FFFFFF !important; }
+  .chip.on .b90-st.on { color: #FDE047 !important; background: rgb(8 20 45 / .58) !important; border-radius: 50% !important; text-shadow: 0 1px 2px rgb(0 0 0 / .5) !important; }
+  /* 스위치·진행 바·토스트 */
+  .switch input:checked + i { background-color: #2563EB !important; box-shadow: inset 0 0 0 1.5px rgb(96 165 250 / .92); }
+  .switch input:checked + i::after { background: #FFFFFF !important; }
+  .bar, .con-bar { background-color: rgb(255 255 255 / .16) !important; }
+  .bar > i, .con-bar > i { background-color: #38BDF8 !important; }
+  #toast { background-color: #1E293B !important; color: #FFFFFF !important; border: 1px solid #60A5FA !important; box-shadow: 0 8px 28px rgb(0 0 0 / .5) !important; }
+  #toast.reward { color: #4ADE80 !important; border-color: #4ADE80 !important; }
+  #toast.bad { color: #FFB0B0 !important; border-color: #FFB0B0 !important; }
+  /* [B245] 닫힌 훈련 아코디언 본문 레이아웃 잔존 제거 */
+  details.train-acc:not([open]) > .ta-body { display: none; }
   /* [B245] 닫힌 훈련 아코디언 본문 레이아웃 잔존 제거 */
   details.train-acc:not([open]) > .ta-body { display: none; }
 </style>
-</head></style>
 </head>
 <body>
 <div id="app">
@@ -3017,42 +3022,5 @@ else if(app())install();else if(root.document)root.document.addEventListener('DO
 (function(){try{var sw='serviceWorker' in navigator&&navigator.serviceWorker;var h=location.hostname;if(!sw||(location.protocol!=='https:'&&h!=='localhost'&&h!=='127.0.0.1'))return;var RL='rwsim.sw.reloadedAt';var hadCtrl=!!sw.controller;var done=false;function reloadOnce(){try{if(done)return;var t=0;try{t=+sessionStorage.getItem(RL)||0;}catch(e){}if(Date.now()-t<15000)return;done=true;try{sessionStorage.setItem(RL,String(Date.now()));}catch(e){}location.reload();}catch(e){}}sw.addEventListener('controllerchange',function(){if(!hadCtrl){hadCtrl=true;return;}reloadOnce();});addEventListener('load',function(){try{sw.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update&&reg.update();}catch(e){}document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&reg){try{reg.update&&reg.update();}catch(e){}}});}).catch(function(){});}catch(e){}});}catch(e){}})();
 </script>
 
-<script>/* [B243] 강제 다크모드 가드 보조 — 흰색 선택 버튼(filter:invert(1)) 안의 컬러 이모지만 한 번 더 invert 해 원래 색 보존 */
-(function(){try{
-  var SEL='.spd.on, .hc-spd.on, .bf-fl.on, .chip.on, .tabs-inline > .chip.on, .seg button.on, .tier-card.on, .ladder .step.cur, .fam-tier.on, .member-plan.on, .ow-btn.on, .ow-btn.ow-map-toggle.enter, .ow-menu-chip[aria-expanded="true"], .ow-manage-btn.on, .ulx-tab.on, .ulx-btn.on, .wkt-sp.on, .av-toggle.on, #onb-coach .oc-choice.on, #onb-coach .oc-primary, .con-steps > span.on, .ce-step.now .ce-dot, .btn.primary:not([disabled]), .ow-enter-btn:not(.ow-npc-btn), .sb-panel .shop-it .shop-buy, .st-a .btn:not([disabled]), .b86-grid2 .btn.on:not([disabled]), .b117-chip.on:not([disabled]), .b119-chip.on:not([disabled]), .b150-opt.on:not([disabled]), .b147 .b217-toggle[aria-pressed="true"], #toast, .season-row.lb .s-nick .s-me';
-  var HAS=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}\uFE0F]/u;
-  var EMO=/^(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F|[0-9#*]\uFE0F?\u20E3)/u;
-  var seg=null; try{ seg=new Intl.Segmenter('ko',{granularity:'grapheme'}); }catch(e0){}
-  function parts(s){ if(seg){ var o=[]; for(const p of seg.segment(s)) o.push(p.segment); return o; } return Array.from(s); }
-  function wrapEl(el){
-    if(!el||el.nodeType!==1||!el.isConnected) return;
-    var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null),list=[],n;
-    while((n=w.nextNode())){ var p=n.parentNode; if(p&&p.classList&&p.classList.contains('b243-em')) continue; if(n.nodeValue&&HAS.test(n.nodeValue)) list.push(n); }
-    for(var i=0;i<list.length;i++){
-      var t=list[i],ps=parts(t.nodeValue),frag=document.createDocumentFragment(),changed=false,buf='';
-      for(var j=0;j<ps.length;j++){ var g=ps[j];
-        if(EMO.test(g)){ if(buf){ frag.appendChild(document.createTextNode(buf)); buf=''; } var sp=document.createElement('span'); sp.className='b243-em'; sp.textContent=g; frag.appendChild(sp); changed=true; }
-        else buf+=g; }
-      if(changed&&t.parentNode){ if(buf) frag.appendChild(document.createTextNode(buf)); t.parentNode.replaceChild(frag,t); }
-    }
-  }
-  function scan(root){ try{ var base=(root&&root.querySelectorAll)?root:document; var l=base.querySelectorAll(SEL); for(var i=0;i<l.length;i++) wrapEl(l[i]); }catch(e){} }
-  function scanAll(){ scan(document); }
-  var roots=[],queued=false;
-  function flush(){ queued=false; var rs=roots.splice(0); try{
-      if(rs.length>60){ scanAll(); return; }
-      for(var i=0;i<rs.length;i++){ var n=rs[i]; try{ if(n&&n.nodeType===1&&n.isConnected){ if(n.matches&&n.matches(SEL)) wrapEl(n); scan(n); } }catch(e){} }
-    }catch(e){} }
-  var obs=new MutationObserver(function(ms){
-    for(var i=0;i<ms.length;i++){ var m=ms[i];
-      if(m.type==='childList'){ if(m.addedNodes&&m.addedNodes.length){ for(var j=0;j<m.addedNodes.length;j++){ var a=m.addedNodes[j]; if(a.nodeType===1&&!(a.classList&&a.classList.contains('b243-em'))) roots.push(a); } } }
-      else if(m.type==='attributes'){ if(m.target&&m.target.nodeType===1) roots.push(m.target); }
-    }
-    if(roots.length&&!queued){ queued=true; var raf=window.requestAnimationFrame||function(f){return setTimeout(f,16);}; raf(flush); }
-  });
-  obs.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-expanded','aria-pressed']});
-  if(document.body) scanAll(); else document.addEventListener('DOMContentLoaded',scanAll);
-}catch(e){}})();
-</script>
 </body>
 </html>
