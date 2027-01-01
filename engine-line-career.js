@@ -957,6 +957,7 @@ function nodeBadgeHtml(s,node){
    if(c.track==='diplo'&&c.level>=5)h+=' <span class="tag good lc-chip-badge" data-lc-power="diplo">🌐 외교 개방</span>';
    if(c.track==='legal'&&c.level>=5)h+=' <span class="tag good lc-chip-badge" data-lc-power="legal">⚖️ 감쇠×2·법무−40%</span>';
    try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.badgeHtml)h+=root.RW_LINE_SUCCESSION.badgeHtml(s,node);}catch(_eLsB278){} /* [B278] 👑 승계(전임 ○○○) 배지 */
+   try{if(root.RW_LINE_SPECIALHIRE&&root.RW_LINE_SPECIALHIRE.badgeHtml)h+=root.RW_LINE_SPECIALHIRE.badgeHtml(s,node);}catch(_eLspB280){} /* [B280] 🪂 낙하산 배지 */
   }
  }catch(e){}
  return h;
@@ -1024,6 +1025,7 @@ function nodeChipsHtml(s,pp,node){
    }
   }
   try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.nodeChipsHtml)h+=root.RW_LINE_SUCCESSION.nodeChipsHtml(s,pp,node);}catch(_eLsC278){} /* [B278] 👑 자리 물려주기 후보 칩 */
+  try{if(root.RW_LINE_SPECIALHIRE&&root.RW_LINE_SPECIALHIRE.nodeChipsHtml)h+=root.RW_LINE_SPECIALHIRE.nodeChipsHtml(s,pp,node);}catch(_eLspC280){} /* [B280] 🤝 하위 특채 초대 */
  }catch(e){}
  return h;
 }
@@ -1267,8 +1269,9 @@ function wrapCore(){
      injectCss();
      var b=summaryHtml(s);
      var _lsH='';try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.panelHtml)_lsH=root.RW_LINE_SUCCESSION.panelHtml(s)||'';}catch(_eLsP278){} /* [B278] 빈 자리(승계 대기) 섹션 */
+     var _lspH='';try{if(root.RW_LINE_SPECIALHIRE&&root.RW_LINE_SPECIALHIRE.panelHtml)_lspH=root.RW_LINE_SPECIALHIRE.panelHtml(s)||'';}catch(_eLspP280){} /* [B280] 본체 추천 특채 섹션 */
      var idx=html.indexOf('</h3>');
-     if(idx>=0)html=html.slice(0,idx+5)+b+_lsH+html.slice(idx+5);
+     if(idx>=0)html=html.slice(0,idx+5)+b+_lsH+_lspH+html.slice(idx+5);
      html=replaceTreeHtml(s,html);
     }
    }catch(e2){}

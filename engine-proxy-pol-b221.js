@@ -286,8 +286,8 @@ function pagedPanelHtml(s,p,pp){
  for(var r=0;r<roots.length;r++){if(budget.n<=0)break;tree+=nodeHtmlPaged(s,pp,roots[r],0,budget);}
  var shown=limit-budget.n;
  var h='';
- h+='<div class="card px-card" id="px219-card" data-sec-key="px219-line" data-sec-title="🎭 내 라인 · 비선 정계" data-px221-paged="1">';
- h+='<h3>🎭 내 라인 · 비선 정계 <span class="tag">'+total+'명 · 최대 '+maxDepth+'단계</span></h3>';
+ h+='<div class="card px-card" id="px219-card" data-sec-key="px219-line" data-sec-title="🎭 내 라인 · 조직도 (1~5차 · 전체 명단)" data-px221-paged="1">';
+ h+='<h3>🎭 내 라인 · 조직도 (1~5차&nbsp;·&nbsp;전체&nbsp;명단) <span class="tag">'+total+'명 · 최대 '+maxDepth+'단계</span></h3>';
  h+=invBannerHtml(s,pp);
  h+='<div class="kv"><span class="k">내 라인 규모</span><span class="v">'+total+'명 / 상한 '+MAX_LINE_NODES+'명 · 최대 '+maxDepth+'단계</span></div>';
  h+='<div class="kv"><span class="k">본체 노출도</span><span class="v">'+r1(pp.exposure||0)+' / 100'+(pp.invCd>((s.clock)||0)?' <span class="tag">수사 쿨다운 D-'+Math.ceil((pp.invCd-(s.clock||0))/DAY_MIN)+'</span>':'')+'</span></div>';

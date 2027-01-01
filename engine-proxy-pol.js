@@ -1460,8 +1460,8 @@ function panelHtml(s,p){
  var maxDepth=0;for(var i=0;i<all.length;i++)if((all[i].depth||1)>maxDepth)maxDepth=all[i].depth;
  var officialNodes=all.filter(function(n){return n.office&&(s.clock||0)<(n.office.until||0);}).sort(function(a,b){return ((a.depth||1)-(b.depth||1))||String(a.name).localeCompare(String(b.name));});
  var h='';
- h+='<div class="card px-card" id="px219-card" data-sec-key="px219-line" data-sec-title="🎭 내 라인 · 비선 정계">';
- h+='<h3>🎭 내 라인 · 비선 정계 <span class="tag">'+all.length+'명 · 최대 '+maxDepth+'단계</span></h3>';
+ h+='<div class="card px-card" id="px219-card" data-sec-key="px219-line" data-sec-title="🎭 내 라인 · 조직도 (1~5차 · 전체 명단)">';
+ h+='<h3>🎭 내 라인 · 조직도 (1~5차&nbsp;·&nbsp;전체&nbsp;명단) <span class="tag">'+all.length+'명 · 최대 '+maxDepth+'단계</span></h3>';
  h+=ag275SummaryHtml(s,pp); /* [B275] 자동 운영 ON/OFF + 오늘/누적 자동 육성 요약 */
  h+='<p class="sub">나(흑막) → 1차 직속 심복 → 2차 → 3차 → 4차 → 5차까지 이어지는 재귀 점조직. 깊을수록 본체 노출 위험이 급감(5차 0.03×)하는 대신 중간 배신 기준·공작비(최대 2.8×)가 커집니다. 지시 전달률은 1~5단계 모두 100%입니다.</p>';
  h+='<div class="kv"><span class="k">내 라인 규모</span><span class="v">'+all.length+'명 · 최대 '+maxDepth+'단계</span></div>';
