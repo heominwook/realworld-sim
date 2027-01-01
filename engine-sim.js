@@ -500,6 +500,7 @@ const e=p.edu;
 if(e.csat===undefined)e.csat=null;
 if(e.csatBest===undefined)e.csatBest=null;
 if(typeof e.csatPrep!=='number')e.csatPrep=0;
+if(typeof e.schoolDays!=='number')e.schoolDays=0;/* [B252] 구세이브 등교일수 기본값 */
 if(typeof e.csatAttempts!=='number')e.csatAttempts=0;
 if(typeof e.csatNextAt!=='number')e.csatNextAt=0;
 if(e.gradKind===undefined)e.gradKind=null;
@@ -3386,6 +3387,8 @@ needs.stress+=0.45*h*stressMul;needs.social+=0.25*h;
 burnKcal=15*h;
 enrolledSubjects(s).forEach(function(id){p.edu.mastery[id]=clamp((p.edu.mastery[id]||0)+0.012*h,0,100);});
 addStat(p,'knowledge',0.0015*h);
+/* [B252] 등교일수 누적 — 실제 등교(평일·학기 중·9~15시 school 틱) 하루 정확히 1회. 휴학·주말·방학·비학생 미증가 */
+{const _sdD=dt(s.clock);const _sdKey=_sdD.y*10000+_sdD.m*100+_sdD.d;const _sdSt=curStage(s);if(_sdSt&&_sdSt.stage==='univ'&&p.edu.leave&&p.edu.leave.active){/* 휴학 중 미증가 */}else if(p.edu._lastSchoolDay!==_sdKey){p.edu._lastSchoolDay=_sdKey;p.edu.schoolDays=(p.edu.schoolDays||0)+1;}}
 break;
 }
 case'work':{
