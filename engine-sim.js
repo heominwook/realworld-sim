@@ -39073,7 +39073,7 @@ pushFeed(s,'해외 환치기 브로커 — 수수료 '+Math.round(feeRate*1000)/
 }
 if(kind==='smuggle'){
 const cid=arg||'la';const country=W.COUNTRY_MAP[cid];if(!country)return fail('국가 없음');
-const okLine=p.businesses.some(function(b){return!b.seized&&(b.typeId==='shipping'||b.typeId==='logistics'||b.typeId==='pmc_biz');})||(p.gang&&p.gang.troops>=30)||hasCert(p,'maritime_lic');
+const okLine=p.businesses.some(function(b){return!b.seized&&(b.typeId==='shipping'||b.typeId==='logistics'||b.typeId==='pmc_biz');})||(p.gang&&p.gang.troops>=30)||hasCert(p,'maritime_lic')||(p.flags&&p.flags.marineFastTrack);/* [B256] 해군 10년+ 전역 밀항 우대 */
 if(!okLine)return fail('밀항에는 해운사·어선·조폭 항만 라인(해운 사업체·조직·해기사)이 필요합니다');
 advanceMinutes(1440);
 startExile(s,cid);
@@ -50332,6 +50332,7 @@ const flag=shipFlagDef(s,sh);
 const crewSave=flag?(flag.crewSave||0):0;
 let crewRate=0.0006*(1-crewSave);
 if(certMar)crewRate*=0.90;
+if(p.flags&&p.flags.marineFastTrack)crewRate*=0.90;/* [B256] 해군 10년+ 전역 해운 우대 — 승조비 추가 −10% */
 if(officer)crewRate*=0.85;
 const crew=Math.round(cost*crewRate);
 if(crew>0)spend(crew,'🚢 '+nm+' 승조비 (선원 인건비)','사업');
@@ -50716,7 +50717,9 @@ function navalStatus(s){
 const def=_navalDef();const n=ensureNaval(s);const br=navalBilletOf(s);
 const rankIdx=navalRankIdx(s);
 const cap=navalBudgetCap(s);
+const _nvP=(s&&s.player)||null;const _nvSvcM=(_nvP&&_nvP.job&&_nvP.job.since!=null)?Math.max(0,Math.floor((s.clock-(+_nvP.job.since))/(30.44*DAY_MIN))):Math.max(0,Math.floor((_nvP&&_nvP.job&&_nvP.job.months)||0));/* [B256] 복무 개월 진행도 */
 return ok({
+serviceMonths:_nvSvcM,
 navy:navalBranchOf(s)==='navy',rankIdx:rankIdx,rankName:rankIdx>=0?_navalRankName(rankIdx):'',
 billet:br&&br.billet?br.billet.id:null,billetName:br&&br.billet?br.billet.name:'',
 budget:Math.round(n.budget),budgetCap:cap,budgetCapMax:cap*NAVAL_BUDGET_CAP_MULT,budgetMonth:n.budgetMonth,
@@ -51115,6 +51118,8 @@ const AIRFORCE_CAP_KEYS=['aa','strike','isr','lift','refuel','sar','sam','space'
 const AIRFORCE_CAP_KO={aa:'제공',strike:'타격',isr:'감시·정찰',lift:'공수',refuel:'공중급유',sar:'구조',sam:'방공',space:'우주·사이버'};
 const AIRFORCE_ALT_KO={crew:'지원병',team_lead:'지원반장',squad_lead:'분대장(병)',po:'보직 주임',po_sec:'섹션장',po_lead:'부서 부사관',csm:'주임원사',element:'편대원',element_lead:'선임편대원',flight_lead:'편대장',squadron_lead:'비행대대장',vice:'부단장',wing_lead:'비행단장',ops_chief:'작전처장',ops_cmd:'공군작전사령관',csaf:'공군참모총장'};
 const AIRFORCE_CONV_KO={air_pilot_lic:'항공기 조종사 면장 공인',airlineFastTrack:'항공사 서류 심사 면제',aircraft_maint:'항공정비사 면장 인정',atcMilBonus:'관제 심사 +8점',isrMilBonus:'드론 운용 심사 +5%p',safetyMilBonus:'안전관리 자격 보너스'};
+const NAVAL_CONV_KO={maritime_lic:'민간 해기사 면허 인정',marineFastTrack:'해운사 취업·운항 우대'};/* [B256] 해군 10년 이상 전역 시 민간 면허 전환 */
+function _svcYmKo(m){m=Math.max(0,Math.floor(+m||0));return Math.floor(m/12)+'년 '+(m%12)+'개월';}/* [B256] 복무 N년 M개월 표기 */
 function _airForceAltName(id){return AIRFORCE_ALT_KO[id]||String(id||'');}
 function _airForceDef(){return(L&&L.AIRFORCE)?L.AIRFORCE:null;}
 function _officerRoutesDef(){return(L&&L.OFFICER_ROUTES)?L.OFFICER_ROUTES:null;}
@@ -51460,7 +51465,9 @@ const n=ensureAirForce(s);const br=airForceBilletOf(s);
 const rankIdx=airForceRankIdx(s);
 const cap=airForceBudgetCap(s);
 const pil=n.pilot||{};
+const _afStatP=(s&&s.player)||null;const _afStatSvcM=(_afStatP&&_afStatP.job&&_afStatP.job.since!=null)?Math.max(0,Math.floor((s.clock-(+_afStatP.job.since))/(30.44*DAY_MIN))):Math.max(0,Math.floor((_afStatP&&_afStatP.job&&_afStatP.job.months)||0));/* [B256] 복무 개월 진행도 */
 return ok({
+serviceMonths:_afStatSvcM,
 air:airForceBranchOf(s)==='air',rankIdx:rankIdx,rankName:rankIdx>=0?_airForceRankName(rankIdx):'',
 billet:br&&br.billet?br.billet.id:null,billetName:br&&br.billet?br.billet.name:'',
 budget:Math.round(n.budget),budgetCap:cap,budgetCapMax:cap*AIRFORCE_BUDGET_CAP_MULT,budgetMonth:n.budgetMonth,
@@ -52198,13 +52205,14 @@ const servedM=years*12;
 const _postSinceAt=(p.job.postSince!=null&&isFinite(+p.job.postSince))?+p.job.postSince:null;
 const _totalServiceM=(p.job.since!=null)?Math.max(0,Math.floor((s.clock-startAt)/(30.44*DAY_MIN))):Math.max(0,Math.floor(p.job.months||0));
 const postMonths=(_postSinceAt!=null)?Math.max(0,Math.floor((s.clock-_postSinceAt)/(30.44*DAY_MIN))):_totalServiceM;
+const serviceMonths=_totalServiceM;const _licOkAir=serviceMonths>=120;/* [B256] 공군 민간 면허 전환: 복무 10년(120개월) 이상만 인정 */
 const completed=commit>0?(servedM+0.05>=commit):true;
 const dischargeType=reason==='honorary'?'명예전역':(completed?'만기전역':'의원면직');
 const route=(p.commission&&p.commission.route)||'direct';
 let reserveRankIdx=null;
 if(completed&&rankIdx>=4)reserveRankIdx=(rankIdx>=8)?Math.min(18,rankIdx+1):Math.min(7,rankIdx+1);
 const rec={branch:'air',route:route,startAt:startAt,endAt:s.clock,years:years,lastRankIdx:rankIdx,
-lastRankName:_airForceRankName(rankIdx),dischargeType:dischargeType,commitmentMonths:commit,
+lastRankName:_airForceRankName(rankIdx),dischargeType:dischargeType,commitmentMonths:commit,serviceMonths:serviceMonths,
 hours:Math.round(n.hours.total||0),sorties:n.sorties||0,wing:!!(n.pilot.qual&&n.pilot.qual.wing),
 ratings:Object.keys(n.pilot.ratings||{}),post:p.job.post||null,postMonths:postMonths,
 pensionMonths:(p.ins&&p.ins.civilMonths)||0,reserveRankIdx:reserveRankIdx,honorary:false,scout:null,converted:[],scoutOffer:null};
@@ -52215,8 +52223,10 @@ byCls:Object.assign({},n.hours.byCls||{}),ratings:JSON.parse(JSON.stringify(n.pi
 qual:Object.assign({},n.pilot.qual||{}),crashes:n.casualties||0,bestScore:n.score||0};
 if(reserveRankIdx!=null){p.military=p.military||{status:'done'};p.military.reserve={rankIdx:reserveRankIdx,rankName:_airForceRankName(reserveRankIdx),at:s.clock};}
 p.flags=p.flags||{};
-if(rec.wing&&rec.hours>=300){try{pSetCert(s,'air_pilot_lic');}catch(eAfC1){}rec.converted.push('air_pilot_lic');rec.airPilotLic=true;}
-if(rec.hours>=1000){p.flags.airlineFastTrack=true;rec.converted.push('airlineFastTrack');}
+const _afLicNeed=!!((rec.wing&&rec.hours>=300)||rec.hours>=1000);
+if(_licOkAir&&rec.wing&&rec.hours>=300){try{pSetCert(s,'air_pilot_lic');}catch(eAfC1){}rec.converted.push('air_pilot_lic');rec.airPilotLic=true;}
+if(_licOkAir&&rec.hours>=1000){p.flags.airlineFastTrack=true;rec.converted.push('airlineFastTrack');}
+if(!_licOkAir&&_afLicNeed){rec.licDenied='복무 기간 부족 ('+_svcYmKo(serviceMonths)+' / 10년 이상 필요) — 민간 조종사 면장 미인정';}/* [B256] 120개월 미만 전역 시 민간 조종사 면장·항공사 패스트트랙 미인정 */
 if(rec.post==='af_maint'&&rec.postMonths>=48){try{pSetCert(s,'aircraft_maint');}catch(eAfC2){}rec.converted.push('aircraft_maint');}
 if(rec.post==='af_atc'&&rec.postMonths>=36){p.flags.atcMilBonus=0.08;rec.converted.push('atcMilBonus');}
 if((rec.post==='af_isr'||rec.post==='af_space')&&rec.postMonths>=24){p.flags.isrMilBonus=0.05;rec.converted.push('isrMilBonus');}
@@ -52224,7 +52234,7 @@ if(rec.post==='af_armament'&&rec.postMonths>=36){p.flags.safetyMilBonus=0.05;rec
 const offer=airForceScoutOffer(s,rankIdx,rec.hours);
 if(offer){rec.scoutOffer=offer;}
 n.discharge=Object.assign({},rec,{at:s.clock});
-pushFeed(s,'✈️ [공군] 전역 — '+(p.name||'')+' ('+rec.lastRankName+') · 복무 '+years+'년 · '+dischargeType+' · 비행 '+rec.hours+'h'+(reserveRankIdx!=null?' · 예비역 '+_airForceRankName(reserveRankIdx)+' 진급':'')+(rec.converted.length?' · 전환: '+rec.converted.map(function(g){return AIRFORCE_CONV_KO[g]||g;}).join(' · '):'')+(offer?' · 방산·항공우주 임원 스카우트 제안 (월 '+fmtWonX(offer.monthly)+')':''),dischargeType==='의원면직'?'warn':'good');
+pushFeed(s,'✈️ [공군] 전역 — '+(p.name||'')+' ('+rec.lastRankName+') · 복무 '+years+'년 · '+dischargeType+' · 비행 '+rec.hours+'h'+(reserveRankIdx!=null?' · 예비역 '+_airForceRankName(reserveRankIdx)+' 진급':'')+(rec.converted.length?' · 전환: '+rec.converted.map(function(g){return AIRFORCE_CONV_KO[g]||g;}).join(' · '):'')+(rec.licDenied?' · '+rec.licDenied:'')+(offer?' · 방산·항공우주 임원 스카우트 제안 (월 '+fmtWonX(offer.monthly)+')':''),dischargeType==='의원면직'?'warn':'good');
 try{noteLifeHighlight(s,'career','전역 — 공군 '+rec.lastRankName+' ('+years+'년 · '+dischargeType+')');}catch(eAfHl2){}
 return rec;
 }
@@ -52241,17 +52251,21 @@ const completed=commit>0?(years*12+0.05>=commit):true;
 const dischargeType=reason==='honorary'?'명예전역':(completed?'만기전역':'의원면직');
 const _ps=(p.job.postSince!=null&&isFinite(+p.job.postSince))?+p.job.postSince:null;
 const postMonths=(_ps!=null)?Math.max(0,Math.floor((s.clock-_ps)/(30.44*DAY_MIN))):Math.max(0,Math.floor((s.clock-startAt)/(30.44*DAY_MIN)));
+const serviceMonths=(p.job.since!=null)?Math.max(0,Math.floor((s.clock-startAt)/(30.44*DAY_MIN))):Math.max(0,Math.floor(p.job.months||0));const _licOkNavy=serviceMonths>=120;/* [B256] 해군 민간 해기사 면허: 복무 10년(120개월) 이상만 인정 */
 let reserveRankIdx=null;
 if(completed&&rankIdx>=4)reserveRankIdx=(rankIdx>=8)?Math.min(18,rankIdx+1):Math.min(7,rankIdx+1);
 const rec={branch:'navy',route:(p.commission&&p.commission.route)||((p.academyGrad&&p.academyGrad.id==='kna')?'academy':'direct'),
 startAt:startAt,endAt:s.clock,years:years,lastRankIdx:rankIdx,lastRankName:_navalRankName(rankIdx),
-dischargeType:dischargeType,commitmentMonths:commit,post:p.job.post||null,postMonths:postMonths,
+dischargeType:dischargeType,commitmentMonths:commit,serviceMonths:serviceMonths,post:p.job.post||null,postMonths:postMonths,
 pensionMonths:(p.ins&&p.ins.civilMonths)||0,reserveRankIdx:reserveRankIdx,honorary:reason==='honorary',
 scout:null,converted:[],scoutOffer:null};
 p.serviceRecord=rec;
 n.discharge=Object.assign({},rec,{at:s.clock,reason:reason||'quit'});
 if(reserveRankIdx!=null){p.military=p.military||{status:'done'};p.military.reserve={rankIdx:reserveRankIdx,rankName:_navalRankName(reserveRankIdx),at:s.clock};}
-pushFeed(s,'⚓ [해군] 전역 — '+(p.name||'')+' ('+rec.lastRankName+') · 복무 '+years+'년 · '+dischargeType+(reserveRankIdx!=null?' · 예비역 '+_navalRankName(reserveRankIdx)+' 진급':''),dischargeType==='의원면직'?'warn':'good');
+p.flags=p.flags||{};
+if(_licOkNavy){try{pSetCert(s,'maritime_lic');}catch(eNvC1){}rec.converted.push('maritime_lic');rec.navyMaritimeLic=true;p.flags.marineFastTrack=true;rec.converted.push('marineFastTrack');n.discharge.converted=rec.converted.slice();n.discharge.navyMaritimeLic=true;}/* [B256] 해군 10년 이상 전역 → 민간 해기사 면허 인정 + 해운 우대 */
+else{rec.licDenied='복무 기간 부족 ('+_svcYmKo(serviceMonths)+' / 10년 이상 필요) — 민간 해기사 면허 미인정';n.discharge.licDenied=rec.licDenied;}/* [B256] 120개월 미만 전역 시 민간 해기사 면허 미인정 */
+pushFeed(s,'⚓ [해군] 전역 — '+(p.name||'')+' ('+rec.lastRankName+') · 복무 '+years+'년 · '+dischargeType+(reserveRankIdx!=null?' · 예비역 '+_navalRankName(reserveRankIdx)+' 진급':'')+(rec.converted.length?' · 전환: '+rec.converted.map(function(g){return NAVAL_CONV_KO[g]||g;}).join(' · '):'')+(rec.licDenied?' · '+rec.licDenied:''),dischargeType==='의원면직'?'warn':'good');
 try{noteLifeHighlight(s,'career','전역 — 해군 '+rec.lastRankName+' ('+years+'년 · '+dischargeType+')');}catch(eNvHl){}
 return rec;
 }
@@ -52269,12 +52283,14 @@ const _uniqConv=[];
 sr.converted=_uniqConv;
 const grant=function(id){if(sr.converted.indexOf(id)>=0){already.push(id);return;}sr.converted.push(id);granted.push(id);};
 p.flags=p.flags||{};
-if(sr.wing&&(sr.hours||0)>=300){try{pSetCert(s,'air_pilot_lic');}catch(eAfC0){}sr.airPilotLic=true;grant('air_pilot_lic');}
-if((sr.hours||0)>=1000){p.flags.airlineFastTrack=true;flags.airlineFastTrack=true;grant('airlineFastTrack');}
+const _svcMTr=(typeof sr.serviceMonths==='number')?sr.serviceMonths:Math.max(0,Math.floor(((sr.endAt||0)-(sr.startAt||0))/(30.44*DAY_MIN)));const _licOkTr=_svcMTr>=120;const _afLicNeedTr=!!((sr.wing&&(sr.hours||0)>=300)||(sr.hours||0)>=1000);/* [B256] 공군 민간 면허 전환 요건: 복무 10년(120개월) 이상 */
+if(_licOkTr&&sr.wing&&(sr.hours||0)>=300){try{pSetCert(s,'air_pilot_lic');}catch(eAfC0){}sr.airPilotLic=true;grant('air_pilot_lic');}
+if(_licOkTr&&(sr.hours||0)>=1000){p.flags.airlineFastTrack=true;flags.airlineFastTrack=true;grant('airlineFastTrack');}
 if(sr.post==='af_maint'&&(sr.postMonths||0)>=48){try{pSetCert(s,'aircraft_maint');}catch(eAfC1){}grant('aircraft_maint');}
 if(sr.post==='af_atc'&&(sr.postMonths||0)>=36){p.flags.atcMilBonus=0.08;flags.atcMilBonus=0.08;grant('atcMilBonus');}
 if((sr.post==='af_isr'||sr.post==='af_space')&&(sr.postMonths||0)>=24){p.flags.isrMilBonus=0.05;flags.isrMilBonus=0.05;grant('isrMilBonus');}
 if(sr.post==='af_armament'&&(sr.postMonths||0)>=36){p.flags.safetyMilBonus=0.05;flags.safetyMilBonus=0.05;grant('safetyMilBonus');}
+if(!_licOkTr&&_afLicNeedTr&&sr.converted.indexOf('air_pilot_lic')<0&&sr.converted.indexOf('airlineFastTrack')<0){const _msgTr='복무 기간 부족 ('+_svcYmKo(_svcMTr)+' / 10년 이상 필요) — 민간 조종사 면장 미인정';sr.licDenied=_msgTr;pushFeed(s,'✈️ [공군] 민간 전환 불가 — '+_msgTr,'warn');if(!granted.length)return fail(_msgTr);}/* [B256] */
 if(!granted.length){
 if(already.length)return ok({msg:'이미 민간 전환 자격·가산이 모두 적용되었습니다',granted:[],already:already,flags:{}});
 return ok({msg:'전환 대상 자격·가산이 없습니다 (조종 휘장 300h+ · 정비 48개월+ · 관제 36개월+ 등)',granted:[],flags:{}});
@@ -61607,7 +61623,7 @@ sim.officerRouteAct=officerRouteAct;sim.officerRouteStatus=officerRouteStatus;si
 sim.rotcTick=rotcTick;sim.candidateTick=candidateTick;sim.officerRouteOnGraduation=officerRouteOnGraduation;
 sim.airForceCats=AF_CAT_KO;sim.airForcePilotStages=function(){const d=_airForceDef();return d?d.pilotStages:[];};
 sim.airForceTierOf=function(tier){const d=_airForceDef();return d?(d.units.find(function(c){return c.tier===+tier||c.cls===tier;})||null):null;};
-sim.AIRFORCE_CONV_KO=AIRFORCE_CONV_KO;
+sim.AIRFORCE_CONV_KO=AIRFORCE_CONV_KO;sim.NAVAL_CONV_KO=NAVAL_CONV_KO;sim.navalOnQuit=navalOnQuit;
 try{sim._int={ensureX3:ensureX3,pushFeed:pushFeed,ledgerAdd:ledgerAdd,pSetCert:pSetCert,die:die,clamp:clamp,DAY_MIN:DAY_MIN,W:W,L:L,newUid:newUid,zHash:zHash,addStat:addStat,x3HasB:x3HasB,priceOf:priceOf,fmtWonX:fmtWonX};}catch(eArInt){}
 try{sim._int.EVENTS=EVENTS;sim._int.pushPending=pushPending;}catch(ePce215){}             
 const RW_DAILY_BUS=(function(){
