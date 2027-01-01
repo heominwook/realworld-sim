@@ -203,17 +203,23 @@ function dailyPressure(s, st){
   var m = macroOf(s);
   var e = null; try { e = sim.ensureEcon ? sim.ensureEcon(s) : (s.econ || null); } catch (e0) { e = s.econ || null; }
   var press = nz(st.pressure, 0);
-  var defl = 0;
+  var deflDay = 0;
   var mood = clamp(nz(st.mood, 50), 0, 100);
-  if (press > 1e-9){ defl += Math.min(MAX_DEFL, press * K_DEFL); press *= DEFL_DECAY; if (press < 1e-6) press = 0; st.pressure = press; }
-  if (mood >= 65){ defl += 0.010 + (mood - 65) / 35 * 0.020; }                             
-  if (mood <= 35){ defl -= 0.004 * (36 - mood) / 36; }                                 
-  defl = clamp(defl, -0.5, MAX_DEFL);
+  if (press > 1e-9){ deflDay += Math.min(MAX_DEFL, press * K_DEFL); press *= DEFL_DECAY; if (press < 1e-6) press = 0; st.pressure = press; }
+  if (mood >= 65){ deflDay += 0.010 + (mood - 65) / 35 * 0.020; }
+  if (mood <= 35){ deflDay -= 0.004 * (36 - mood) / 36; }
+  /* [B267] B229 단위 버그 수정 — 이 값은 연율 인플레에서 빼는 %p인데 매일 그대로 차감돼
+     42년 중 41년이 디플레이션(-3% 고정)으로 뒤집혔다. 하루 몫은 월 1회 상당(/30.44)만 반영하고,
+     철학적 분위기 둔화만으로 장기 마이너스에 고착되지 않도록 하한(0.2%↑)을 지킨다. */
+  var deflDayClamped = clamp(deflDay, -0.5, MAX_DEFL);
+  var defl = deflDayClamped / 30.44;
   if (Math.abs(defl) > 1e-12 && m && typeof m === 'object'){
     var inf = nz(m.inflation, 2.4);
-    inf = r2(clamp(inf - defl, DEFL_MIN, 5.0));
+    var infFloorB267 = 0.2;
+    try { var R267 = sim.econRules ? sim.econRules() : null; if (R267 && typeof R267.inflMin === 'number' && isFinite(R267.inflMin)) infFloorB267 = Math.max(0.2, R267.inflMin); } catch (eR267) {}
+    inf = r2(clamp(inf - defl, Math.max(infFloorB267, DEFL_MIN), 5.0));
     if (isFinite(inf)) m.inflation = inf;
-    st.deflNow = r2(Math.max(0, defl));
+    st.deflNow = r2(Math.max(0, deflDayClamped));
     st.deflDays = (inf < 0) ? (nz(st.deflDays, 0) + 1) : 0;
   } else if (st.deflNow !== 0) st.deflNow = 0;
                                                   

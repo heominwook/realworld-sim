@@ -3187,11 +3187,13 @@ const covered=insured?Math.round(total*INS_RATES.healthCover):0;
 if(covered>0){publicFundPay(s,'health',covered,'player');ins.healthSaved=(ins.healthSaved||0)+covered;}
 return{total:total,covered:covered,patient:total-covered,insured:insured};
 }
-function industrialAccidentRoll(s,chance,ctx){
+function industrialAccidentRoll(s,chance,ctx,opts){
 const p=s&&s.player;if(!p)return null;
 if(rnd()>=(chance||0))return null;
 ensurePlayerExtras(p);const ins=ensureInsurance(p);
 const insured=!!(ins.active.industrial||ins.months.industrial>0);
+/* [B267] 일용직 산재보험 — 알바(일용직)는 미가입이어도 치료비 80% 경감(공단 80% · 본인부담 20%) */
+const _dailyAcc=!!(opts&&opts.daily)&&!insured;let _dayCover=0;
 const treat=Math.round(priceOf(s,rint(300,1200)*10000));
 const ri=p.job?rankInfo(s):null;
 const wage=Math.max(priceOf(s,2096270),(ins.lastWage||(ri?ri.salary:0)||priceOf(s,3000000)));
@@ -3211,15 +3213,22 @@ ledgerAdd(s,'보험','산재보험급여 (치료비 '+fmtWonX(tPay)+' + 휴업�
 ]);
 }
 pushFeed(s,'⚠️ 산업재해 발생 ('+ctx+') — 산재보험 처리: 치료비 '+fmtWonX(treat)+' + 휴업급여 '+fmtWonX(lostWage)+' 공단 지급 (건강 -4)','warn');
+}else if(_dailyAcc){
+/* [B267] 일용직 산재보험 80% 경감 — 공단이 치료비 80% 부담, 본인부담 20% */
+_dayCover=Math.round(treat*0.8);const patientD=Math.max(0,treat-_dayCover);
+const payD=Math.max(0,Math.min(p.cash,patientD));
+cashDelta(p,-(payD));p.lifetime.spent+=payD;
+if(payD>0)ledgerAdd(s,'의료','산업재해 치료비 (일용직 산재보험 — 치료비 80% 경감) — '+ctx,-payD,false,[{k:'의료',t:'산업재해 치료비 '+fmtWonX(treat)+' 중 본인부담 20% (일용직 산재보험 공단부담 80% '+fmtWonX(_dayCover)+')',a:-payD}]);
+pushFeed(s,'⚠️ 산업재해 발생 ('+ctx+') — 일용직 산재보험 80% 경감 적용: 본인부담 '+fmtWonX(payD)+' (치료비 '+fmtWonX(treat)+' · 공단부담 '+fmtWonX(_dayCover)+' · 건강 -4)','warn');
 }else{
 const pay=Math.max(0,Math.min(p.cash,treat));
 cashDelta(p,-(pay));p.lifetime.spent+=pay;
 if(pay>0)ledgerAdd(s,'의료','산업재해 치료비 (산재보험 미가입 — 전액 본인부담) — '+ctx,-pay,false,[{k:'의료',t:'산업재해 치료비 (산재 미가입)',a:-pay}]);
 pushFeed(s,'⚠️ 산업재해 발생 ('+ctx+') — 산재보험 미가입으로 치료비 '+fmtWonX(treat)+' 전액 본인부담 (건강 -4)','bad');
 }
-ins.history.unshift({at:s.clock,type:'산재',text:ctx+' — '+(insured?'산재보험 지급 '+fmtWonX(paid)+'':'미가입 본인부담 '+fmtWonX(treat)+'')});
+ins.history.unshift({at:s.clock,type:'산재',text:ctx+' — '+(insured?'산재보험 지급 '+fmtWonX(paid):(_dailyAcc?'일용직 산재보험 80% 경감 — 공단부담 '+fmtWonX(_dayCover)+' · 본인부담 '+fmtWonX(Math.max(0,treat-_dayCover)):'미가입 본인부담 '+fmtWonX(treat)+''))});
 if(ins.history.length>24)ins.history.length=24;
-return{treat:treat,lostWage:lostWage,paid:paid,insured:insured};
+return{treat:treat,lostWage:lostWage,paid:paid,insured:insured,dailyCover:_dayCover};
 }
 function industrialDailyCheck(s,d){
 const p=s&&s.player;if(!p||!p.job)return null;
@@ -3891,8 +3900,18 @@ const cut=fund==='tara'?gi0.taraCut:gi0.scholarshipCut;
 const tuG=priceOf(s,gi0.tuition);const payG=Math.round(tuG*(1-cut));                
 const semLabelG1=d.m===3?'1학기':'2학기';
 const payGAvail=Math.max(0,Math.floor(Number.isFinite(p.cash)?p.cash:0));
-const payGNow=Math.min(payG,payGAvail);
-const payGShort=Math.max(0,payG-payGNow);
+let payGNow=Math.min(payG,payGAvail);
+let payGShort=Math.max(0,payG-payGNow);
+/* [B267] 대학원 등록금 잔액도 자동 ICL(학자금대출)로 연결 */
+let _b170LoanG=null;
+if(payGShort>0){
+_b170LoanG=b170AutoStudentLoan(s,payGShort);
+if(_b170LoanG&&_b170LoanG.ok){
+const _avG=Math.max(0,Math.floor(Number.isFinite(p.cash)?p.cash:0));
+payGNow=Math.min(payG,_avG);
+payGShort=Math.max(0,payG-payGNow);
+}
+}
 if(payGNow>0){
 cashFloorSub(p,(payGNow));p.lifetime.spent+=payGNow;p.edu.gradTuitionPaid=(p.edu.gradTuitionPaid||0)+payGNow;
 ledgerAdd(s,'교육','대학원 등록금 ('+gi0.name+' · '+semLabelG1+' · '+(fund==='tara'?'TA·RA 조교 ':'연구장학금 ')+Math.round(cut*100)+'% 감면)'+(payGShort>0?' — 일부 납부':''),-payGNow,false,[
@@ -3908,7 +3927,7 @@ pushFeed(s,'⚠️ 대학원 등록금 미납 '+fmtWonX(payGShort)+' — 잔액 
 applyTuitionArrearsRule(s);
 }else{
 p.edu.unpaidSemesters=0;
-pushFeed(s,'대학원 등록금 '+fmtWonX(payG)+' 납부 ('+gi0.name+' · '+(fund==='tara'?'TA·RA 조교':'연구장학금')+' '+Math.round(cut*100)+'% 감면)','info');
+pushFeed(s,'대학원 등록금 '+fmtWonX(payG)+' 납부 ('+gi0.name+' · '+(fund==='tara'?'TA·RA 조교':'연구장학금')+' '+Math.round(cut*100)+'% 감면)'+(_b170LoanG&&_b170LoanG.ok?' · 학자금대출(ICL) '+fmtWonX(_b170LoanG.amount||0)+' 자동 연결':'')+'','info');
 }
 }
 if(!taxableActivityOf(s).has){if(p.tax.risk)p.tax.risk=0;}
@@ -6740,7 +6759,7 @@ pushFeed(s,title+' — '+((sp&&sp.name)?sp.name+' 기준 · ':'')+body,'good');
 function tutorHourlyOf(s){
 const p=s&&s.player;if(!p)return 35000;
 const e=p.edu||{};let h=35000;
-const t=e.schoolTier;
+const t=(e.stage==='grad_m'||e.stage==='grad_p')?(e.gradTier||e.schoolTier):e.schoolTier;
 if(t==='S')h=60000;else if(t==='A'||t==='TECH')h=Math.max(h,45000);
 if(e.major==='medical'||e.major==='dental'||e.major==='oriental'||e.major==='vet')h=60000;
 let cs=null;try{cs=csatBestOf(s);}catch(e0){cs=e.csatBest||e.csat||null;}
@@ -6752,12 +6771,14 @@ const pt=typeof ptOrId==='string'?(L.PARTTIME_MAP[ptOrId]||null):ptOrId;
 if(!pt)return{ok:false,why:'알바 없음',hourly:0};
 if(pt.id!=='tutor_elite')return{ok:true,why:'',hourly:pt.hourly};
 const p=s&&s.player;const e=(p&&p.edu)||{};
-if(!(e.stage==='univ'&&!e.academy))return{ok:false,why:'요건 미달 — 대학 재학(휴학 포함) 중만 가능',hourly:0};
-const tierOk=['S','A','TECH'].indexOf(e.schoolTier)>=0;
+/* [B267] 대학원생(석·박사)도 고스펙 과외 가능 */
+const _gradStage=(e.stage==='grad_m'||e.stage==='grad_p');
+if(!((e.stage==='univ'&&!e.academy)||_gradStage))return{ok:false,why:'요건 미달 — 대학(원) 재학(휴학 포함) 중만 가능',hourly:0};
+const tierOk=['S','A','TECH'].indexOf(e.schoolTier)>=0||(_gradStage&&['S','A','TECH'].indexOf(e.gradTier)>=0);
 let cs=null;try{cs=csatBestOf(s);}catch(e0){cs=e.csatBest||e.csat||null;}
 const csatOk=!!(cs&&cs.grade&&cs.grade<=2);
 const knowOk=((p.stats&&p.stats.knowledge)||0)>=75;
-if(!tierOk&&!csatOk&&!knowOk)return{ok:false,why:'요건 미달 — 대학 재학(S·A·TECH) · 수능 1~2등급 · 지식 75 중 1개 필요',hourly:0};
+if(!tierOk&&!csatOk&&!knowOk)return{ok:false,why:'요건 미달 — 대학(원) 재학(S·A·TECH) · 수능 1~2등급 · 지식 75 중 1개 필요',hourly:0};
 return{ok:true,why:'',hourly:tutorHourlyOf(s)};
 }
 function workParttime(ptId,hours){
@@ -6777,9 +6798,16 @@ hours=clamp(+hours||4,1,10);
 if(p.currentAct)finishCurrentAct();
 p.currentAct={type:'workPT',parttimeId:ptId,hours:hours,startedAt:s.clock,until:s.clock+hours*60,label:pt.name};
 advanceMinutes(hours*60);
-const accChance=ptId==='logistics'?0.03:ptId==='moto_delivery'?motoDeliveryAccident(p):ptId==='walk_delivery'?0.012:0;
-if(accChance>0)industrialAccidentRoll(s,accChance,pt.name+' '+hours+'시간');
+/* [B267] 알바 산재 확률 현실화 — 물류 상하차 3%→0.35%/일 · 도보배달 1.2%→0.2%/일 · 일용직 산재보험(치료비 80% 경감) */
+const accChance=parttimeAccChance(ptId,p);
+if(accChance>0)industrialAccidentRoll(s,accChance,pt.name+' '+hours+'시간',{daily:true});
 return ok();
+}
+function parttimeAccChance(ptId,p){
+if(ptId==='logistics')return 0.0035;
+if(ptId==='walk_delivery')return 0.002;
+if(ptId==='moto_delivery')return p?motoDeliveryAccident(p):0.012;
+return 0;
 }
 function socialize(hours){
 const s=S(),p=s.player;
@@ -10455,9 +10483,9 @@ const M=CORP_SCREEN_MARGIN;
 const roll=function(cut){if(pv.score>=cut+M)return true;if(pv.score<cut-M)return false;return rnd()<clamp(0.5+(pv.score-cut)/(2*M),0.05,0.95);};
 const out={companyId:pv.companyId,companyName:pv.companyName,corpName:pv.companyName,corpTypeName:pv.corpTypeName,industryName:pv.industryName,route:pv.route,routeName:pv.routeName,trackId:pv.trackId,trackName:pv.trackName,score:pv.score,docCut:pv.docCut,interviewCut:pv.interviewCut,hardFails:pv.hardFails,shortfalls:pv.shortfalls,spec:pv.spec,parts:pv.spec.parts,langReq:pv.langReq,langOk:pv.langOk,langFailMsg:pv.langFailMsg,result:'hired',stage:'final'};
 if(pv.hardFails.length){out.result='doc_reject';out.stage='doc';out.hard=true;out.docPass=false;out.interviewPass=false;out.summary=pv.hardFails[0];out.reasons=pv.hardFails.concat(pv.shortfalls);return out;}
-if(pv.route!=='headhunt'&&!roll(pv.docCut)){out.result='doc_reject';out.stage='doc';out.docPass=false;out.interviewPass=false;out.summary='종합 역량 점수 '+pv.score+'점 < AI 서류 컷 '+pv.docCut+'점';out.reasons=pv.shortfalls.length?pv.shortfalls:['종합 역량 점수 '+pv.score+'점 (서류 컷 '+pv.docCut+'점)'];return out;}
+if(pv.route!=='headhunt'&&!roll(pv.docCut)){out.result='doc_reject';out.stage='doc';out.docPass=false;out.interviewPass=false;out.summary=(pv.score<pv.docCut)?('종합 역량 점수 '+pv.score+'점 < AI 서류 컷 '+pv.docCut+'점'):('서류 경쟁 심사 탈락 (점수 '+pv.score+' / 기준 '+pv.docCut+' · 경합)');out.reasons=pv.shortfalls.length?pv.shortfalls:(pv.score<pv.docCut?['종합 역량 점수 '+pv.score+'점 (서류 컷 '+pv.docCut+'점)']:['서류 경쟁 심사 경합 탈락 — 점수 '+pv.score+'점 · 기준 '+pv.docCut+'점 (다시 지원하세요)']);return out;}
 out.docPass=true;
-if(!roll(pv.interviewCut)){out.result='interview_reject';out.stage='interview';out.interviewPass=false;out.summary='종합 역량 점수 '+pv.score+'점 < 직무 역량 평가(면접) 컷 '+pv.interviewCut+'점';out.reasons=pv.shortfalls.length?pv.shortfalls:['직무 역량 평가(면접) 점수 '+pv.score+'점 (면접 컷 '+pv.interviewCut+'점)'];return out;}
+if(!roll(pv.interviewCut)){out.result='interview_reject';out.stage='interview';out.interviewPass=false;out.summary=(pv.score<pv.interviewCut)?('종합 역량 점수 '+pv.score+'점 < 직무 역량 평가(면접) 컷 '+pv.interviewCut+'점'):('면접 경쟁 심사 탈락 (점수 '+pv.score+' / 기준 '+pv.interviewCut+' · 경합)');out.reasons=pv.shortfalls.length?pv.shortfalls:(pv.score<pv.interviewCut?['직무 역량 평가(면접) 점수 '+pv.score+'점 (면접 컷 '+pv.interviewCut+'점)']:['면접 경쟁 심사 경합 탈락 — 점수 '+pv.score+'점 · 기준 '+pv.interviewCut+'점 (다시 지원하세요)']);return out;}
 out.interviewPass=true;
 return out;
 }
@@ -11401,15 +11429,15 @@ return out;
 }
 if(!roll(pv.docCut)){
 out.result='doc_reject';out.stage='doc';out.docPass=false;out.interviewPass=false;
-out.summary='종합 역량 점수 '+pv.score+'점 < AI 서류 컷 '+pv.docCut+'점';
-out.reasons=pv.shortfalls.length?pv.shortfalls:['종합 역량 점수 '+pv.score+'점 (서류 컷 '+pv.docCut+'점)'];
+out.summary=(pv.score<pv.docCut)?('종합 역량 점수 '+pv.score+'점 < AI 서류 컷 '+pv.docCut+'점'):('서류 경쟁 심사 탈락 (점수 '+pv.score+' / 기준 '+pv.docCut+' · 경합)');
+out.reasons=pv.shortfalls.length?pv.shortfalls:(pv.score<pv.docCut?['종합 역량 점수 '+pv.score+'점 (서류 컷 '+pv.docCut+'점)']:['서류 경쟁 심사 경합 탈락 — 점수 '+pv.score+'점 · 기준 '+pv.docCut+'점 (다시 지원하세요)']);
 return out;
 }
 out.docPass=true;
 if(!roll(pv.interviewCut)){
 out.result='interview_reject';out.stage='interview';out.interviewPass=false;
-out.summary='종합 역량 점수 '+pv.score+'점 < 직무 역량 평가(면접) 컷 '+pv.interviewCut+'점';
-out.reasons=pv.shortfalls.length?pv.shortfalls:['직무 역량 평가(면접) 점수 '+pv.score+'점 (면접 컷 '+pv.interviewCut+'점)'];
+out.summary=(pv.score<pv.interviewCut)?('종합 역량 점수 '+pv.score+'점 < 직무 역량 평가(면접) 컷 '+pv.interviewCut+'점'):('면접 경쟁 심사 탈락 (점수 '+pv.score+' / 기준 '+pv.interviewCut+' · 경합)');
+out.reasons=pv.shortfalls.length?pv.shortfalls:(pv.score<pv.interviewCut?['직무 역량 평가(면접) 점수 '+pv.score+'점 (면접 컷 '+pv.interviewCut+'점)']:['면접 경쟁 심사 경합 탈락 — 점수 '+pv.score+'점 · 기준 '+pv.interviewCut+'점 (다시 지원하세요)']);
 return out;
 }
 out.interviewPass=true;
@@ -14341,14 +14369,18 @@ return{total:total,page:page,pageCount:pageCount,pageSize:pageSize,sort:sort,dir
 function b170AutoStudentLoan(s,shortfall){
 try{
 const p=s&&s.player;
-if(!p||!p.edu||p.edu.stage!=='univ'||p.edu.academy)return null;
+/* [B267] 자동 학자금대출(ICL) — 학부에 이어 대학원(석·박사)까지 확대 */
+if(!p||!p.edu)return null;
+const _gradStageB170=(p.edu.stage==='grad_m'||p.edu.stage==='grad_p');
+if(!((p.edu.stage==='univ'&&!p.edu.academy)||_gradStageB170))return null;
 if(typeof LOAN_PRODUCT_MAP==='undefined'||!LOAN_PRODUCT_MAP.stu_tuition)return null;
 const prod=LOAN_PRODUCT_MAP.stu_tuition;
 const q0=loanQuote(s,'stu_tuition',{});
 if(!q0||!q0.ok||!q0.eligible)return null;
-let amt=Math.min(Math.max(0,Math.floor(shortfall)),q0.limit||0,priceOf(s,10000000));                                
-amt=Math.ceil(amt/10000)*10000;
-if(q0.limit>0&&amt>q0.limit)amt=Math.max(0,Math.floor(q0.limit/10000)*10000);
+let amt=Math.min(Math.max(0,Math.floor(shortfall)),q0.limit||0,priceOf(s,10000000));
+/* [B267] 1만원 단위 올림/내림이 남기던 소액 잔여 미납(등록금 체납 카운트) 제거 — 한도 내 정확히 채운다 */
+amt=Math.floor(amt);
+if(q0.limit>0&&amt>q0.limit)amt=Math.floor(q0.limit);
 const minAmt=priceOf(s,Math.max(prod.limit.min||100000,100000));                                             
 if(amt<minAmt)return null;
 const q=loanQuote(s,'stu_tuition',{amount:amt});
@@ -28627,7 +28659,7 @@ choices:[
 ]
 };
 const AUTO_SAFE_B116={
-scam:0,friend_loan:1,health_scare:1,security_incident:2,
+scam:0,friend_loan:1,health_scare:0,security_incident:2,
 joint_raid_intel:1,night_office_ban:1,night_fire_inspect:1,night_nts_audit:2,
 biz_academy_scout:1,am_manip_probe:1,sec_insider_tip:1,nts_impeach:1,
 rail_disaster:1,credit_downgrade:1,side_job_detect:0,leave_home:2,
@@ -28635,7 +28667,7 @@ loan_d5:2,loan_d30:1,loan_d90_eod:3,loan_maturity:1,
 loan_illegal_collect:1,loan_illegal_maturity:1,loan_workout_offer:2,loan_collateral_auction:2,
 corp_ipo_esop:2,tax_due_notice:2
 };
-const AUTO_RISKY_SRC_B116=/\.cash\s*-=|\.cash\s*=\s*Math\.max\(\s*0\s*,[^;]*\.cash\s*-|\.darkCash\s*-=|\.spent\s*\+=|imprisonPlayer\(|leaveCompany\(|recordJobLoss\(|\.job\s*=\s*null|markBizClosure\(|\.seized\s*=\s*true|signOnClawback\(/;
+const AUTO_RISKY_SRC_B116=/\.cash\s*-=|\.cash\s*=\s*Math\.max\(\s*0\s*,[^;]*\.cash\s*-|\.darkCash\s*-=|\.spent\s*\+=|imprisonPlayer\(|leaveCompany\(|recordJobLoss\(|\.job\s*=\s*null|markBizClosure\(|\.seized\s*=\s*true|signOnClawback\(|addStat\(\s*[A-Za-z_$][A-Za-z0-9_$.]*\s*,\s*['"]health['"]\s*,\s*-|\.stats\.health\s*-=|stats\[\s*['"]health['"]\s*\]\s*-=/;
 function autoChoiceB116(defId,chs){
 const n=Array.isArray(chs)?chs.length:0;
 if(!n)return 0;
@@ -30741,7 +30773,8 @@ function creditTick(s){
 const p=s.player;if(typeof p.creditScore!=='number')p.creditScore=820;
 const adultOn=!!(s.settings&&false);
 const before=creditTierOf(p.creditScore,adultOn).tier;
-let delta=6;
+/* [B267] 신용점수 월 가감은 성인(만 18세) 이후부터 — 미성년은 820 고정 */
+let delta=ageOf(s)>=18?6:0;
 if(p.cash<0)delta-=45;
 if(p.prisonUntil>s.clock)delta-=30;
 if(p.tax.risk>0.5)delta-=20;
@@ -31218,7 +31251,8 @@ return 0;
 function loanICLDeferred(s,l){
 if(!l||!l.icl||l.repayStarted)return false;
 const p=s.player;
-const inSchool=!!(p.edu&&p.edu.stage==='univ'&&!p.edu.academy);
+/* [B267] 대학원(석·박사) 재학 중에도 ICL 상환 유예 */
+const inSchool=!!(p.edu&&((p.edu.stage==='univ'&&!p.edu.academy)||p.edu.stage==='grad_m'||p.edu.stage==='grad_p'));
 const mi=monthlyIncomeEstimate(s);
 const start=loanICLRepayStart(s,l);
 if(start&&s.clock>=start)return false;
@@ -31479,8 +31513,15 @@ let lim=priceOf(s,prod.limit.max);
 let capHit=false;
 const annualRev=Math.max(0,((p.businesses)||[]).reduce(function(a,b){return a+(b&&!b.seized?Math.max(0,loanNum(b.lastRev,0))*12:0);},0));
 if(prod.limit.specialTuition){
+/* [B267] 대학원(석·박사)은 대학원 등록금 감면 후 잔액 기준 한도 */
+if(p.edu&&(p.edu.stage==='grad_m'||p.edu.stage==='grad_p')&&L.GRAD_INFO){
+const _gkT=(p.edu.stage==='grad_m')?'master':'phd';const _giT=L.GRAD_INFO[_gkT];
+const _cutT=(p.edu.gradFunding==='tara')?_giT.taraCut:_giT.scholarshipCut;
+lim=Math.min(priceOf(s,10000000),Math.round(priceOf(s,_giT.tuition||5000000)*(1-_cutT)));
+}else{
 const mj=L.MAJOR_MAP[p.edu&&p.edu.major]||{tuition:4000000};
-lim=Math.min(priceOf(s,10000000),Math.round(priceOf(s,mj.tuition||4000000)/2));                             
+lim=Math.min(priceOf(s,10000000),Math.round(priceOf(s,mj.tuition||4000000)/2));
+}
 }else if(prod.limit.specialLiving){
 lim=Math.min(priceOf(s,10000000),priceOf(s,500000*6));                               
 }else if(prod.limit.specialSme){
@@ -31534,7 +31575,10 @@ if(lim>room){lim=room;if(room<=0)capHit=true;}
 const last2=(p.loanApps&&p.loanApps.length)?p.loanApps[p.loanApps.length-1]:null;
 if((prod.tier==='2'||prod.tier==='3')&&(prod.kind==='credit'||prod.kind==='lender')&&last2&&last2.ok&&(last2.tier==='2'||last2.tier==='3')&&(last2.kind==='credit'||last2.kind==='lender')&&(s.clock-last2.at)<30*DAY_MIN)lim=Math.round(lim*0.5);
 if(prod.finSubs&&prod.finSubs.indexOf('mutual')>=0&&p.finMembership&&loanNum(p.finMembership.stake,0)>=priceOf(s,100000))lim=Math.round(lim*1.2);                                  
-const _limUnit=priceOf(s,100000);lim=Math.floor(Math.max(0,lim)/_limUnit)*_limUnit;                                           
+const _limUnit=priceOf(s,100000);
+/* [B267] 학자금 등록금 대출은 한도 10만원 단위 내림 때문에 등록금 잔액(수백원~10만원)이 남아 자동 ICL이 '미납'으로 잡히지 않도록 천장(올림) 처리 */
+if(prod.limit.specialTuition){const _limWas=Math.max(0,lim);lim=Math.ceil(_limWas/_limUnit)*_limUnit;if(lim<_limWas)lim+=_limUnit;}
+else lim=Math.floor(Math.max(0,lim)/_limUnit)*_limUnit;                                           
 if(jpLoanLimitMult(s)>1)lim=Math.round(lim*jpLoanLimitMult(s));
 if(detail&&prod.limit.collateral){const _capB197=Math.floor(Math.max(0,detail.maxLoan)/_limUnit)*_limUnit;if(lim>_capB197)lim=_capB197;}                                                                  
 if(prod.kind==='student'){
@@ -31746,7 +31790,7 @@ if(prod.eligible.needHome&&houseList.length===0)addHF('need_home','담보로 제
 if(prod.eligible.needNoHome&&houseList.length>0)addHF('need_nohome','무주택자만 신청할 수 있습니다');
 if(prod.eligible.needVehicle&&loanVehicleList(s).length===0)addHF('need_vehicle','보유 차량이 없습니다');
 if(prod.eligible.needUniv&&!(p.edu&&(p.edu.stage==='univ'||p.edu.degree==='univ'||p.edu.degree==='master'||p.edu.degree==='phd')))addHF('need_univ','대학(원) 재학·졸업생만 신청할 수 있습니다');
-if(prod.eligible.needEnrolled&&!(p.edu&&p.edu.stage==='univ'&&!p.edu.academy))addHF('need_enrolled','대학 재학생(또는 휴학생)만 신청할 수 있습니다');
+if(prod.eligible.needEnrolled&&!(p.edu&&((p.edu.stage==='univ'&&!p.edu.academy)||((prod.kind==='student')&&(p.edu.stage==='grad_m'||p.edu.stage==='grad_p')))))addHF('need_enrolled',(prod.kind==='student'?'대학(원) 재학생(또는 휴학생)만 신청할 수 있습니다':'대학 재학생(또는 휴학생)만 신청할 수 있습니다'));
 if(prod.eligible.needDeposit&&loanNum(p.bankAcct&&p.bankAcct.balance,0)<1000000)addHF('need_deposit','예금 잔액 100만원 이상이어야 합니다');
 if(prod.eligible.needInsurance&&surrenderValueOf(s).total<=0)addHF('need_insurance','유효한 보험 계약이 없습니다');
 if(prod.eligible.needStock&&loanStockCollateral(s,opts).value<=0)addHF('need_stock','보유 상장주식이 없습니다');
@@ -49968,6 +50012,8 @@ return ok({cost:r.cost});
 }
 if(kind==='auto'){
 const item=dayItem(arg);if(!item)return fail('상품 오류');
+/* [B267] 내구재는 떨어지지 않는다 — 자동 정기배송 토글 대상 제외(4중 과금 차단) */
+if(item.days>=9999){if(dy.auto[item.id])delete dy.auto[item.id];return fail(item.name+': 내구재 — 1회 구매로 계속 보유하며 자동 정기배송 대상이 아닙니다');}
 if(dy.auto[item.id])delete dy.auto[item.id];else dy.auto[item.id]=true;
 pushFeed(s,item.name+' 자동 정기배송(떨어지면 자동배송) '+(dy.auto[item.id]?'ON':'OFF'),'info');
 return ok({on:!!dy.auto[item.id]});
@@ -49989,9 +50035,24 @@ const e=ensureX3(s),p=s.player,dy=e.daily;
 const dayKey=Math.floor(s.clock/DAY_MIN);
 if(dy.lastDay===dayKey)return;
 dy.lastDay=dayKey;
+/* [B267] 성인 첫날(만 18세) 생활용품 안내 1회 — 우산·마스크·핫팩·에어컨 미보유 시 건강 피해 경고 */
+if(extAge(s)>=18){
+p.flags=p.flags||{};
+if(!p.flags.adultSuppliesGuide){
+p.flags.adultSuppliesGuide=true;
+const _supMiss=[];
+[['umbrella','우산'],['mask','마스크'],['hotpack','핫팩'],['aircon','에어컨']].forEach(function(_sm){
+const _it=dayItem(_sm[0]);const _nm=_it?_it.name:_sm[1];
+if(!((dy.stock[_sm[0]]||0)>0))_supMiss.push(_nm);
+});
+if(_supMiss.length)pushFeed(s,'🧴 성인 첫날 생활용품 안내 — '+_supMiss.join(' · ')+' 미보유! 비·눈·미세먼지·한파·폭염마다 건강이 깎일 수 있습니다. 오픈월드 동네 매장(편의점·생활용품점·마트)이나 생활 탭 「일상 소품」에서 구입하고, 소모품은 「자동 정기배송」을 켜 두세요.','warn');
+}
+}
 Object.keys(dy.auto).forEach(function(id){
 const it=dayItem(id);if(!it)return;
 if(it.adult&&!x3Adult(s)){delete dy.auto[id];return;}
+/* [B267] 내구재(우산·핫팩·에어컨 등 days>=9999)는 자동 정기배송 대상이 아니다 — 1회 구매로 보유, 매일 재구매(4중 과금) 금지 */
+if(it.days>=9999){delete dy.auto[id];return;}
 if((dy.stock[id]||0)<=3){
 const r=dayBuy(s,it,1);
 if(r.ok){dy.autoBill+=r.cost;}
@@ -60572,7 +60633,7 @@ sim.loanAnnualIncome=loanAnnualIncome;sim.surrenderValueOf=surrenderValueOf;sim.
 sim.loanExternalDebt=loanExternalDebt;sim.loanAnnualDebtService=loanAnnualDebtService;sim.loanDebtSummary=loanDebtSummary;
 sim.loanMonthlyPayOf=loanMonthlyPayOf;sim.loanRateOf=loanRateOf;sim.loanLimitOf=loanLimitOf;sim.loanPrepayFee=loanPrepayFee;sim.loanRateText=loanRateText;
 sim.loanQuotePre=loanQuotePre;sim.loanScreenScore=loanScreenScore;sim.loanScreen=loanScreen;sim.loanQuote=loanQuote;sim.loanQuoteAll=loanQuoteAll;sim.loanProductsFor=loanProductsFor;
-sim.doctorLoanStatus=doctorLoanStatus;sim.parttimeReqOk=parttimeReqOk;sim.tutorHourlyOf=tutorHourlyOf;
+sim.doctorLoanStatus=doctorLoanStatus;sim.parttimeReqOk=parttimeReqOk;sim.tutorHourlyOf=tutorHourlyOf;sim.parttimeAccChance=parttimeAccChance;
 sim.payTuitionArrears=payTuitionArrears;sim.applyTuitionArrearsRule=applyTuitionArrearsRule;sim.maybeGraduateUnivAfterPay=maybeGraduateUnivAfterPay;sim.graduateUnivNow=graduateUnivNow;sim.monthStart=monthStart;sim.parttimeHourlyOf=function(s,pt){const r=parttimeReqOk(s,pt);return r.ok?r.hourly:0;};
 sim.loanApply=loanApply;sim.loanDisburse=loanDisburse;sim.loanRepay=loanRepay;sim.loanPrepayQuote=loanPrepayQuote;sim.loanPrepay=loanPrepay;
 sim.loanExtendQuote=loanExtendQuote;sim.loanExtend=loanExtend;sim.loanOverdraftUse=loanOverdraftUse;sim.loanJoinMutual=loanJoinMutual;sim.loanDepositSync=loanDepositSync;
