@@ -31234,7 +31234,7 @@ if(!isFinite(r))r=mx;
 return Math.max(mn,Math.min(mx,Math.round(r*10000)/10000));
 }
 function doctorLoanStatus(s){
-const p=s&&s.player;if(!p)return{ok:false,why:'의·치·한의대 본과 3·4학년 또는 의사·치과의사·한의사 면허 보유자만 신청할 수 있습니다',max:0,label:'',tier:'none'};
+const p=s&&s.player;if(!p)return{ok:false,why:'의·치·한의대 본과 1~4학년 또는 의사·치과의사·한의사 면허 보유자만 신청할 수 있습니다',max:0,label:'',tier:'none'};
 const e=p.edu||{};
 const hasDoc=hasCert(p,'doctor_lic')||hasCert(p,'dentist_lic')||hasCert(p,'hanui_lic');
 const jid=p.job&&p.job.id;
@@ -31243,13 +31243,14 @@ if(jid==='doctor'||jid==='dentist'||jid==='hanui')return{ok:true,why:'',max:3000
 return{ok:true,why:'',max:100000000,label:'의·치·한 면허 최대 1억',tier:'license'};
 }
 const isDocMajor=e.major==='medical'||e.major==='dental'||e.major==='oriental';
-if(!(e.stage==='univ'&&!e.academy&&isDocMajor))return{ok:false,why:'의·치·한의대 본과 3·4학년 또는 의사·치과의사·한의사 면허 보유자만 신청할 수 있습니다',max:0,label:'',tier:'none'};
+if(!(e.stage==='univ'&&!e.academy&&isDocMajor))return{ok:false,why:'의·치·한의대 본과 1~4학년 또는 의사·치과의사·한의사 면허 보유자만 신청할 수 있습니다',max:0,label:'',tier:'none'};
 const m=loanNum(e.univMonths,0);
 let grade=0;try{grade=curStage(s).grade||0;}catch(e0){grade=Math.floor(m/12)+1;}
-if(m<24)return{ok:false,why:'예과생(1~2학년) 대상 아님 — 본과 3학년부터 개설 가능',max:0,label:'예과생 대상 아님',tier:'pre'};
-if(m<48&&grade<5)return{ok:false,why:'본과 1·2학년 대상 아님 — 본과 3학년부터 개설 가능',max:0,label:'본과 1·2학년 대상 아님',tier:'pre'};
-if(m>=60||grade>=6)return{ok:true,why:'',max:30000000,label:'본과 4학년 최대 3,000만',tier:'pre4'};
-return{ok:true,why:'',max:20000000,label:'본과 3학년 최대 2,000만',tier:'pre3'};
+if(m<24)return{ok:false,why:'예과생(1~2학년) 대상 아님 — 본과 1학년부터 개설 가능',max:0,label:'예과생 대상 아님',tier:'pre'};
+if(m>=60||grade>=6)return{ok:true,why:'',max:30000000,label:'본과 4학년 최대 3,000만',tier:'bon4'};
+if(m>=48||grade>=5)return{ok:true,why:'',max:20000000,label:'본과 3학년 최대 2,000만',tier:'bon3'};
+if(m>=36||grade>=4)return{ok:true,why:'',max:15000000,label:'본과 2학년 최대 1,500만',tier:'bon2'};
+return{ok:true,why:'',max:10000000,label:'본과 1학년 최대 1,000만',tier:'bon1'};
 }
 function loanRateOf(s,prod,opts){
 opts=opts||{};
