@@ -102,6 +102,10 @@ function clamp(v,a,b){v=+v;if(!isFinite(v))v=a;return v<a?a:(v>b?b:v);}
 function r1(x){return Math.round(x*1000)/1000;}
 function num(x){x=+x;return isFinite(x)?x:0;}
 function hasDocLic(p){return !!(p&&p.certs&&p.certs.doctor_lic);}
+/* [B273] 군 복무 중 수련·근무 일시 정지 공통 가드 — 군 복무(serving) 중에는 수련·당직·시험·전환·개원 액션이 모두 차단되고 수련 개월수가 동결된다 */
+var MIL_PAUSE_MSG='🪖 군 복무 중 — 수련·근무 일시 정지 (전역 후 재개)';
+function isMilServing(p){return !!(p&&p.military&&p.military.status==='serving');}
+function milBlock(what){return {ok:false,msg:'🪖 군 복무 중에는 '+what+' 수 없습니다 — 전역 후 재개'};}
 function deptOf(id){return DEPT_MAP[id]||null;}
 function hospitalOf(id){return HOSPITAL_MAP[id]||null;}
 function deptName(id){var d=deptOf(id);return d?d.name:(id||'-');}
@@ -310,7 +314,7 @@ function applyIntern(s,p,hospitalId){
   if(m.specialist)return {ok:false,msg:'이미 전문의 — 인턴 지원 대상이 아닙니다'};
   if(m.intern&&!m.intern.done)return {ok:false,msg:'이미 인턴 수련 중입니다 ('+monthsSince(s,m.intern.startClock)+'/'+INTERN_MONTHS+'개월)'};
   if(m.intern&&m.intern.done)return {ok:false,msg:'이미 인턴을 수료했습니다 — 레지던트 지원을 이용하세요'};
-  if(p.military&&p.military.status==='serving')return {ok:false,msg:'군 복무 중에는 인턴 지원을 할 수 없습니다'};
+  if(isMilServing(p))return milBlock('인턴 지원을 할');
   if(p.job&&p.job.id!=='doctor')return {ok:false,msg:'재직 중에는 인턴 지원을 할 수 없습니다 — 먼저 퇴사하세요'};
   if(p.prisonUntil&&p.prisonUntil>s.clock)return {ok:false,msg:'수감 중에는 지원할 수 없습니다'};
   if(p.edu&&p.edu.stage==='univ'&&!(p.edu.leave&&p.edu.leave.active))return {ok:false,msg:'재학 중에는 인턴 지원을 할 수 없습니다 (졸업 후)'};
@@ -335,7 +339,7 @@ function applyResidency(s,p,deptId,hospitalId){
   if(m.residency&&m.residency.done)return {ok:false,msg:'이미 레지던트를 수료했습니다 — 전문의 자격시험에 응시하세요'};
   if(!dep)return {ok:false,msg:'전문과목을 선택하세요'};
   if(!h)return {ok:false,msg:'수련병원을 선택하세요'};
-  if(p.military&&p.military.status==='serving')return {ok:false,msg:'군 복무 중에는 레지던트 지원을 할 수 없습니다'};
+  if(isMilServing(p))return milBlock('레지던트 지원을 할');
   if(p.job&&p.job.id!=='doctor')return {ok:false,msg:'재직 중에는 레지던트 지원을 할 수 없습니다 — 먼저 퇴사하세요'};
   if(num(p.stats.knowledge)<dep.reqKnowledge)return {ok:false,msg:'지식 요건 미달 — '+dep.name+' 최소 지식 '+dep.reqKnowledge+' (현재 '+Math.floor(num(p.stats.knowledge))+')'};
   var ch=resChance(s,p,dep.id,h.id);
@@ -353,6 +357,7 @@ function applyResidency(s,p,deptId,hospitalId){
 /* ───────────────────────── 전문의 자격시험 (응시료·재수 1년) ───────────────────────── */
 function boardExam(s,p){
   var m=ensureMed(s,p);
+  if(isMilServing(p))return milBlock('전문의 시험에 응시할');
   if(!m.residency||!m.residency.done)return {ok:false,msg:'레지던트 수련을 수료한 뒤 전문의 시험에 응시할 수 있습니다'};
   if(m.specialist)return {ok:false,msg:'이미 전문의 자격을 취득했습니다'};
   if(m.boardFailUntil&&s.clock<m.boardFailUntil){
@@ -383,6 +388,7 @@ function boardExam(s,p){
 /* ───────────────────────── 수련 중 활동: 당직·수련 집중 ───────────────────────── */
 function nightDuty(s,p){
   var m=ensureMed(s,p);var st=statusOf(s,p);
+  if(isMilServing(p))return milBlock('당직을 설');
   if(st.code!=='intern'&&st.code!=='resident')return {ok:false,msg:'인턴·레지던트 수련 중에만 당직을 설 수 있습니다'};
   if(m.lastNightDutyAt&&s.clock-m.lastNightDutyAt<12*60)return {ok:false,msg:'당직은 12시간에 한 번만 설 수 있습니다'};
   advance(s,480);
@@ -400,6 +406,7 @@ function nightDuty(s,p){
 }
 function trainStudy(s,p){
   var m=ensureMed(s,p);var st=statusOf(s,p);
+  if(isMilServing(p))return milBlock('수련 집중을 할');
   if(!canTrainStudy(st))return {ok:false,msg:'수련·전문의 시험 준비 단계에서만 수련 집중이 가능합니다'};
   if(m.lastTrainAt&&s.clock-m.lastTrainAt<6*60)return {ok:false,msg:'수련 집중은 6시간에 한 번만 가능합니다'};
   advance(s,240);
@@ -416,6 +423,7 @@ function trainStudy(s,p){
 /* ───────────────────────── 전문의 이후 ① 봉직의·개원의 / ② 전임의→교수 ───────────────────────── */
 function toStaff(s,p){
   var m=ensureMed(s,p);var st=statusOf(s,p);
+  if(isMilServing(p))return milBlock('봉직의로 전환할');
   if(!m.specialist)return {ok:false,msg:'전문의 자격 취득 후 봉직의로 전환할 수 있습니다'};
   if(m.faculty)return {ok:false,msg:'교수직 재직 중입니다 — 교수직 사임 후 봉직의로 전환하세요'};
   if(m.fellow&&!m.fellow.done)return {ok:false,msg:'전임의(펠로우) 수련 중에는 봉직의로 전환할 수 없습니다'};
@@ -430,6 +438,7 @@ function toStaff(s,p){
 }
 function openClinic(s,p){
   var m=ensureMed(s,p);var st=statusOf(s,p);
+  if(isMilServing(p))return milBlock('개원의로 전환할');
   if(!m.specialist)return {ok:false,msg:'전문의 자격 취득 후 개원의로 전환할 수 있습니다 (일반의는 별도 개원)'};
   if(m.fellow&&!m.fellow.done)return {ok:false,msg:'전임의 수련 중에는 개원할 수 없습니다 — 수료 후 선택하세요'};
   if(p.job&&p.job.id!=='doctor')return {ok:false,msg:'의사로 재직 중일 때 전환할 수 있습니다'};
@@ -445,6 +454,7 @@ function openClinic(s,p){
 }
 function applyFellow(s,p,hospitalId){
   var m=ensureMed(s,p);var st=statusOf(s,p);var h=hospitalOf(hospitalId);
+  if(isMilServing(p))return milBlock('전임의(펠로우)에 지원할');
   if(!m.specialist)return {ok:false,msg:'전문의 자격 취득 후 전임의(펠로우)에 지원할 수 있습니다'};
   if(m.faculty)return {ok:false,msg:'이미 교수로 재직 중입니다'};
   if(m.fellow&&!m.fellow.done)return {ok:false,msg:'이미 전임의 수련 중입니다'};
@@ -462,6 +472,7 @@ function applyFellow(s,p,hospitalId){
 }
 function applyFaculty(s,p){
   var m=ensureMed(s,p);var st=statusOf(s,p);
+  if(isMilServing(p))return milBlock('대학병원 교수 임용에 지원할');
   if(m.faculty)return {ok:false,msg:'이미 교수로 재직 중입니다'};
   if(!m.specialist)return {ok:false,msg:'전문의 자격이 필요합니다'};
   if(!m.fellow||!m.fellow.done)return {ok:false,msg:'전임의(펠로우) 수료 후 대학병원 교수 임용에 지원할 수 있습니다'};
@@ -478,6 +489,7 @@ function applyFaculty(s,p){
 }
 function research(s,p){
   var m=ensureMed(s,p);
+  if(isMilServing(p))return milBlock('논문·임상연구를 진행할');
   var holder=null;
   if(m.faculty)holder=m.faculty; else if(m.fellow&&!m.fellow.done)holder=m.fellow;
   if(!holder)return {ok:false,msg:'전임의·교수 재직 중에만 논문·임상연구를 진행할 수 있습니다'};
@@ -496,6 +508,7 @@ function research(s,p){
 }
 function promoteFaculty(s,p){
   var m=ensureMed(s,p);
+  if(isMilServing(p))return milBlock('교수 승진 심사를 받을');
   if(!m.faculty)return {ok:false,msg:'대학병원 교수로 재직 중일 때 승진 심사를 받을 수 있습니다'};
   var r=m.faculty.rankIdx||0;
   if(r>=FACULTY_RANKS.length-1)return {ok:false,msg:'이미 병원장 — 최고 보직입니다'};
@@ -514,6 +527,7 @@ function promoteFaculty(s,p){
 }
 function leaveFaculty(s,p){
   var m=ensureMed(s,p);
+  if(isMilServing(p))return milBlock('교수직 사임을 할');
   if(!m.faculty)return {ok:false,msg:'대학병원 교수로 재직 중이 아닙니다'};
   m.leftFaculty={hospitalId:m.faculty.hospitalId,deptId:m.faculty.deptId,rankIdx:m.faculty.rankIdx,at:s.clock};
   m.faculty=null;
@@ -522,12 +536,33 @@ function leaveFaculty(s,p){
   return {ok:true,msg:msg};
 }
 
+/* [B273] 군 복무(군 휴직) 중 수련 개월수 동결 — 복무 기간만큼 진행 시각(startClock·since)을 뒤로 밀어 개월수·승진 재직기간을 멈춘다 */
+function milHasActiveTrain(m){return !!((m.intern&&!m.intern.done)||(m.residency&&!m.residency.done)||(m.fellow&&!m.fellow.done)||m.faculty);}
+function milShiftActive(m,ms){
+  if(!m||!(ms>0))return;
+  if(m.intern&&!m.intern.done&&typeof m.intern.startClock==='number')m.intern.startClock+=ms;
+  if(m.residency&&!m.residency.done&&typeof m.residency.startClock==='number')m.residency.startClock+=ms;
+  if(m.fellow&&!m.fellow.done&&typeof m.fellow.startClock==='number')m.fellow.startClock+=ms;
+  if(m.faculty&&typeof m.faculty.since==='number')m.faculty.since+=ms;
+}
 /* ───────────────────────── 일일 틱 (수료 판정·전공의 스트레스·당직) ───────────────────────── */
 function dailyTick(s,d){
   var p=s&&s.player;if(!p)return;
   if(!hasDocLic(p))return;
   var m=p.med;if(!m||typeof m!=='object')return;
   syncLegacy(s,p);
+  /* [B273] 군 복무 중에는 수련·근무 일시 정지(군 휴직) — 개월수·재직기간 동결, 수료 판정·스트레스·야간 당직 알림 스킵. 전역 후 이어서 재개 */
+  if(isMilServing(p)){
+    if(!milHasActiveTrain(m))return;
+    if(!m.milPause){m.milPause={last:s.clock};var milStart=(p.military&&typeof p.military.startClock==='number')?p.military.startClock:s.clock;var milD0=Math.max(0,num(s.clock)-num(milStart));if(milD0>0)milShiftActive(m,milD0);}
+    else{var milD1=Math.max(0,num(s.clock)-num(m.milPause.last));m.milPause.last=s.clock;if(milD1>0)milShiftActive(m,milD1);}
+    return;
+  }
+  if(m.milPause){
+    var milD2=Math.max(0,num(s.clock)-num(m.milPause.last));delete m.milPause;
+    if(milD2>0)milShiftActive(m,milD2);
+    feed(s,'🪖 군 복무 종료 — 군 휴직 해제, 수련·근무 재개 (복무 기간만큼 수련 개월수를 일시 정지하고 이어서 진행합니다)','good');
+  }
   /* 인턴 12개월 수료 → medClinicalDone (군의관·공보의 대위 자동 연동) */
   if(m.intern&&!m.intern.done&&(s.clock-m.intern.startClock)>=INTERN_MONTHS*MONTH){
     m.intern.done=true;m.intern.doneAt=s.clock;p.flags.medClinicalDone=true;
@@ -569,6 +604,8 @@ function dailyTick(s,d){
 function estInternPay(s,p,h){h=h||HOSPITALS[0];return Math.round(3400000*num(h.payMult)+num(h.regionSubsidy||0));}
 function payBase(s,rk){
   var p=s&&s.player;if(!p||!p.job||p.job.id!=='doctor')return null;
+  /* [B273] 군 복무 중에는 의사 직업이 군 휴직(무급) — 민간 월급(인턴·레지던트·전임의·교수·봉직·개원 정산) 0원, 군인(군의관·공보의) 월급은 engine-sim serving 블록에서만 1회 지급 */
+  if(isMilServing(p))return 0;
   var m=ensureMed(s,p);if(!m)return null;
   var idx=p.job.rankIdx||0;
   if(m.faculty){
@@ -656,6 +693,10 @@ function selectedHospital(s,p){
   return homeHospital(s,p);
 }
 function cardSummary(s,p){
+  var _t=cardSummaryBase(s,p);
+  return (_t&&isMilServing(p))?('🪖 군 복무 중 · '+_t):_t;
+}
+function cardSummaryBase(s,p){
   if(!hasDocLic(p))return '';
   var s0=s||state();
   if(!s0)return '';
@@ -670,8 +711,10 @@ function cardSummary(s,p){
   return st.label||'전문의';
 }
 function statusCardHtml(s,p,st,m){
+  var milNow=isMilServing(p);var mdis=milNow?' disabled':'';
   var h='<div class="card tight" id="med-spec-status"><h3>🩺 내 전문의 커리어 <span class="muted">26개 전문과목 · 수련병원</span></h3>';
-  h+='<div class="kv"><span class="k">현재 상태</span><span class="v" id="med-spec-status-label">'+esc(st.label)+'</span></div>';
+  if(milNow)h+='<div class="note warn" id="med-spec-mil-badge">'+MIL_PAUSE_MSG+'</div>';
+  h+='<div class="kv"><span class="k">현재 상태</span><span class="v" id="med-spec-status-label">'+esc(st.label)+(milNow?' <span class="tag warn" id="med-spec-mil-tag">🪖 군 복무 중</span>':'')+'</span></div>';
   if(st.progress>0&&st.need!=null&&(st.code==='intern'||st.code==='resident'||st.code==='fellow'||st.code==='faculty')){h+='<div class="muted" style="font-size:11px">진행 '+st.months+' / '+(st.need==null?'-':st.need)+'개월</div><div class="bar blue"><i style="width:'+Math.round(clamp(st.progress,0,100))+'%"></i></div>';}
   var stress=Math.round(num(p.needs&&p.needs.stress));
   if(st.code==='intern'||st.code==='resident'||st.code==='fellow'){
@@ -703,33 +746,33 @@ function statusCardHtml(s,p,st,m){
     else h+='<div class="kv"><span class="k">개원 예상 월 순익</span><span class="v">'+(dep.clinicNet>=0?'+':'-')+fmtMan(Math.abs(dep.clinicNet))+'원 (표준 티어1 · 마진 '+(dep.clinicMargin>=0?'+':'')+dep.clinicMargin+'%)</span></div>';
     if(lt)h+='<div class="kv"><span class="k">닥터론 한도</span><span class="v">'+fmtMan(lt.max)+'원 ('+esc(lt.label)+')</span></div>';
   }
-  /* 단계별 버튼 */
+  /* 단계별 버튼 ([B273] 군 복무 중에는 모든 수련·근무·시험·전환 버튼 비활성) */
   var b='';
   if(st.code==='intern'||st.code==='resident'||st.code==='fellow'){
-    b+='<button type="button" class="btn sm" data-a="medSpecNightDuty">🌙 당직 서기</button>';
-    b+='<button type="button" class="btn sm" data-a="medSpecTrain">📚 수련 집중 4시간</button>';
-    if(st.code==='fellow')b+='<button type="button" class="btn sm" data-a="medSpecResearch">🔬 논문·임상연구 4시간</button>';
+    b+='<button type="button" class="btn sm" data-a="medSpecNightDuty"'+mdis+'>🌙 당직 서기</button>';
+    b+='<button type="button" class="btn sm" data-a="medSpecTrain"'+mdis+'>📚 수련 집중 4시간</button>';
+    if(st.code==='fellow')b+='<button type="button" class="btn sm" data-a="medSpecResearch"'+mdis+'>🔬 논문·임상연구 4시간</button>';
   }else if(st.code==='resDone'){
-    var dis=(m.boardFailUntil&&s.clock<m.boardFailUntil)?' disabled':'';
+    var dis=((m.boardFailUntil&&s.clock<m.boardFailUntil)||milNow)?' disabled':'';
     b+='<button type="button" class="btn sm primary" data-a="medSpecBoardExam"'+dis+'>📝 전문의 시험 응시 (응시료 '+fmtMan(BOARD_FEE)+'원 · 합격 예상 '+pct(boardChance(s,p))+'%)</button>';
-    b+='<button type="button" class="btn sm" data-a="medSpecTrain">📚 수련 집중 4시간</button>';
+    b+='<button type="button" class="btn sm" data-a="medSpecTrain"'+mdis+'>📚 수련 집중 4시간</button>';
   }else if(st.code==='internDone'){
     b+='<div class="note">✅ 인턴 수료 — 군의관·공보의 <b>대위 임관 자격</b> 충족. 아래 <b>수련병원</b>을 고르고 <b>26개 과</b>에서 [레지던트 지원]하세요.</div>';
   }else if(st.code==='gp'){
     b+='<div class="note">🩺 일반의(GP) — 아래 <b>수련병원</b>에서 [인턴 지원]을 시작하세요. 인턴 12개월 → 레지던트 36/48개월 → 전문의 시험.</div>';
   }else if(st.code==='specialist'||st.code==='staff'){
-    b+='<button type="button" class="btn sm" data-a="medSpecStaff">🩺 봉직의·과장 전환</button>';
-    b+='<button type="button" class="btn sm" data-a="medSpecFellow">🔬 전임의(펠로우) 지원 (선택 병원 · 합격 예상 '+pct(fellowChance(s,p,selectedHospital(s,p)))+'%)</button>';
-    b+='<button type="button" class="btn sm primary" data-a="medSpecOpenClinic">🏥 개원의 전환</button>';
+    b+='<button type="button" class="btn sm" data-a="medSpecStaff"'+mdis+'>🩺 봉직의·과장 전환</button>';
+    b+='<button type="button" class="btn sm" data-a="medSpecFellow"'+mdis+'>🔬 전임의(펠로우) 지원 (선택 병원 · 합격 예상 '+pct(fellowChance(s,p,selectedHospital(s,p)))+'%)</button>';
+    b+='<button type="button" class="btn sm primary" data-a="medSpecOpenClinic"'+mdis+'>🏥 개원의 전환</button>';
   }else if(st.code==='fellowDone'){
-    b+='<button type="button" class="btn sm primary" data-a="medSpecFaculty">👨‍🏫 대학병원 교수 임용 지원 (합격 예상 '+pct(facultyChance(s,p))+'%)</button>';
-    if(!p.job||p.job.id!=='doctor'||(p.job.rankIdx||0)<3)b+='<button type="button" class="btn sm" data-a="medSpecStaff">🩺 봉직의 전환</button>';
-    b+='<button type="button" class="btn sm" data-a="medSpecOpenClinic">🏥 개원의 전환</button>';
+    b+='<button type="button" class="btn sm primary" data-a="medSpecFaculty"'+mdis+'>👨‍🏫 대학병원 교수 임용 지원 (합격 예상 '+pct(facultyChance(s,p))+'%)</button>';
+    if(!p.job||p.job.id!=='doctor'||(p.job.rankIdx||0)<3)b+='<button type="button" class="btn sm" data-a="medSpecStaff"'+mdis+'>🩺 봉직의 전환</button>';
+    b+='<button type="button" class="btn sm" data-a="medSpecOpenClinic"'+mdis+'>🏥 개원의 전환</button>';
   }else if(st.code==='faculty'){
-    b+='<button type="button" class="btn sm" data-a="medSpecResearch">🔬 논문·임상연구 4시간</button>';
-    if((m.faculty.rankIdx||0)<FACULTY_RANKS.length-1)b+='<button type="button" class="btn sm primary" data-a="medSpecFacPromote">📈 '+(FACULTY_RANKS[(m.faculty.rankIdx||0)+1]).name+' 승진 심사</button>';
-    b+='<button type="button" class="btn sm" data-a="medSpecLeaveFaculty">🚪 교수직 사임</button>';
-    b+='<button type="button" class="btn sm" data-a="medSpecOpenClinic">🏥 개원의 전환</button>';
+    b+='<button type="button" class="btn sm" data-a="medSpecResearch"'+mdis+'>🔬 논문·임상연구 4시간</button>';
+    if((m.faculty.rankIdx||0)<FACULTY_RANKS.length-1)b+='<button type="button" class="btn sm primary" data-a="medSpecFacPromote"'+mdis+'>📈 '+(FACULTY_RANKS[(m.faculty.rankIdx||0)+1]).name+' 승진 심사</button>';
+    b+='<button type="button" class="btn sm" data-a="medSpecLeaveFaculty"'+mdis+'>🚪 교수직 사임</button>';
+    b+='<button type="button" class="btn sm" data-a="medSpecOpenClinic"'+mdis+'>🏥 개원의 전환</button>';
   }else if(st.code==='owner'){
     b+='<div class="note">🏥 개원의 — 과별 개원 수익·비용 배수(clinicYield/clinicCost)와 닥터론 최대 5억이 적용됩니다. [사업/금융 → 새 사업 → 의료]에서 의원을 열어 진료 매출을 내세요.</div>';
   }
@@ -737,7 +780,7 @@ function statusCardHtml(s,p,st,m){
   return h+'</div>';
 }
 function hospitalListHtml(s,p,st,m){
-  var tierF=m.ui.hospTier||'all';
+  var tierF=m.ui.hospTier||'all';var mdis=isMilServing(p)?' disabled':'';
   var sel=selectedHospital(s,p);
   var home=homeSchool(s,p);
   var h='<div class="card tight" id="med-spec-hospitals"><h3>🏥 수련병원 선택 <span class="muted">'+HOSPITALS.length+'곳 · 의대 티어 1:1 매칭</span></h3>';
@@ -753,7 +796,7 @@ function hospitalListHtml(s,p,st,m){
     h+='<div class="item" data-hosp="'+esc(hs.id)+'"><div class="l"><div class="t">'+esc(hs.name)+' <span class="tag">'+esc(hs.tier)+'티어</span>'+(tag==='자교'?' <span class="tag good">🏫 자교</span>':(tag?' <span class="tag">'+esc(tag)+'</span>':''))+(isSel?' <span class="tag good">✅ 선택</span>':'')+'</div>';
     h+='<div class="d">병상 '+hs.beds.toLocaleString('ko-KR')+' · '+esc(hs.region)+' · 당직 '+stars(hs.nightDuty)+' · 인턴 월급 약 '+fmtMan(estInternPay(s,p,hs))+'원'+(hs.regionSubsidy?' (지역수당 '+fmtMan(hs.regionSubsidy)+'원)':'')+' · 연구 인프라 ×'+hs.researchMult+'</div>';
     h+='<div class="d">'+esc(hs.desc)+'</div></div><div class="r" style="display:flex;flex-direction:column;gap:4px">';
-    if(st.code==='gp')h+='<button type="button" class="btn sm primary" data-a="medSpecApplyIntern" data-h="'+esc(hs.id)+'">인턴 지원 ('+pct(ic)+'%)</button>';
+    if(st.code==='gp')h+='<button type="button" class="btn sm primary" data-a="medSpecApplyIntern" data-h="'+esc(hs.id)+'"'+mdis+'>인턴 지원 ('+pct(ic)+'%)</button>';
     if(st.code==='internDone')h+='<button type="button" class="btn sm'+(isSel?' primary':'')+'" data-a="medSpecPickHospital" data-h="'+esc(hs.id)+'">'+(isSel?'✅ 선택됨':'이 병원 선택')+'</button>';
     if((st.code==='specialist'||st.code==='staff')&&!m.fellow)h+='<button type="button" class="btn sm" data-a="medSpecPickHospital" data-h="'+esc(hs.id)+'">'+(isSel?'✅ 선택됨':'전임의 병원 선택')+'</button>';
     if(isSel&&st.code==='gp')h+='<span class="muted" style="font-size:10px">합격 예상 '+pct(ic)+'%</span>';
@@ -764,7 +807,7 @@ function hospitalListHtml(s,p,st,m){
   return h+'</div>';
 }
 function deptListHtml(s,p,st,m){
-  var gf=m.ui.group||'all';
+  var gf=m.ui.group||'all';var milNow=isMilServing(p);
   var selH=selectedHospital(s,p);
   var h='<div class="card tight" id="med-spec-depts"><h3>🎓 26개 전문과목 <span class="muted">보건복지부 인정 전문과목 전부</span></h3>';
   h+='<div class="chip-row" id="med-spec-group-chips">';
@@ -783,7 +826,8 @@ function deptListHtml(s,p,st,m){
     if(canEnterResidency(s,p,st)&&!(m.residency&&m.residency.done)){
       var ch=resChance(s,p,d.id,selH);
       var okK=num(p.stats.knowledge)>=d.reqKnowledge;
-      h+='<button type="button" class="btn sm'+(okK?' primary':'')+'" data-a="medSpecApplyRes" data-d="'+esc(d.id)+'"'+(okK?'':' disabled')+'>'+(okK?('레지던트 지원 ('+pct(ch)+'%)'):('지식 '+d.reqKnowledge+' 필요'))+'</button>';
+      var resBtnOn=okK&&!milNow;
+      h+='<button type="button" class="btn sm'+(resBtnOn?' primary':'')+'" data-a="medSpecApplyRes" data-d="'+esc(d.id)+'"'+(resBtnOn?'':' disabled')+'>'+(resBtnOn?('레지던트 지원 ('+pct(ch)+'%)'):(okK?'🪖 군 복무 중':('지식 '+d.reqKnowledge+' 필요')))+'</button>';
     }else if(st.code==='gp'||st.code==='intern'){
       h+='<span class="muted" style="font-size:10px">인턴 수료 후 지원</span>';
     }else if(m.residency&&!m.residency.done&&m.residency.deptId===d.id){
@@ -858,7 +902,7 @@ var API={
   payBase:payBase, monthsNeedFor:monthsNeedFor, blockAutoPromote:blockAutoPromote, startRankFor:startRankFor,
   facultyEligible:facultyEligible, clinicYieldMult:clinicYieldMult, clinicCostMult:clinicCostMult, loanTier:loanTier,
   clinicViableOf:function(id){var d=deptOf(id);return d?!!d.clinicViable:false;}, recommendedPathOf:function(id){var d=deptOf(id);return d?d.recommendedPath:null;},
-  act:act, stats:stats
+  act:act, stats:stats, isMilServing:isMilServing, MIL_PAUSE_MSG:MIL_PAUSE_MSG
 };
 var L=Lref();
 if(L){L.MED_DEPTS=DEPTS;L.MED_DEPT_MAP=DEPT_MAP;L.MED_HOSPITALS=HOSPITALS;L.MED_HOSPITAL_MAP=HOSPITAL_MAP;L.MED_FACULTY_RANKS=FACULTY_RANKS;}

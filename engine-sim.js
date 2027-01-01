@@ -5734,7 +5734,11 @@ if(sim.milPerfCapture){const dmP=dt(s.clock);sim.milPerfCapture(s,{ym:dmP.y+'-'+
 }catch(eMpcA){}
 }
 const lvP=leaveOf(p);
-if(lvP){
+/* [B273] 군 복무 중 민간 직업은 군 휴직(무급) — 군인(군의관·공보의·사병) 월급은 아래 serving 블록에서만 1회 지급되고, 민간 월급·성과급·복리후생·승진은 정지된다 (직업군인 soldier 제외) */
+const _milSrvCiv=!!(p.military&&p.military.status==='serving')&&ri.job.id!=='soldier'&&!(ri.ladder&&ri.ladder.id==='military');
+if(_milSrvCiv){
+pushFeed(s,'🪖 군 복무 중 — '+ri.job.name+' ('+ri.name+') 군 휴직 처리: 민간 월급은 지급되지 않고 군인 월급만 지급됩니다 (전역 후 복귀)','info');
+}else if(lvP){
 payLeaveBenefit(s,lvP);
 p.job.months+=1;
 if(p.job.probation){try{civilExamProbationTick(s);}catch(eCeProbLv){}}
@@ -5792,6 +5796,8 @@ ledgerAdd(s,'급여','월급 ('+jobDef.name+' '+ri.name+') — 세후 실수령'
 ]);
 pushFeed(s,'월급 명세 — 세전 '+fmtWonX(grossWage)+' · '+(milJobPay?'성과급 별도(군인 명세)':('성과급 '+fmtWonX(perfPaidNow)+' ('+perfPlan.grade+'등급 '+perfPct+'%'+(perfPlan.isSpecial&&perfSpPct>0?' + 분기 '+perfSpPct+'%':'')+')'))+' · 소득세 '+fmtWonX((pay.incomeTax+pay.localTax))+' · 4대 보험 '+fmtWonX(pay.insurance)+' → 실수령 '+fmtWonX(netPaidCo)+'','money');
 }
+if(!_milSrvCiv){
+/* [B273] 군 복무 중(군 휴직)에는 아래 민간 복리후생·성과급·근속 개월·승진·PI/PS도 모두 정지 */
 if(jobDef.corp&&p.job.companyId){
 const coPay=companyOf(s,p.job.companyId);
 if(coPay){
@@ -5875,6 +5881,7 @@ const gi=gangPassiveIncome(s);
 if(gi>0){cashDelta(p,+(gi));p.lifetime.earned+=gi;ledgerAdd(s,'급여','조직 수입 (보호비·이권)',gi,false,[{k:'급여',t:'조직 보호비·이권 수입 (관할 상인·업소 지급)',a:gi}]);pushFeed(s,'조직 수입(보호비·이권) '+fmtWonX(gi),'money');}
 }
 if(ri.monthsNeed===null&&ri.idx>=ri.max&&!p.flags.topRank){p.flags.topRank=true;pushFeed(s,ri.ladder?ri.ladder.name+' 최고 계급 달성!':'직급 최상위 도달!','good');}
+}
 }
 }
 }
