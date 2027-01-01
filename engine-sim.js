@@ -6814,7 +6814,7 @@ const gpaVal=clamp(e.gpa||0,0,100);
 const prep=clamp(e.csatPrep||0,0,100);
 const stressPen=clamp((p.needs&&p.needs.stress||0)-50,0,50)*0.3;
 const readiness=clamp(p.stats.knowledge*0.45+masteryAvg*0.25+gpaVal*0.12+prep*0.18-stressPen,0,100);
-return{readiness:Math.round(readiness*10)/10,masteryAvg:Math.round(masteryAvg*10)/10,prep:Math.round(prep*10)/10,gpa:gpaVal};
+return{readiness:Math.round(readiness*10)/10,masteryAvg:Math.round(masteryAvg*10)/10,prep:Math.round(prep*10)/10,gpa:gpaVal,stressPen:Math.round(stressPen*10)/10,stress:Math.round((p.needs&&p.needs.stress)||0)};
 }
 function csatPercentileOf(readiness){
 return clamp(Math.round((1+Math.pow(clamp(readiness,0,100)/100,1.45)*98.5)*10)/10,0,100);
@@ -37190,7 +37190,9 @@ if(!meta.heir.exposed)meta.heir.standing=clamp(meta.heir.standing+rint(0,3),0,10
 });
 const wNow=ensureLiving(s).weather;
 const pLv=s.player;
-if(ageOf(s)>=18&&pLv&&pLv.housing&&pLv.housing.id!=='parents'&&pLv.housing.id!=='orphanage'){
+/* [B242] 독립 정산 가드 — 미성년·부모님 집·보육원 거주자는 본인 고정비(통신·공과금·계절 냉난방비)를 내지 않는다 */
+const livingIndep=!!(ageOf(s)>=18&&pLv&&pLv.housing&&pLv.housing.id!=='parents'&&pLv.housing.id!=='orphanage');
+if(livingIndep){
 const R=econRules();
 const tel=priceOf(s,R.livingTelecom||55000);
 const util=priceOf(s,R.livingUtility||65000);
@@ -37201,11 +37203,11 @@ const utilPaid=paid-telPaid;
 return[{k:'생활',t:'통신비 — 휴대폰 요금제 (통신사 지급)',a:-telPaid},{k:'생활',t:'공과금 — 전기·수도·가스·인터넷 기본료 (한국전력·도시가스·수도사업소·통신사)',a:-utilPaid}];
 },'통신비·공과금');
 }
-if(wNow.season==='winter'){
+if(livingIndep&&wNow.season==='winter'){
 const heat=priceOf(s,60000);
 const paidH=payFixedMonthly(s,'생활','겨울 난방·에너지 비용 (도시가스·한국전력 지급)',heat,null,'겨울 난방비');
 if(paidH>0)pushFeed(s,'겨울 난방·에너지 비용 '+fmtWonX(paidH)+' 지출 (한파)','info');
-}else if(wNow.season==='summer'){
+}else if(livingIndep&&wNow.season==='summer'){
 const cool=priceOf(s,40000);
 const paidC=payFixedMonthly(s,'생활','여름 냉방·전력요금 (한국전력 지급)',cool,null,'여름 냉방비');
 if(paidC>0)pushFeed(s,'여름 냉방·전력요금 '+fmtWonX(paidC)+' 지출','info');
