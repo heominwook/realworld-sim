@@ -787,6 +787,8 @@ return dg==='phd'?'박사':dg==='master'?'석사':dg==='univ'?'대졸':dg==='hig
 function enrolledSubjects(s){
 const st=curStage(s).stage;
 const base=['kor','eng','math','soc','sci'];
+/* [MC-1] 대학·사관학교 재학 중에는 국·영·수·사·과 대신 내 학과의 전공 과목을 수강 과목으로 쓴다 */
+if(st==='univ'){const _mcM=root.RW_MAJOR_COURSES;if(_mcM){const _mci=_mcM.idsForPlayer(s.player);if(_mci&&_mci.length)return _mci;}}
 if(st==='mid'||st==='high'||st==='univ'||st==='grad_m'||st==='grad_p')return base.concat(s.player.edu.electives||[]);
 return base;
 }
@@ -3389,7 +3391,7 @@ case'school':{
 needs.hunger-=2.4*h;needs.fatigue-=2.8*h;
 needs.stress+=0.45*h*stressMul;needs.social+=0.25*h;
 burnKcal=15*h;
-enrolledSubjects(s).forEach(function(id){p.edu.mastery[id]=clamp((p.edu.mastery[id]||0)+0.012*h,0,100);});
+enrolledSubjects(s).forEach(function(id){if(root.RW_MAJOR_COURSES)root.RW_MAJOR_COURSES.addMastery(p,id,0.012*h);else p.edu.mastery[id]=clamp((p.edu.mastery[id]||0)+0.012*h,0,100);});
 addStat(p,'knowledge',0.0015*h);
 /* [B252] 등교일수 누적 — 실제 등교(평일·학기 중·9~15시 school 틱) 하루 정확히 1회. 휴학·주말·방학·비학생 미증가 */
 {const _sdD=dt(s.clock);const _sdKey=_sdD.y*10000+_sdD.m*100+_sdD.d;const _sdSt=curStage(s);if(_sdSt&&_sdSt.stage==='univ'&&p.edu.leave&&p.edu.leave.active){/* 휴학 중 미증가 */}else if(p.edu._lastSchoolDay!==_sdKey){p.edu._lastSchoolDay=_sdKey;p.edu.schoolDays=(p.edu.schoolDays||0)+1;}}
@@ -3426,8 +3428,10 @@ needs.stress+=0.5*h*stressMul;needs.social-=0.6*h;
 burnKcal=20*h;
 const focus=1+(hasFurniture(p,'desk')?0.15:0)+(hasFurniture(p,'pc')?0.15:0)+(hasFurniture(p,'bookshelf')?0.05:0)+(hasFurniture(p,'gaming_desk')?0.10:0)+(houseComfort(p).studyBonus||0)+(houseComfort(p).conditionBonus||0);
 addStat(p,'knowledge',0.15*h*focus);
-if(def.subjectId)p.edu.mastery[def.subjectId]=clamp((p.edu.mastery[def.subjectId]||0)+1.0*h*focus,0,100);
-else enrolledSubjects(s).forEach(function(id){p.edu.mastery[id]=clamp((p.edu.mastery[id]||0)+0.4*h*focus,0,100);});
+/* [MC-1] 전공 과목: majorMastery[courseId]+해당 스탯+연계 자격증·국시 준비도 / 고교 과목: 기존 mastery */
+{const _mcM=root.RW_MAJOR_COURSES;
+if(def.subjectId){const _mcC=_mcM&&_mcM.courseOf(def.subjectId);if(_mcC){_mcM.addMastery(p,def.subjectId,1.0*h*focus);if(_mcC.stat)addStat(p,_mcC.stat,_mcM.STAT_RATE*h*focus);_mcM.addCertPrep(p,_mcC.majorId,h,focus,1);}else p.edu.mastery[def.subjectId]=clamp((p.edu.mastery[def.subjectId]||0)+1.0*h*focus,0,100);}
+else{const _mcT=_mcM&&_mcM.targetOf(p);enrolledSubjects(s).forEach(function(id){if(_mcM&&_mcM.isCourse(id)){_mcM.addMastery(p,id,0.4*h*focus);const _mcC2=_mcM.courseOf(id);if(_mcC2&&_mcC2.stat)addStat(p,_mcC2.stat,_mcM.STAT_RATE*h*focus*0.4);}else p.edu.mastery[id]=clamp((p.edu.mastery[id]||0)+0.4*h*focus,0,100);});if(_mcT)_mcM.addCertPrep(p,_mcT.id,h,focus,0.4);}}
 break;
 }
 case'workPT':{
@@ -3618,7 +3622,7 @@ const ef=def.effects||{};
 const tier=L.TIERS[p.tierId]||L.TIERS.middle;
 const dirtAcademy=def.id==='academy'&&p.tierId==='dirt';
 const mult=dirtAcademy?0.75:1;
-if(ef.mastery)enrolledSubjects(s).forEach(function(id){p.edu.mastery[id]=clamp((p.edu.mastery[id]||0)+0.03*mult,0,100);});
+if(ef.mastery)enrolledSubjects(s).forEach(function(id){if(root.RW_MAJOR_COURSES)root.RW_MAJOR_COURSES.addMastery(p,id,0.03*mult);else p.edu.mastery[id]=clamp((p.edu.mastery[id]||0)+0.03*mult,0,100);});
 if(ef.knowledge)addStat(p,'knowledge',ef.knowledge*0.05*mult);
 if(ef.martial)addStat(p,'martial',ef.martial*0.085);
 if(ef.health)addStat(p,'health',ef.health*0.085);
@@ -3650,7 +3654,7 @@ const subs=enrolledSubjects(s);
 const focus=1+(hasFurniture(p,'desk')?0.15:0)+(houseComfort(p).studyBonus||0);
 let total=0;const scores={};
 subs.forEach(function(id){
-const mastery=p.edu.mastery[id]||0;
+const mastery=(root.RW_MAJOR_COURSES?root.RW_MAJOR_COURSES.masteryOf(p,id):(p.edu.mastery[id]||0));
 const sc=clamp(Math.round(30+mastery*0.42+p.stats.knowledge*0.28*focus+(rnd()*16-8)-p.needs.stress*0.08),0,100);
 scores[id]=sc;total+=sc;
 });
@@ -6678,15 +6682,17 @@ return ok();
 function study(subjectId,hours){
 const s=S(),p=s.player;
 hours=clamp(+hours||1,0.5,6);
+/* [MC-1] 대학 재학 중에는 전공 과목 id만 유효 — 다른 id(고교 과목 등)는 전 과목(null)으로, 라벨은 과목명 */
+{const _mcM=root.RW_MAJOR_COURSES;if(_mcM&&subjectId&&!_mcM.isCourse(subjectId)&&_mcM.idsForPlayer(p).length)subjectId=null;}
 if(p.currentAct)finishCurrentAct();
-p.currentAct={type:'study',subjectId:subjectId||null,until:s.clock+hours*60,label:'공부'};
+p.currentAct={type:'study',subjectId:subjectId||null,until:s.clock+hours*60,label:((subjectId&&root.RW_MAJOR_COURSES&&root.RW_MAJOR_COURSES.courseOf(subjectId))?root.RW_MAJOR_COURSES.courseOf(subjectId).name:'공부')};
 advanceMinutes(hours*60);
 return ok();
 }
 const _STAT_KO_B107={knowledge:'지식',health:'건강',martial:'무력',charm:'매력',business:'경영',politics:'정치'};
 function studySnapB107(s,p){
 const st={};Object.keys(_STAT_KO_B107).forEach(function(k){st[k]=p.stats[k]||0;});
-return{stats:st,mastery:Object.assign({},p.edu.mastery||{}),
+return{stats:st,mastery:Object.assign({},p.edu.mastery||{}),majorMastery:Object.assign({},p.edu.majorMastery||{}),
 hunger:p.needs.hunger||0,fatigue:p.needs.fatigue||0,stress:p.needs.stress||0,social:p.needs.social||0};
 }
 function fmtDeltaB107(d){const v=Math.round((+d||0)*100)/100;return(v>0?'+':'')+String(v);}
@@ -6702,8 +6708,10 @@ function pushStudyFeedB107(s,p,b,title){
 const dk=(p.stats.knowledge||0)-b.stats.knowledge;
 const parts=['지식 '+fmtDeltaB107(dk)];
 if(isStudent(s)){
-let mCount=0,mGain=0;const mas=p.edu.mastery||{};
-Object.keys(mas).forEach(function(k){const d=(mas[k]||0)-(b.mastery[k]||0);if(d>0.0001){mCount++;if(d>mGain)mGain=d;}});
+let mCount=0,mGain=0;const mas=p.edu.mastery||{};const _bMas=b.mastery||{};
+Object.keys(mas).forEach(function(k){const d=(mas[k]||0)-(_bMas[k]||0);if(d>0.0001){mCount++;if(d>mGain)mGain=d;}});
+const _mm=p.edu.majorMastery||{};const _bMm=b.majorMastery||{};
+Object.keys(_mm).forEach(function(k){const d=(_mm[k]||0)-(_bMm[k]||0);if(d>0.0001){mCount++;if(d>mGain)mGain=d;}});
 if(mCount>0)parts.push('과목 숙련도 '+fmtDeltaB107(mGain)+' ('+mCount+'과목)');
 }
 const rest=needDeltasB107(p,b);
@@ -8597,6 +8605,7 @@ const p=s.player;
 const prevDeg=p.edu.degree;
 const fDecl=(p.edu.freeMajor&&p.edu.freeMajor.declared)||null;
 const isAssoc=!acNow&&!isAdv&&mj&&mj.college==='college'&&mj.degreeAward!=='bachelor';
+const _mcGrad=(root.RW_MAJOR_COURSES&&root.RW_MAJOR_COURSES.summary)?root.RW_MAJOR_COURSES.summary(p,acNow?acNow.id:p.edu.major):null;/* [MC-1] 전공 학점·우등 졸업 */
 pushDegree(s,{
 majorId:p.edu.major,majorName:mj?mj.name:(acNow?acNow.name:'대학교'),
 college:p.edu.college||(mj&&mj.college)||null,
@@ -8608,7 +8617,8 @@ degree:isAssoc?'associate':'bachelor',
 years:isAdv?(gradYears+(p.edu.advancedYears||2)):gradYears,
 mode:acNow?'academy':(isAdv?'advanced':(p.edu.mode||'fresh')),
 enteredAt:p.edu.entryAt||0,graduatedAt:s.clock,
-freeDeclared:fDecl,gpaAtEntry:p.edu.gpaAtEntry||0,csatAtEntry:p.edu.csatAtEntry||null,special:p.edu.special||null
+freeDeclared:fDecl,gpaAtEntry:p.edu.gpaAtEntry||0,csatAtEntry:p.edu.csatAtEntry||null,special:p.edu.special||null,
+majorAvg:_mcGrad?_mcGrad.avg:null,majorGpa:_mcGrad?_mcGrad.gpa:null,majorCredits:_mcGrad?_mcGrad.creditsEarned:null,majorCreditsTotal:_mcGrad?_mcGrad.creditsTotal:null,majorHonors:!!(_mcGrad&&_mcGrad.honors)
 });
 p.edu.degree=maxDegree(prevDeg,'univ');
 p.edu.stage='grad';
@@ -8617,6 +8627,7 @@ if(acNow){
 p.edu.academyGrad={id:acNow.id,jobId:acNow.jobId,rankIdx:acNow.rankIdx,rankName:acNow.rankName};
 p.academyGrad=p.edu.academyGrad;
 addStat(p,'knowledge',4);addStat(p,'martial',2);
+{const _mcB=_mcGrad&&root.RW_MAJOR_COURSES&&root.RW_MAJOR_COURSES.honorsBonus?root.RW_MAJOR_COURSES.honorsBonus(_mcGrad):0;if(_mcB)addStat(p,'knowledge',_mcB);if(_mcGrad&&_mcGrad.honors)pushFeed(s,'🏅 '+acNow.name+' 전공 우등 졸업 — 전공 평균 '+_mcGrad.avg+'% · 전공 학점 '+_mcGrad.creditsEarned+'/'+_mcGrad.creditsTotal+' (전공 GPA '+_mcGrad.gpa.toFixed(2)+'/4.5) · 지식 +'+_mcB,'good');}
 pushFeed(s,acNow.name+' 졸업! 학비 전액 무료 · '+acNow.rankName+' 임관 자격 획득','good');
 if(!p.job)commissionAcademy(s,acNow);
 }else if(mj){
@@ -8631,6 +8642,7 @@ pushFeed(s,'🎓 대학교 졸업! '+schoolNameOf(s,p.edu.schoolTier||'A',0)+'('
 try{noteLifeHighlight(s,'degree','학사 학위 취득 — '+mj.name);}catch(eHl2c){}
 }
 addStat(p,'knowledge',4);
+{const _mcB=_mcGrad&&root.RW_MAJOR_COURSES&&root.RW_MAJOR_COURSES.honorsBonus?root.RW_MAJOR_COURSES.honorsBonus(_mcGrad):0;if(_mcB)addStat(p,'knowledge',_mcB);if(_mcGrad&&_mcGrad.honors)pushFeed(s,'🏅 전공 우등 졸업 — '+_mcGrad.name+' 전공 평균 '+_mcGrad.avg+'% · 전공 학점 '+_mcGrad.creditsEarned+'/'+_mcGrad.creditsTotal+' (전공 GPA '+_mcGrad.gpa.toFixed(2)+'/4.5) · 우등 졸업 보너스 지식 +'+_mcB,'good');else if(_mcGrad&&_mcB)pushFeed(s,'🎓 전공 이수 보너스 — '+_mcGrad.name+' 전공 평균 '+_mcGrad.avg+'% · 지식 +'+_mcB,'info');}
 }
 p.edu.univMonths=0;p.edu.schoolTier=null;p.edu.college=null;p.edu.mode=null;p.edu.entryGrade=null;
 p.edu.leave=null;p.edu.freeMajor=null;p.edu.special=null;
@@ -9278,6 +9290,7 @@ if(typeof e.entryAt!=='number')e.entryAt=0;
 if(typeof e.gpaAtEntry!=='number')e.gpaAtEntry=0;
 if(e.csatAtEntry===undefined)e.csatAtEntry=null;
 if(typeof e.semesterStats!=='number')e.semesterStats=0;
+if(!e.majorMastery||typeof e.majorMastery!=='object'||Array.isArray(e.majorMastery))e.majorMastery={};/* [MC-1] 전공 과목 숙련도(majorMastery[courseId]) */
 if(typeof e.natScholarshipTotal!=='number')e.natScholarshipTotal=0;/* [B259] 누적 국가장학금 수혜 총액 */
 if(typeof e.natScholarshipSemesters!=='number')e.natScholarshipSemesters=0;/* [B259] 국가장학금 수혜 학기 수 */
 if(typeof e.unpaidSemesters!=='number')e.unpaidSemesters=0;/* [B259] 연속 등록금 미납 학기 수 */
