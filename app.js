@@ -2126,7 +2126,7 @@ function scheduleFamilyPrewarmB305(){try{if(window.__RW_PANEL_WARMED__||window._
  }catch(e){window.__RW_PANEL_WARM_T=0;}}
  window.__RW_PANEL_WARM_T=setTimeout(nxt,300);}catch(e){}}
 function screenFamily(){try{scheduleFamilyPrewarmB305();}catch(ePwB305){}const s=S(),p=s.player;let sub=UI.sub.family||'family';const famAll=[['family','가문'],['love','연애·자녀'],['subord','심복'],['territory','영토'],['record','기록·업적'],['extlaw',dlcUiLocked(S())?'수배·법전':'수배·외교·법전'],['x3train','훈련·연수'],['settings','설정']];let famItems=famAll;if(window.RW_ONB&&RW_ONB.isActive(s)){famItems=RW_ONB.filterSubs('family',famAll,s);if(!famItems.some(function(x){return x[0]===sub;})&&famItems.length)sub=famItems[0][0];UI.sub.family=sub;}
-let body='';let famB306Out='';try{if(sub==='family'){famB306Out=famB306Build(s,p)||'';if(!famB306Out)body=famFamily(s,p);}else if(sub==='love')body=famLove(s,p);else if(sub==='subord')body=famSubord(s,p);else if(sub==='territory')body=famTerritory(s,p);else if(sub==='record')body=famRecord(s,p);else if(sub==='extlaw')body=screenExtLaw(s,p);else if(sub==='x3train'&&s.x3)body=screenX3Train(s,p);else body=famSettings(s,p);}catch(eFamSub){try{console.error('family sub render error',sub,eFamSub);}catch(e0){}body='<div class="card"><div class="note">이 서브탭을 그리는 중 문제가 생겼어요. 다른 서브탭을 눌러 이동하거나 잠시 후 다시 시도해 주세요.</div></div>';}let accHtml='';if(sub==='family'&&famB306Out){accHtml=famB306Out;}else{try{accHtml=secAccordion('family:'+sub,body,{defaultOpen:false});}catch(eFamAcc){try{console.error('family acc render error',sub,eFamAcc);}catch(e1){}accHtml='<div class="card"><div class="note">이 서브탭을 그리는 중 문제가 생겼어요. 다른 서브탭을 눌러 이동하거나 잠시 후 다시 시도해 주세요.</div></div>';}}return subTabs('family',famItems,sub)+accHtml;}
+let body='';let famB306Out='';let famB308Out='';try{if(sub==='family'){famB306Out=famB306Build(s,p)||'';if(!famB306Out)body=famFamily(s,p);}else if(sub==='love')body=famLove(s,p);else if(sub==='subord'){famB308Out=famB308Build(s,p)||'';if(!famB308Out)body=famSubord(s,p);}else if(sub==='territory')body=famTerritory(s,p);else if(sub==='record')body=famRecord(s,p);else if(sub==='extlaw')body=screenExtLaw(s,p);else if(sub==='x3train'&&s.x3)body=screenX3Train(s,p);else body=famSettings(s,p);}catch(eFamSub){try{console.error('family sub render error',sub,eFamSub);}catch(e0){}body='<div class="card"><div class="note">이 서브탭을 그리는 중 문제가 생겼어요. 다른 서브탭을 눌러 이동하거나 잠시 후 다시 시도해 주세요.</div></div>';}let accHtml='';if((sub==='family'&&famB306Out)||(sub==='subord'&&famB308Out)){accHtml=famB306Out||famB308Out;}else{try{accHtml=secAccordion('family:'+sub,body,{defaultOpen:false});}catch(eFamAcc){try{console.error('family acc render error',sub,eFamAcc);}catch(e1){}accHtml='<div class="card"><div class="note">이 서브탭을 그리는 중 문제가 생겼어요. 다른 서브탭을 눌러 이동하거나 잠시 후 다시 시도해 주세요.</div></div>';}}return subTabs('family',famItems,sub)+accHtml;}
 function famRecord(s,p){const L0=s.legacy||{bestNetWorth:0,maxRegions:0,fastestUnifyDays:null,longestLife:0,maxGeneration:1};const n=s.generation||1;const maxSlots=L.TITLE_SLOT_MAX||3;const tp=SIM.titlePassive(s);const titles=s.titles||[];let html='<div class="card"><h3>가문 기록 · 명예의 전당</h3>'+playStatsCardHtml(s)+'<div class="kv"><span class="k">현재 대</span><span class="v">'+n+'대 · '+esc(p.name)+'</span></div>'+'<div class="kv"><span class="k">대표 칭호</span><span class="v">'+(s.title?'「'+esc(s.title)+'」':'없음')+'</span></div>'+'<div class="kv"><span class="k">1. 최고 순자산</span><span class="v">'+fmtWon(L0.bestNetWorth)+' <small>실질 '+fmtWon(L0.bestRealNetWorth||0)+' · '+(L0.bestNetWorthGen||1)+'대</small></span></div>'+'<div class="kv"><span class="k">2. 최다 영토 점령</span><span class="v">'+L0.maxRegions+'개 구역 <small>('+(L0.maxRegionsGen||1)+'대)</small></span></div>'+'<div class="kv"><span class="k">3. 최단 통일</span><span class="v">'+(L0.fastestUnifyDays===null?'미달성':L0.fastestUnifyDays+'일 ('+L0.fastestUnifyGen+'대)')+'</span></div>'+'<div class="kv"><span class="k">4. 최장수 인물</span><span class="v">'+(L0.longestLife||0).toFixed(1)+'세'+(L0.longestLifeName?' ('+esc(L0.longestLifeName)+')':'')+'</span></div>'+'<div class="kv"><span class="k">5. 최다 세대 승계</span><span class="v">'+Math.max(0,L0.maxGeneration-1)+'회 · 최대 '+L0.maxGeneration+'대</span></div>'+'<div class="kv"><span class="k">6. 최다 사업체 제국</span><span class="v">'+(L0.maxBusinesses||0)+'개 <small>('+(L0.maxBusinessesGen||1)+'대)</small></span></div>'+'<div class="kv"><span class="k">7. 최고 연봉/월수입</span><span class="v">'+fmtWon(L0.bestMonthlyIncome||0)+' <small>('+(L0.bestMonthlyIncomeGen||1)+'대)</small></span></div>'+'<div class="kv"><span class="k">8. 최고 스포츠/공직 커리어</span><span class="v">'+(L0.bestCareerScore||0)+'점'+(L0.bestCareerName?' ('+esc(L0.bestCareerName)+')':'')+'</span></div>'+'</div>';const crec=SIM.ensureCriminal(p);html+='<div class="card"><h3>전과 기록 · 복권</h3>'+(crec.count?'<div class="kv"><span class="k">전과 횟수</span><span class="v">'+crec.count+'건 · '+(crec.active?'<span class="bad">전과 기록 유효 (공직 제한·청문회 낙마 요인)</span>':'<span class="good">복권 완료 (기록 해제)</span>')+'</span></div>'+'<div class="list">'+crec.felonies.slice().reverse().map(function(f){const chg=(SIM.cleanPrisonCharge?SIM.cleanPrisonCharge(f.reason):'')||'형사 사건 수감';return'<div class="item"><div class="l"><div class="t">'+esc(chg)+'</div><div class="d">'+SIM.dt(f.at).y+'.'+pad(SIM.dt(f.at).m)+'.'+pad(SIM.dt(f.at).d)+' · 수감 기간 약 '+f.days+'일'+(f.releaseReason?' · 출소: '+esc(f.releaseReason):'')+'</div></div></div>';}).join('')+'</div>'+(crec.active?'<div class="note">전과 기록이 남아 있어 공직(공무원·경찰·소방·군인·검찰·법원·국회·행정부 등) 지원이 제한되고 유세 효과가 -30%로 줄어듭니다. 대통령 권한 [수감자 특별사면]으로 복권하면 해제됩니다.</div>':'<div class="note">특별사면·복권으로 전과 기록이 해제되었습니다.</div>'):'<div class="muted">전과 기록 없음</div>')+'</div>';html+='<div class="card"><h3>칭호 슬롯 ('+titles.length+'/'+maxSlots+')</h3>'+'<p class="sub">업적 달성 시 칭호가 해금되며 최대 '+maxSlots+'개까지 장착할 수 있습니다. 장착 칭호의 영구 패시브 보너스 합산은 +20% 상한이 적용됩니다.</p>'+(titles.length?'<div class="list">'+titles.map(function(id){const a=SIM.ACHIEVEMENTS.find(function(x){return x.id===id;});if(!a)return'';const pas=Object.keys(a.passive||{}).map(function(k){return({salary:'급여',bizRev:'사업매출',regionInc:'영토세수',support:'지지율',attack:'무력'})[k]+' +'+Math.round(a.passive[k]*100)+'%';}).join(' · ');return'<div class="item"><div class="l"><div class="t">「'+esc(a.title||a.name)+'」 <span class="tag good">장착</span></div><div class="d">'+esc(a.name)+(pas?' · '+pas:'')+'</div></div>'+'<div class="r"><button type="button" class="btn" data-a="equipTitle" data-id="'+a.id+'">해제</button></div></div>';}).join('')+'</div>':'<div class="muted">장착 중인 칭호가 없습니다.</div>')+'<div class="note">현재 패시브 합산: 급여 +'+Math.round((tp.salary||0)*100)+'% · 사업매출 +'+Math.round((tp.bizRev||0)*100)+'% · 영토세수 +'+Math.round((tp.regionInc||0)*100)+'% · 지지율 +'+Math.round((tp.support||0)*100)+'% · 무력 +'+Math.round((tp.attack||0)*100)+'% — 총합 +'+Math.round((tp.total||0)*100)+'% / 캡 20%</div></div>';const got=s.achievements||{};const achAdult=!!(s.settings&&false);const list=SIM.ACHIEVEMENTS.filter(function(a){return achAdult||a.id!=='dark_lord';});const earnedN=list.filter(function(a){return!!got[a.id];}).length;const _achM=(typeof window!=='undefined'&&window.RW_ACH_B287)?window.RW_ACH_B287:null;const _achSel=_achM?_achM.selOf(UI):'all';const _achList=_achM?list.filter(function(a){return _achM.matchSel(a,_achSel);}):list;html+='<div class="card"><h3>업적 · 칭호 ('+earnedN+'/'+list.length+')</h3><p class="sub">달성 시 칭호와 소소한 보상이 지급됩니다. 칭호를 눌러 슬롯에 장착/해제할 수 있습니다 (최대 3개).</p>';if(_achM){html+='<div class="note" id="ach-b287-line" style="margin:2px 0 6px">'+esc(_achM.batchLineHtml(got))+'</div>'+_achM.filterRowHtml(UI,got);}const cats=L.ACH_CATS||[];cats.forEach(function(cat){const items=_achList.filter(function(a){return a.cat===cat.id;});if(!items.length)return;const catName=cat.name;html+='<div class="muted" style="margin:10px 0 4px;font-weight:700">'+esc(catName)+' ('+items.filter(function(a){return!!got[a.id];}).length+'/'+items.length+')</div><div class="list">'+items.map(function(a){const ok=!!got[a.id];const eq=titles.indexOf(a.id)>=0;const pct=ok?100:SIM.achievementProgress(a.id,s);const pas=Object.keys(a.passive||{}).map(function(k){return({salary:'급여',bizRev:'사업매출',regionInc:'영토세수',support:'지지율',attack:'무력'})[k]+'+'+Math.round(a.passive[k]*100)+'%';}).join(' · ');const btnHtml=ok?'<button type="button" class="btn '+(eq?'primary':'')+'" data-a="equipTitle" data-id="'+a.id+'">'+(eq?'장착중':'장착')+'</button>':'';return'<div class="item"'+(a.b==='287'?' data-b287="1"':'')+'><div class="l"><div class="t">'+(a.b==='287'?'<span class="tag good">🆕</span> ':'')+esc(a.name)+(ok?' <span class="tag good">달성</span>':'')+' <span class="tag">칭호 '+esc(a.title||a.name)+'</span>'+(pas?' <span class="tag">'+pas+'</span>':'')+'</div>'+'<div class="d">'+esc(a.desc)+(a.reward&&a.reward.cash?' · 보상 '+fmtWon(a.reward.cash):'')+((a.b==='287'&&_achM&&_achM.rewardText)?_achM.rewardText(a):'')+'</div>'+'<div style="margin-top:4px">'+bar(pct,ok?'green':'blue')+'</div></div>'+'<div class="r"><span class="muted">'+Math.round(pct)+'%</span>'+btnHtml+'</div></div>';}).join('')+'</div>';});html+=dynastyChronicleInnerHtml(s,p)+'</div>';return html;}
 function stratSummaryText(s){let ss=null;try{ss=SIM.strategySummary?SIM.strategySummary(s):null;}catch(eSS){ss=null;}
 if(!ss)return'';return'⛳ 내 영토 '+ss.myRegions+' · 🤝 동맹 '+ss.alliances+' · 🏆 세력 순위 '+ss.rank+'위/'+ss.total+(ss.warnings?' · ⚠️ 최후통첩 '+ss.warnings:'');}
@@ -2763,6 +2763,171 @@ function subLegacyCompatHtml(sub,lists,s){const regList=lists.owned.slice(0,60);
 function subFiscalBlockHtml(sub,sum){if(!sum)return'';const rd=sum.reserveDetail||{deputies:0,deputySalary:0,upkeep:0,regions:0};const appointed=sum.appointed!=null?!!sum.appointed:!!(sum.scope||(sub&&sub.regionId)||rd.regions>0);if(!appointed&&!(sum.treasury>0)&&!sum.lastReport)return'<div class="note sub-fiscal-empty">영지를 위임하면 영지 금고·상납 비율·자율 임무(분신)를 설정할 수 있습니다.</div>';const rate=sum.titheRate;const dec=clamp(rate-10,0,100),incr=clamp(rate+10,0,100);const dirs=SIM.SUB_DIRECTIVES||[];const dir=SIM.subDirectiveDef?SIM.subDirectiveDef(sum.directive):{id:sum.directive,icon:'',name:''};let h='<div class="sub-fiscal" data-uid="'+esc(sub?sub.uid:(sum.uid||''))+'">';h+='<div class="sub-fiscal-head"><span class="sub-fiscal-t">🏦 영지 금고 <b>'+fmtWon(sum.treasury)+'</b></span>'+'<span class="sub-fiscal-s">필수 운영비 '+fmtWon(sum.reserve)+' <small>(대리 인건비 '+fmtWon(rd.deputySalary)+' + 치안·유지 '+fmtWon(rd.upkeep)+')</small></span></div>';if(rd.regions<=0){const ownedTxt=sum.scopeOwned>0
 ?'관할 「'+esc(sum.scopeName||'')+'」의 내 보유 '+sum.scopeOwned+'곳은 하위 심복 위임·직접 관리로 빠져 있습니다.':(sum.scope?'관할 「'+esc(sum.scopeName||'')+'」에 내 보유 구역이 없습니다.':'담당 구역이 내 소유가 아닙니다.');h+='<div class="note sub-fiscal-warn">📍 '+esc(sum.title||'심복')+' 임명 중 · 직접 수임 구역 0곳 — '+ownedTxt+'</div>';}
 h+='<div class="sub-fiscal-row sub-tithe-row"><span class="sub-fiscal-k">상납 비율</span>'+'<button type="button" class="chip sm sub-tithe-step" data-a="subTithe" data-uid="'+esc(sub.uid)+'" data-rate="'+dec+'"'+(rate<=0?' disabled':'')+'>−10%</button>'+'<b class="sub-tithe-val">'+rate+'%</b>'+'<button type="button" class="chip sm sub-tithe-step" data-a="subTithe" data-uid="'+esc(sub.uid)+'" data-rate="'+incr+'"'+(rate>=100?' disabled':'')+'>+10%</button>'+'<button type="button" class="chip sm sub-tithe-preset'+(rate===0?' on':'')+'" data-a="subTithe" data-uid="'+esc(sub.uid)+'" data-rate="0">0%</button>'+'<button type="button" class="chip sm sub-tithe-preset'+(rate===100?' on':'')+'" data-a="subTithe" data-uid="'+esc(sub.uid)+'" data-rate="100">100%</button></div>';h+='<div class="chip-row sub-dir-row">'+dirs.map(function(d){const on=sum.directive===d.id;return'<button type="button" class="chip sub-dir-chip'+(on?' on':'')+'" data-a="subDirective" data-uid="'+esc(sub.uid)+'" data-dir="'+d.id+'" aria-pressed="'+(on?'true':'false')+'">'+d.icon+' '+d.name+'</button>';}).join('')+'</div>';const safe=sum.safeCollect||0;const subAmt=Math.max(sum.reserve||0,10000000);h+='<div class="btn-row sub-fiscal-acts">'+'<button type="button" class="btn sub-act" data-a="subCollect" data-mode="safe" data-uid="'+esc(sub.uid)+'"'+(safe<=0?' disabled':'')+'>금고 징수<small>'+(safe>0?fmtWon(safe):'여유 없음')+'</small></button>'+'<button type="button" class="btn sub-act danger" data-a="subCollect" data-mode="force" data-uid="'+esc(sub.uid)+'"'+(sum.treasury<=0?' disabled':'')+'>강제 징수<small>충성 -20 · 반란 위험</small></button>'+'<button type="button" class="btn sub-act" data-a="subSubsidy" data-uid="'+esc(sub.uid)+'" data-amt="'+subAmt+'">지원금<small>'+fmtWon(subAmt)+'</small></button></div>';h+='<div class="sub-last-report">📜 최근 보고: '+esc(sum.lastReport||'아직 보고가 없습니다')+'</div>';                                                    if(sum.scopeComplete){const _ptB153=sum.promoteTarget;const _scUidB153=esc(sub?sub.uid:(sum.uid||''));h+='<div class="sub-complete-banner" style="display:flex;flex-direction:column;gap:6px;padding:7px 8px;border-radius:10px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4)">'+'<div class="sub-complete-t" style="font-size:12.5px;font-weight:800;color:#8EF0C8">🏁 위임 구역 100% 장악 완료</div>'+'<div class="btn-row sub-complete-row" style="gap:6px;flex-direction:column;align-items:stretch">'+(sum.directive==='govern'?'<span class="note sub-complete-on" style="flex:0 0 auto;width:100%;margin:0">🏛️ 내정·통치 중</span>':'<button type="button" class="btn primary sub-complete-act" style="width:100%;flex:0 0 auto" data-a="subDirective" data-uid="'+_scUidB153+'" data-dir="govern">🏛️ 내정·통치로 전환</button>')+(_ptB153?'<button type="button" class="btn sub-complete-act" style="width:100%;flex:0 0 auto" data-a="subPromote" data-uid="'+_scUidB153+'">⬆️ 상위 구역으로 승격<small>'+esc(_ptB153.name)+' · '+esc(_ptB153.title)+'</small></button>':'')+'</div></div>';}h+='<div class="note sub-fiscal-note">세수·대행 수익 → 금고 입금 → 하위 대리인 인건비·치안 유지비('+fmtWon(sum.reserve)+') 우선 유보 → 남은 순수익의 '+rate+'% 자동 상납 → 여유분은 심복이 충성·복지·<b>'+dir.icon+' '+dir.name+'</b>에 자율 집행합니다.</div>';return h+'</div>';}
+/* [B308] 🤝 심복 서브탭 — 요약 스트립(#sub-b308-summary) + 1줄 접힘 그룹(직속 심복 · 1줄 슬림 행 44px) + 정원 표기 통일('평민 등급 · 최대 15명' 모순 제거)
+ *  - 기존 famSubord() HTML 을 secSplitBlocks 로 받아 카드 원문을 100% 보존한 채 재배치만 한다(data-a·기능·데이터 무수정).
+ *  - B304 성능 수정(__RW_PANEL_MEMO__ · ownsPanelTree · replaceTreeHtml)은 engine-*.js 무수정으로 그대로 유지. */
+function famB308Css(){return '<style id="fam-b308-css">'
++'.sub-b308-sum{margin:0 0 10px;padding:10px 12px 9px}'
++'.sub-b308-sum .s308-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}'
++'.sub-b308-sum .s308-tt{font-size:14px;font-weight:800;letter-spacing:-.01em;line-height:1.25}'
++'.sub-b308-sum .s308-bd{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}'
++'.sub-b308-sum .s308-bd .tag{font-size:10.5px;line-height:1.3;padding:2px 7px}'
++'.sub-b308-sum .s308-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}'
++'.sub-b308-sum .s308-cell{padding:6px 7px;border-radius:10px;background:var(--fill);min-width:0}'
++'.sub-b308-sum .s308-cell .sk{font-size:10.5px;font-weight:600;color:var(--quiet);line-height:1.25;white-space:nowrap}'
++'.sub-b308-sum .s308-cell .sv{font-size:13px;font-weight:800;color:var(--text);line-height:1.25;margin-top:2px;white-space:nowrap}'
++'section.sec[data-sec^="family:subord|s308g"] > .sec-h,section.sec[data-sec="family:subord|심복후보"] > .sec-h{flex-wrap:wrap;min-height:46px;padding:6px 12px;gap:0 6px}'
++'section.sec[data-sec^="family:subord|s308g"] > .sec-h .sec-t,section.sec[data-sec="family:subord|심복후보"] > .sec-h .sec-t{flex:1 1 auto;min-width:0;font-size:13px;font-weight:800;white-space:nowrap;line-height:1.3}'
++'section.sec[data-sec^="family:subord|s308g"] > .sec-h .sec-s,section.sec[data-sec="family:subord|심복후보"] > .sec-h .sec-s{flex:0 0 auto;max-width:62%;font-size:10.5px;font-weight:600;text-align:right;white-space:nowrap;line-height:1.3;display:block;overflow:visible;-webkit-line-clamp:unset}'
++'.sec-body > .card.s308-grp{padding:2px 10px 10px}'
++'.s308-cap{margin:6px 2px 0;padding:6px 8px;border-radius:10px;background:var(--fill);font-size:10.5px;line-height:1.45;font-weight:600;color:var(--quiet)}'
++'.s308-cap b{color:var(--text);font-weight:800}'
++'.s308-cap .s308-cap2{margin-top:1px}'
++'details.fam-b308-row{margin:6px 0 0;border-radius:12px;background:var(--fill)}'
++'details.fam-b308-row[open]{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--fill2)}'
++'details.fam-b308-row:not([open]) > .fam-b308-rb{display:none}'
++'summary.fam-b308-sh{display:flex;align-items:center;gap:6px;min-height:44px;padding:7px 10px;cursor:pointer;list-style:none;border-radius:12px}'
++'summary.fam-b308-sh::-webkit-details-marker{display:none}'
++'summary.fam-b308-sh::before{content:"▸";flex:0 0 auto;font-size:10px;line-height:1;color:var(--quiet);transition:transform 140ms ease-out}'
++'details.fam-b308-row[open] > summary.fam-b308-sh::before{transform:rotate(90deg)}'
++'.s308-rt{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:var(--text);line-height:1.3;word-break:keep-all}'
++'.s308-rs{flex:0 0 auto;max-width:52%;font-size:10.5px;font-weight:600;color:var(--quiet);text-align:right;line-height:1.3;word-break:keep-all;white-space:nowrap}'
++'.fam-b308-rb{padding:0 2px 6px}'
++'.fam-b308-rb > .card{margin:0;padding:2px 4px 4px;background:transparent;border-radius:0;box-shadow:none}'
++'.s308-grp #sub-empty{margin:0;padding:8px;background:transparent;box-shadow:none}'
++'section.sec[data-sec="family:subord|px219line"] > .sec-h{flex-wrap:wrap;min-height:46px;padding:6px 12px;gap:0 6px}'
++'section.sec[data-sec="family:subord|px219line"] > .sec-h .sec-t{flex:1 1 auto;min-width:0;font-size:13px;font-weight:800;white-space:nowrap;line-height:1.3}'
++'section.sec[data-sec="family:subord|px219line"] > .sec-h .sec-s{flex:0 0 auto;max-width:none;font-size:10.5px;font-weight:700;white-space:nowrap;letter-spacing:-.01em;text-align:right;line-height:1.3;display:block;overflow:visible;-webkit-line-clamp:unset}'
++'</style>';}
+function famB308CapShort(ci){
+  if(!ci)return '';
+  var cap=ci.cap||8;
+  return '정원 '+cap+'명 · '+((ci.tierName||'평민')+' 등급');
+}
+function famB308CapLines(s,ci){
+  if(!ci)return '';
+  var cap=ci.cap||8,base=ci.base||8,regs=ci.regions||0,off=ci.office?1:0,ti=ci.tierIdx||0;
+  var growth=Math.max(0,cap-base);
+  var out='<div><b>정원 '+cap+'명</b> = '+esc(ci.tierName||'평민')+' 기본 '+base+' + 성장 '+growth+' · 최대 15명</div>';
+  var gNow=Math.max((regs>=20?1:0)+(regs>=60?1:0),off);
+  var conds=[];
+  if(Math.max(1+(regs>=60?1:0),off)>gNow)conds.push('영토 20곳');
+  if(Math.max((regs>=20?1:0)+(regs>=60?1:0),1)>gNow)conds.push('공직 취임');
+  if(Math.max((regs>=20?1:0)+1,off)>gNow)conds.push('영토 60곳');
+  if(conds.length&&cap<15)out+='<div class="s308-cap2">정원 +1: '+esc(conds.join(' · '))+' (현재 영토 '+regs+'곳)</div>';
+  try{
+    var tiers=(typeof L!=='undefined'&&L&&L.FAMILY_TIERS)||[];
+    var nt=tiers[ti+1];
+    if(nt&&ti<4){
+      var sc=0;try{var pr=SIM.familyPrestige?SIM.familyPrestige(s):null;if(pr&&pr.score!=null)sc=Math.floor(pr.score);}catch(eP){sc=0;}
+      var byTier=[8,10,12,14,15];
+      out+='<div class="s308-cap2">다음 등급: '+esc((nt.icon||'')+' '+nt.name)+' (명성 '+sc+'/'+nt.min+'점) → 정원 '+byTier[Math.min(4,ti+1)]+'명</div>';
+    }
+  }catch(eT){}
+  out+='<div class="s308-cap2">영지 위임 · 월급 · 대표이사 · 10% 상납 · 직속 최상위만 정원</div>';
+  return out;
+}
+function famB308Summary(s,p,capInfo){
+  var cap=capInfo&&capInfo.cap?capInfo.cap:8;
+  var n=Array.isArray(p.subordinates)?p.subordinates.length:0;
+  var tier=(capInfo&&capInfo.tierName)||'평민';
+  var ti='';try{var pr=SIM.familyPrestige?SIM.familyPrestige(s):null;ti=(pr&&pr.tier&&pr.tier.icon)||'';}catch(eI){ti='';}
+  var lineN=0;try{lineN=Object.keys((s.proxyPol&&s.proxyPol.nodes)||{}).length;}catch(eL){lineN=0;}
+  var ceoN=0;try{(p.subordinates||[]).forEach(function(x){if(x&&x.companyRole)ceoN++;});}catch(eC){ceoN=0;}
+  var lineTxt=lineN.toLocaleString('ko-KR')+'명';
+  return '<div class="card sub-b308-sum" id="sub-b308-summary">'
+    +'<div class="s308-hd"><div class="s308-tt">🤝 심복 요약</div><div class="s308-bd"><span class="tag">'+esc((ti?ti+' ':'')+tier+' 등급')+'</span></div></div>'
+    +'<div class="s308-cells">'
+    +'<div class="s308-cell"><div class="sk">직속 심복</div><div class="sv">'+n+'/'+cap+'</div></div>'
+    +'<div class="s308-cell"><div class="sk">내 라인</div><div class="sv">'+esc(lineTxt)+'</div></div>'
+    +'<div class="s308-cell"><div class="sk">대표이사</div><div class="sv">'+ceoN+'명</div></div>'
+    +'</div></div>';
+}
+function famB308Row(s,sub,inner){
+  var t=null;try{t=(L.SUBORDINATE_TYPES||[]).find(function(x){return x.id===sub.type;});}catch(eT){t=null;}
+  var tn=t?t.name:(sub.type||'심복');
+  var fam=sub.family||{};
+  var sm=null;try{sm=SIM.subordinateSummary?SIM.subordinateSummary(s,sub.uid):null;}catch(eS){sm=null;}
+  var title=(sub.name||'심복')+' · '+tn+' Lv.'+(sub.level||1);
+  var right='';
+  var loy=Math.round(Number(sub.loyalty)||0);
+  if(loy<30)right='⚠️ 충성 '+loy+'%';
+  else if(sm&&sm.scope)right=(sm.scopeComplete?'🏁 완료 · ':'')+sm.scopeName+' 위임';
+  else if(sub.companyRole)right='대표이사';
+  else if(fam.childName)right='자녀 '+Math.floor(fam.childAge||10)+'세';
+  else right='충성 '+loy+'%';
+  var key='famB308:'+sub.uid;
+  var open=false;
+  try{var m=UI.detailsOpen;if(m instanceof Map&&m.has('acc:'+key))open=!!m.get('acc:'+key);}catch(eD){}
+  return '<details class="fam-b308-row" data-acc="'+esc(key)+'"'+(open?' open':'')+'>'
+    +'<summary class="fam-b308-sh"><span class="s308-rt">'+esc(title)+'</span><span class="s308-rs">'+esc(right)+'</span></summary>'
+    +'<div class="fam-b308-rb">'+inner+'</div></details>';
+}
+function famB308SubGroup(s,p,capInfo,subs,subBlocks,empty){
+  var cap=capInfo&&capInfo.cap?capInfo.cap:8;
+  var n=subs.length;
+  var body='<div class="s308-cap">'+famB308CapLines(s,capInfo)+'</div>';
+  var rows='';
+  for(var i=0;i<subs.length;i++){
+    var sub=subs[i];if(!sub)continue;
+    var inner=(subBlocks&&subBlocks[sub.uid])||'';
+    if(!inner)continue;
+    rows+=famB308Row(s,sub,inner);
+  }
+  if(!rows){
+    body+=empty?empty:'<div class="s308-cap"><b>아직 직속 심복이 없습니다</b> — [심복 후보]에서 영입하세요.</div>';
+  }else{
+    body+=rows;
+  }
+  return '<div class="card s308-grp" data-sec-key="s308g1" data-sec-title="'+esc('🤝 직속 심복 ('+n+'/'+cap+')')+'" data-sec-sum="'+esc(famB308CapShort(capInfo))+'">'+body+'</div>';
+}
+function famB308CandSum(p){
+  var cs=Array.isArray(p.candidates)?p.candidates:[];
+  if(!cs.length)return '후보 0명 · 모집 50만원';
+  var mn=null;
+  cs.forEach(function(c){var v=Number(c&&c.signing)||0;if(mn===null||v<mn)mn=v;});
+  return '후보 '+cs.length+'명 · 최저 영입비 '+fmtWon(mn||0);
+}
+function famB308Build(s,p){
+  try{
+    if(!window.RW_SIM||!s||!s.player)return '';
+    var raw=famSubord(s,p)||'';
+    if(!raw)return '';
+    var blocks=secSplitBlocks(raw);
+    var others=[],cand='',px='',empty='',subBlocks={};
+    blocks.forEach(function(b){
+      if(!b.div){if(b.html&&b.html.trim())others.push(b.html);return;}
+      var om=/^<div\b([^>]*)>/.exec(b.html);var attrs=om?om[1]:'';
+      if(/\bid="sub-cand-card"/.test(attrs)){cand=b.html;return;}
+      if(/\bid="px219-card"/.test(attrs)){px=b.html;return;}
+      if(/\bid="sub-empty"/.test(attrs)){empty=b.html;return;}
+      if(/\bclass="[^"]*sub-head-b281/.test(attrs)||/\bclass="[^"]*sub-sub-b281/.test(attrs))return; /* B308: 새 요약·그룹 헤더로 대체 */
+      var um=/\bdata-sub-uid="([^"]*)"/.exec(attrs);
+      if(um){subBlocks[um[1]]=b.html;return;}
+      others.push(b.html);
+    });
+    var capInfo=null;
+    try{capInfo=SIM.subordinateCapInfo?SIM.subordinateCapInfo(s):null;}catch(eCap){capInfo=null;}
+    if(!capInfo)capInfo={cap:8,base:8,tierName:'평민',tierIdx:0,regions:0,growth:0,office:0};
+    var subs=Array.isArray(p.subordinates)?p.subordinates:[];
+    var out='';
+    out+=famB308Css();
+    if(others.length){try{out+=secAccordion('family:subord',others.join(''),{defaultOpen:false});}catch(eOther){}}
+    out+=famB308Summary(s,p,capInfo);
+    var groups='';
+    groups+=famB308SubGroup(s,p,capInfo,subs,subBlocks,empty);
+    if(px){
+      try{px=px.replace(/data-sec-title="[^"]*내\s*라인[^"]*"/,'data-sec-title="🎭 내 라인 · 조직도"');}catch(ePx0){}
+      groups+=px;
+    }
+    if(cand){
+      try{cand=cand.replace(/^<div\b([^>]*)>/,'<div$1 data-sec-sum="'+esc(famB308CandSum(p))+'">');}catch(eCand){}
+      groups+=cand;
+    }
+    if(groups)out+=secAccordion('family:subord',groups,{defaultOpen:false});
+    return out;
+  }catch(e){try{console.error('famB308Build',e);}catch(e0){}return '';}
+}
 function famSubord(s,p){if(!Array.isArray(p.candidates))p.candidates=[];if(!Array.isArray(p.subordinates))p.subordinates=[];const cands=p.candidates.map(function(c){const t=L.SUBORDINATE_TYPES.find(function(x){return x.id===c.type;});return'<div class="item"><div class="l"><div class="t">'+esc(c.name)+' · '+t.name+' Lv.'+c.level+'</div>'+'<div class="d">'+t.desc+' · 월 '+fmtWon(c.salary)+' · 충성 '+c.loyalty+'%</div></div>'+'<div class="r"><button type="button" class="btn" data-a="hireCandidate" data-uid="'+c.uid+'">영입<br><small>'+fmtWon(c.signing)+'</small></button></div></div>';}).join('')||'<div class="muted">후보가 없습니다. [심복 모집]으로 새 후보를 찾으세요.</div>';const owned=SIM.ownedRegions(s);const ownedGroupIds=[];const ownedSidoIds=[];const ownedCountryIds=[];const ownedZoneIds=[];owned.forEach(function(r){if(ownedGroupIds.indexOf(r.groupId)<0&&W.GROUPS[r.groupId]&&r.groupId!==(W.KR_METRO_GID||'kr-metro'))ownedGroupIds.push(r.groupId);if(r.sidoId&&ownedSidoIds.indexOf(r.sidoId)<0)ownedSidoIds.push(r.sidoId);if(r.sidoId&&SIM.zoneOfSido){const zid=SIM.zoneOfSido(r.sidoId);if(zid&&ownedZoneIds.indexOf(zid)<0)ownedZoneIds.push(zid);}
 if(r.countryId&&ownedCountryIds.indexOf(r.countryId)<0)ownedCountryIds.push(r.countryId);});const capInfo=SIM.subordinateCapInfo?SIM.subordinateCapInfo(s):{cap:8,tierName:'평민'};const capN=capInfo.cap||8;const adQueued=(s.autoDelegateQueue||[]).map(function(q){return'<div class="card" id="auto-delegate-card"><h3>👑 자동 위임 확인</h3><p class="sub">'+esc(q.regionName)+' 지역을 새로 확보했습니다. 상위 관할 ['+esc(q.subName)+' 심복 ('+esc(b218QueueTitle(s,q))+')]에게 자동으로 위임할까요?</p>'+'<div class="btn-row"><button type="button" class="btn primary" data-a="autoDelegate" data-uid="'+esc(q.uid)+'" data-accept="1">자동 위임</button><button type="button" class="btn" data-a="autoDelegate" data-uid="'+esc(q.uid)+'" data-accept="0">직접 관리</button></div></div>';}).join('');const lists={owned:owned,ownedGroupIds:ownedGroupIds,ownedSidoIds:ownedSidoIds,ownedZoneIds:ownedZoneIds,ownedCountryIds:ownedCountryIds};const subs=p.subordinates.map(function(sub){const t=L.SUBORDINATE_TYPES.find(function(x){return x.id===sub.type;});const fam=sub.family||{};const sum=SIM.subordinateSummary?SIM.subordinateSummary(s,sub.uid):null;const duty=(sum&&sum.scope)?('담당: '+esc(sum.scopeName)+' ('+esc(sum.title)+')'):(sub.regionId&&W.REGIONS[sub.regionId]?'담당: '+esc(W.REGIONS[sub.regionId].fullName||W.REGIONS[sub.regionId].name)+' ('+(SIM.deputyTitleOf?SIM.deputyTitleOf('dong',s,sub.regionId):'구역 대리인')+')':(sub.companyRole?'대표이사':'위임 대기'));return'<div class="card sub-card" data-sub-uid="'+esc(sub.uid)+'" data-sec-key="sub-'+esc(sub.uid)+'" data-sec-title="'+esc(sub.name+' · '+t.name+' Lv.'+sub.level)+'"><div class="row"><div class="l"><div class="t" style="font-weight:800">'+esc(sub.name)+' · '+t.name+' Lv.'+sub.level+(sub.gen===2?' <span class="tag good">2세대 전속 심복</span>':'')+(sub.classmate?' <span class="tag">후계자 동창</span>':'')+(sum&&sum.scopeComplete?' <span class="tag good sub-complete-badge">🏁 완료</span>':'')                     +'</div>'+'<div class="d" style="font-size:12px;color:var(--quiet)">'+t.desc+' · 월 '+fmtWon(sub.salary)+' · 충성 '+Math.round(sub.loyalty)+'%'+(sub.parentName?' · '+esc(sub.parentName)+'의 자녀':'')+'</div></div>'+'<div class="r">'+duty+'</div></div>'+'<div style="margin:6px 0">'+bar(sub.loyalty,sub.loyalty<30?'red':'green')+'</div>'+(sum&&sum.scope?'<div class="kv"><span class="k">산하 대리인 '+sum.deputies+'명 · 관할 동네 '+sum.regions+'곳 ('+esc(sum.title)+')</span><span class="v">월 대행 세수 +'+fmtWon(sum.deputyBonus)+'</span></div><div class="note">'+(sum.scope==='group'?'시·군·구':sum.scope==='sido'?'시·도':sum.scope==='zone'?'권역':'국가')+' 위임 중 ('+esc(sum.scopeName)+' — '+esc(sum.title)+') — 산하 대리인 '+sum.deputies+'명이 세수 수금·치안·지지율 관리를 대행합니다. 유저는 직속 심복의 충성도·비리·연봉만 관리하면 됩니다. (보너스 +'+Math.round((0.08+(sub.level||1)*0.02)*100)+'% · 자동 방어 · 인접 확장)</div>':'')+subDelegBlockHtml(s,sub,lists)+subFiscalBlockHtml(sub,sum)+(window.RW_SUB_TRIBUTE_B274&&RW_SUB_TRIBUTE_B274.subCardHtml?RW_SUB_TRIBUTE_B274.subCardHtml(s,sub):'')+(fam.childName?'<div class="kv" data-fam-b281="1"><span class="k">👶 자녀 '+esc(fam.childName)+' ('+(fam.childAge||10)+'세)</span><span class="v">챙긴 횟수 '+(fam.care||0)+'</span></div>':'')+'<div class="btn-row" style="margin:6px 0"><button type="button" class="btn" data-a="paySubTuition" data-uid="'+sub.uid+'">자녀 학비 지원</button>'+'<button type="button" class="btn" data-a="paySubCongrat" data-uid="'+sub.uid+'">경조사 챙기기</button></div>'+'<div class="btn-row"><button type="button" class="btn" data-a="paySubBonus" data-uid="'+sub.uid+'">보너스 (월급×2)</button>'+'<button type="button" class="btn danger" data-a="purgeSub" data-uid="'+sub.uid+'">숙청</button></div>'+subLegacyCompatHtml(sub,lists,s)+'</div>';}).join('')||'<div class="card" id="sub-empty"><div class="muted">영입한 심복 0명 — 심복은 무력형(방어·점령), 경제형(세수 +20%), 정치형(지지율 자동 상승)으로 구역을 자동 관리합니다.</div><button type="button" class="btn full" style="margin-top:8px" data-a="scrollTo" data-id="sub-cand-card">👥 심복 후보 보러 가기</button></div>';const vipContacts=p.vipContacts||[];const vipHtml='<div class="card"><h3>교도소 VIP 인맥 ('+vipContacts.length+')</h3><p class="sub">수감 중 VIP 사동·재소자 인맥과 쌓은 연출 — 출소 후 심복으로 영입하거나 비선 거래선으로 이용합니다.</p>'+(vipContacts.length?'<div class="list">'+vipContacts.map(function(c,i){const dd=c.dealAt?Math.max(0,Math.ceil((c.dealAt+60*1440-s.clock)/1440)):0;return'<div class="item"><div class="l"><div class="t">'+esc(c.name)+' · '+esc(c.type)+'</div><div class="d">'+esc(c.desc||'')+(c.usedSub?' · 심복 영입됨':'')+(dd>0?' · 거래 쿨다운 '+dd+'일':'')+'</div></div>'+'<div class="r"><button type="button" class="btn" data-a="vipSub" data-idx="'+i+'" '+(c.usedSub||SIM.isImprisoned(s)?'disabled':'')+'>심복 영입<small>1,500만</small></button><button type="button" class="btn" data-a="vipDeal" data-idx="'+i+'" style="margin-top:4px" '+(dd>0||SIM.isImprisoned(s)?'disabled':'')+'>비선 거래<small>다크 캐시</small></button></div></div>';}).join('')+'</div>':'<div class="muted">아직 VIP 인맥이 없습니다. [생활] 탭의 교도소 패널에서 재소자 인맥을 쌓으세요.</div>')+'</div>';const gsHtml='<div class="card"><h3>그룹 비서실</h3>'+(p.secOffice
 ?'<div class="kv"><span class="k">'+esc(p.secOffice.chief.title)+' '+esc(p.secOffice.chief.name)+'</span><span class="v">충성 '+Math.round(p.secOffice.chief.loyalty)+'% · 월 '+fmtWon(p.secOffice.chief.salary)+'</span></div><div class="btn-row" style="margin-top:6px"><button type="button" class="btn" data-a="groupSecBonus">보너스 (월급×2)</button><button type="button" class="btn danger" data-a="groupSecDismiss">해산</button></div><div class="note">일정·로비·세무·심복 보고 총괄 보조 중</div>':'<div class="muted">사업체 2개 이상 또는 비서실장 직급이면 그룹 비서실을 열 수 있습니다. ([사업/금융] 탭에서도 가능)</div><button type="button" class="btn full" style="margin-top:6px" data-a="groupSecOpen" '+(SIM.isImprisoned(s)?'disabled':'')+'>그룹 비서실 개설 (2,000만원)</button>')+'</div>';return adQueued+'<div class="card" id="sub-cand-card"><h3>심복 후보 ('+p.candidates.length+')</h3><p class="sub">점령지가 늘면 심복을 영입해 구역을 위임하세요. 충성도가 낮으면 배신·횡령 위험이 있습니다.</p>'+'<div class="list">'+cands+'</div>'+'<div style="height:8px"></div>'+'<button type="button" class="btn full" data-a="refreshCandidates">심복 모집 (50만원 · 후보 3명)</button></div>'+'<div class="sub-head-b281" style="margin:8px 0 2px;font-weight:800;font-size:14px;display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap"><span>🤝 직속 심복 (개인 관리 · '+p.subordinates.length+'/'+capN+')</span><span class="muted" style="font-size:11px;font-weight:600;color:var(--quiet)">'+esc(capInfo.tierName||'평민')+' 등급 · 최대 15명</span></div>'+'<div class="sub-sub-b281 muted" style="margin:0 0 8px;font-size:11.5px;line-height:1.45;font-weight:600">영지 위임 · 월급 · 대표이사 · 10% 상납 · 직속 최상위만 정원</div>'+subs+(window.RW_PROXY_POL&&RW_PROXY_POL.panelHtml?RW_PROXY_POL.panelHtml(s,p):'');}                   
