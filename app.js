@@ -4790,6 +4790,8 @@ function lcOpenEntityAct(s,d){/* [B276] 내 라인 → 실제 기업·공기업 
   return;
  }
  if(kind==='org'||kind==='puborg'){
+  /* [B319] 심화 16곳 포함 전 공공기관 354곳 — '보기' → 해당 기관 상세 카드·디렉터리로 바로 열기(고용 상태 무관 · B279 deep 제외 버그 수정) */
+  if(window.RW_CORP_ACTIONS_B319&&typeof window.RW_CORP_ACTIONS_B319.openPubOrg==='function'){try{if(window.RW_CORP_ACTIONS_B319.openPubOrg(s,id))return;}catch(ePboB319){}}
   /* [B279] 카탈로그 신규 공공기관(338곳)은 커리어 🏛️ 공공기관 디렉터리에서 해당 기관으로 열기 */
   if(window.RW_PUBORGS&&RW_PUBORGS.byId&&typeof RW_PUBORGS.open==='function'){try{var _pboO=RW_PUBORGS.byId(id);if(_pboO&&!_pboO.deep&&RW_PUBORGS.open(id))return;}catch(ePboO){}}
   var jid=(ref&&ref.jobId)||id;
