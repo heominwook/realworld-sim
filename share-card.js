@@ -516,7 +516,7 @@ if(badgeRect){const bx=badgeRect.x,by=badgeRect.y,bw=badgeRect.w,bh=badgeRect.h;
 roundRect(ctx,nameBox.x,nameBox.y,nameBox.w,nameBox.h,8);ctx.fillStyle='rgba(10,16,22,0.80)';ctx.fill();ctx.fillStyle=tr.isMoto?'#FDBA74':(tr.isCar?'#FDE047':'#7FD3FF');ctx.beginPath();ctx.arc(nameBox.x+8.5,nameBox.y+nameBox.h/2,2.4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#FFFFFF';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=fpx(10.5);ctx.fillText(nm,nameBox.x+nameBox.w/2+4,nameBox.y+nameBox.h/2+0.5);if(A&&A.drawBubbles){const chatOf=function(idx){if(milBase)return milChatter(s,idx);const day=Math.floor((s.clock||0)/1440);const key=day+':'+idx;if(!layout._chat)layout._chat={};if(layout._chat[key])return layout._chat[key];let ch=null;if(S&&S.npcChatter){try{ch=S.npcChatter(s,idx);}catch(eNc){ch=null;}}
 if(ch){layout._chat[key]=ch;if(Object.keys(layout._chat).length>48)layout._chat={};}
 return ch;};A.drawBubbles(ctx,s.player.regionId,bubbleCands,toS,t.w,t.h,now,z,st,blockers,chatOf);}
-MAP._lastStaticStats=st;}
+MAP._lastStaticStats=st;try{if(root.RW_LIVING&&root.RW_LIVING.drawRpg)root.RW_LIVING.drawRpg(ctx,t);}catch(eLv2){}}
 function rpgDrawGround(ctx,layout,v,st,zoning,phase,season){const A=root.RW_TOWN_ART;if(A&&A.drawGround){A.drawGround(ctx,layout,v,st,zoning,phase,season);return;}
 return rpgDrawGroundLegacy(ctx,layout,v,st,zoning,phase,season);}
 function rpgDrawTownBuilding(ctx,b,st){const A=root.RW_TOWN_ART;if(A&&A.drawBuilding){A.drawBuilding(ctx,b,st);return;}
