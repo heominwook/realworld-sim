@@ -2922,8 +2922,8 @@ note+=' · 금융소득 '+fmtWonX(tw.finIncomeAcc)+'(연 2,000만원 초과 임�
 return{gross:gross,withheld:withheld,extra:extra,net:gross-withheld-extra,note:note,finIncomeAcc:tw.finIncomeAcc};
 }
 function propertyTaxBreakdown(s){
-const p=s.player;let holdings=0;let bizCount=0;
-ownedRegions(s).forEach(function(r){if(r.countryId==='kr'){holdings++;}});
+const p=s.player;let holdings=0;let bizCount=0;let regionLike=0; /* [B311] 비주택 과세 물건(영토·토지·상가) 수 — '과세 주택수' 오표기 교정용 */
+ownedRegions(s).forEach(function(r){if(r.countryId==='kr'){holdings++;regionLike++;}});
                                                                   
                                                                                   
                                           
@@ -2940,7 +2940,7 @@ const reg=W.REGIONS[rid];const rs=s.regions&&s.regions[rid];if(!reg||reg.country
 Object.keys(rs.plots).forEach(function(pid){
 const st=rs.plots[pid];if(!st||st.owner!=='me')return;
 const val=plotAssetValueOf(s,rid,pid,st)-(st.leased?Math.max(0,Math.round(st.buyPrice||0)):0);
-if(val>0){holdings++;published+=(val*0.6)/kPEpb;}
+if(val>0){holdings++;regionLike++;published+=(val*0.6)/kPEpb;}
 });
 });
 }
@@ -2948,7 +2948,7 @@ if(Array.isArray(p.properties)){
 p.properties.forEach(function(pr){
 if(!pr)return;
 const reg=W.REGIONS[pr.regionId];if(!reg||reg.countryId!=='kr')return;
-const v=Math.max(0,+pr.value||0);if(v>0){holdings++;published+=(v*0.6)/kPEpb;}                                               
+const v=Math.max(0,+pr.value||0);if(v>0){holdings++;regionLike++;published+=(v*0.6)/kPEpb;}                                               
 });
 }
 let homePubNom=0,homeN=0,homeHoldMax=0;
@@ -2986,7 +2986,7 @@ jbCredit=Math.min(0.80,ageC+holdC);
 if(jbBase>2000000000*kPE)jbRate=0.020;else if(jbBase>1000000000*kPE)jbRate=0.013;else if(jbBase>500000000*kPE)jbRate=0.009;
 }
 const jongbuseYear=Math.round(jbBase*jbFactor*jbRate*(1-jbCredit));
-return{holdings:holdings,bizCount:bizCount,published:published,propertyRate:pRate,propertyYear:propertyYear,lowOneHome:lowOneHome,jbBase:jbBase,jbRate:jbRate,jongbuseYear:jongbuseYear,totalYear:propertyYear+jongbuseYear};
+return{holdings:holdings,houseCount:homeN,otherCount:regionLike,bizCount:bizCount,published:published,propertyRate:pRate,propertyYear:propertyYear,lowOneHome:lowOneHome,jbBase:jbBase,jbRate:jbRate,jongbuseYear:jongbuseYear,totalYear:propertyYear+jongbuseYear};
 }
 function jongbuseAnnual(s){return propertyTaxBreakdown(s).jongbuseYear;}
 function ledgerAdd(s,kind,label,amount,allowZero,detail){
@@ -15893,7 +15893,7 @@ const hs=housingOf(p);return hs&&hs.deposit?priceOf(s,hs.deposit):0;
 }
 function housingHoldingTax(s){
 const pb=propertyTaxBreakdown(s);
-return{published:pb.published,propertyYear:pb.propertyYear,jongbuseYear:pb.jongbuseYear,total:pb.totalYear,holdings:pb.holdings,jbBase:pb.jbBase,jbRate:pb.jbRate,perMonth:Math.round(pb.totalYear/12),note:'공시가격 시세 69% · 종합부동산세 공정시장가액 60% · 1주택 12억/다주택 9억 공제'};
+return{published:pb.published,propertyYear:pb.propertyYear,jongbuseYear:pb.jongbuseYear,total:pb.totalYear,holdings:pb.holdings,houseCount:pb.houseCount||0,otherCount:pb.otherCount||0,jbBase:pb.jbBase,jbRate:pb.jbRate,perMonth:Math.round(pb.totalYear/12),note:'공시가격 시세 69% · 종합부동산세 공정시장가액 60% · 1주택 12억/다주택 9억 공제'};
 }
 function housingLogPush(s,item){
 if(!Array.isArray(s.housingLog))s.housingLog=[];
@@ -60360,13 +60360,16 @@ const nwNow=Math.max(0,netWorthNet(s)||0);const regNow=ownedRegions(s).length;
 if(nwNow>ps.peakNetWorth)ps.peakNetWorth=nwNow;
 const rzNow=Math.round(nwNow/Math.max(0.01,priceIndexOf(s)));if(rzNow>(ps.peakRealNetWorth||0))ps.peakRealNetWorth=rzNow;
 if(regNow>ps.maxRegions)ps.maxRegions=regNow;
+/* [B311-audit] 명예의 전당(legacy.maxRegions)은 일일 틱에만 갱신돼 같은 날 '0개 구역'으로 보이던 불일치 — 누적 통계와 즉시 동기화 */
+try{if(regNow>((s.legacy&&s.legacy.maxRegions)||0)){if(!s.legacy)initLegacy(s);s.legacy.maxRegions=regNow;s.legacy.maxRegionsGen=s.generation||1;}}catch(eLegSync){}
 const yearsRaw=Math.max(0,(s.clock-ps.startClock)/YEAR_MIN);
 ps.totalYears=Math.round(yearsRaw*10)/10;
+let achN=0;try{const _am=s.achievements||{};for(let _ai=0;_ai<ACHIEVEMENTS.length;_ai++){if(_am[ACHIEVEMENTS[_ai].id])achN++;}}catch(eAchN){achN=Object.keys(s.achievements||{}).length;} /* [B311-audit] 가문 업적(dyn_*)까지 세어 16개로 보이던 불일치 — 업적 목록(14/77)과 같은 ACHIEVEMENTS만 집계 */
 return{
 totalYears:ps.totalYears,totalDays:s.stats.days||0,
 peakNetWorth:ps.peakNetWorth,peakRealNetWorth:ps.peakRealNetWorth||0,totalTaxPaid:ps.totalTaxPaid,totalDividends:ps.totalDividends,
 mnaCount:ps.mnaCount,maxRegions:ps.maxRegions,
-achievements:Object.keys(s.achievements||{}).length,generations:s.generation||1
+achievements:achN,generations:s.generation||1
 };
 }
 function exportSaveJson(){

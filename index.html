@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리얼월드">
-<meta name="app-version" content="B309">
+<meta name="app-version" content="B310">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-180.png">
@@ -1792,7 +1792,7 @@
 
   /* ── 2026-12-24 직급 권한 Batch C — 내 직장 카드 안 ⚡ 직급 권한 섹션 (360px 대응 · 다크 글래스 톤) ── */
   .jp-sec { border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 10px 10px 8px; margin-top: 10px; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); min-width: 0; overflow-x: hidden; }
-  .jp-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; background: transparent; border: 0; padding: 0; margin: 0; color: inherit; text-align: left; font-weight: 800; font-size: 14px; line-height: 1.35; cursor: pointer; }
+  .jp-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; min-height: 44px; padding: 6px 0; background: transparent; border: 0; margin: 0; color: inherit; text-align: left; font-weight: 800; font-size: 14px; line-height: 1.35; cursor: pointer; } /* [B311-audit] 터치 타깃 21px→44px */
   .jp-head-static { cursor: default; }
   .jp-title { font-weight: 800; letter-spacing: -.01em; }
   .jp-chip { font-size: 11px; line-height: 1.2; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); white-space: nowrap; color: var(--quiet); background: rgba(255,255,255,.04); }
@@ -3193,5 +3193,13 @@ else if(app())install();else if(root.document)root.document.addEventListener('DO
 </script>
 
 <script src="engine-gold-origins-ui.js"></script><!-- [B300c] 👑 금수저 가문 배경 선택 모달 · 인게임 가문 배경/상속세 시뮬 카드 -->
+<style id="b311-audit-css">
+/* [B311-audit] 360px 터치 타깃·대비 — 문서 끝 스타일이라 엔진이 head 에 주입하는 규칙보다 뒤에 온다 */
+.px-card .chip, .px-card .chip.sm { min-height: 32px; }
+.px-card .ov285-act, .px-card .lb284-btn, .px-card .lc-tbtn, .px-card .px-ag-tg { min-height: 32px; }
+.px-card .cg310-btns .chip, .px-card .cg310-os-btns .chip { min-height: 32px; }
+.px-card .lc-hire-opts .chip, .px-card .lc-pick-chips .chip { min-height: 32px; }
+.item.stock-row .blue { color: #9BBCFF; }
+</style>
 </body>
 </html>
