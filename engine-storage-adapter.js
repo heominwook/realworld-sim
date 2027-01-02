@@ -506,7 +506,7 @@
   };
 
   /* ── UI 상태/카드 ── */
-  var state = { busy: false, msg: '', msgOk: true, preview: null, fileName: '', report: null, reportAt: 0, idbCount: 0, idbLatest: '', _refreshing: false };
+  var state = { busy: false, msg: '', msgOk: true, preview: null, fileName: '', report: null, reportAt: 0, idbCount: 0, idbLatest: '', _refreshing: false, fallback: null };
   function badgeHtml(rep) {
     if (!rep || !rep.ok) return '<span class="b234-b">⏳ 용량 계산 중…</span>';
     var h = '<span class="b234-b">원본 <b>' + fmtBytes(rep.rawBytes) + '</b></span>'
@@ -555,6 +555,11 @@
       + '<div class="btn-row" style="margin-top:6px"><button type="button" class="btn primary" data-b234="apply"' + (state.busy ? ' disabled' : '') + '>✅ 이 백업으로 복원</button><button type="button" class="btn" data-b234="clear">취소</button></div>'
       + '</div>';
   }
+  /* [B304] 공유 실패 시 카드에 띄우는 인페이지 직접 저장 링크(새 user activation 확보) */
+  function fallbackHtml() {
+    var f = state.fallback; if (!f || !f.url) return '';
+    return '<div class="b234-fallback" id="b234-export-fallback"><a class="btn primary b234-dl-link" id="b234-export-direct-link" href="' + esc(f.url) + '" download="' + esc(f.filename) + '" rel="noopener">⬇️ 압축 백업 직접 저장 — ' + esc(f.filename) + ' (' + esc(f.kb) + ')</a><div class="b234-fb-note">자동 다운로드가 시작되지 않았거나 저장 위치를 찾기 어렵다면 위 버튼을 직접 눌러 저장하세요. 파일을 다시 만들지 않고 준비된 백업을 그대로 저장합니다.</div></div>';
+  }
   function cardHtml(s) {
     var hasGame = !!(s && s.player);
     var badge = hasGame ? (state.report ? badgeHtml(state.report) : '<span class="b234-b">⏳ 용량 계산 중…</span>') : '<span class="b234-b">진행 중인 게임 없음</span>';
@@ -573,6 +578,7 @@
       + (state.idbCount > 0 ? '<div class="b234-snaprow" id="b234-snaprow"><span class="b234-snapk">🗄 금고 최근 스냅샷</span><span class="b234-snapv">' + esc(state.idbLatest || '-') + ' <button type="button" class="btn sm b234-band" data-b234="restoreLatest"' + (state.busy ? ' disabled' : '') + '>복원</button></span></div>' : '')
       + previewHtml()
       + (state.msg ? '<div class="b234-msg ' + (state.msgOk ? 'good' : 'bad') + '" id="b234-msg">' + esc(state.msg) + '</div>' : '')
+      + fallbackHtml()
       + '<div class="note b234-guide">' + GUIDE + '</div>'
       + '</div>';
     scheduleBadgeRefresh(hasGame);
@@ -580,6 +586,45 @@
   }
 
   /* ── 동작 ── */
+  function isShareCancel(err) { try { var nm = (err && err.name) || ''; var em = errText(err); return nm === 'AbortError' || /abort|cancel/i.test(em); } catch (e0) { return false; } }
+  function revokeExportFallback() { try { if (state.fallback && state.fallback.url && root.URL && typeof root.URL.revokeObjectURL === 'function') root.URL.revokeObjectURL(state.fallback.url); } catch (e0) { } try { if (state.fallback && state.fallback.timer) clearTimeout(state.fallback.timer); } catch (e1) { } state.fallback = null; }
+  function setExportFallback(url, filename, kb) { revokeExportFallback(); var fb = { url: url, filename: filename, kb: kb, at: Date.now(), timer: 0 }; state.fallback = fb; try { fb.timer = setTimeout(function () { try { if (state.fallback === fb) revokeExportFallback(); } catch (e0) { } }, 15 * 60 * 1000); } catch (e1) { } }
+  /* [B304] Blob 자동 다운로드 + 인페이지 직접 저장 링크 — 공유(Web Share) 실패·미지원 시 최종 저장 경로 */
+  function blobDownload(ex, kb, errName) {
+    try {
+      if (typeof Blob !== 'undefined' && root.URL && typeof root.URL.createObjectURL === 'function') {
+        var blob = new Blob([ex.bytes], { type: ex.mime });
+        var url = root.URL.createObjectURL(blob);
+        var a = doc().createElement('a'); a.href = url; a.download = ex.filename; a.rel = 'noopener'; a.style.display = 'none';
+        doc().body.appendChild(a);
+        var clicked = false; try { a.click(); clicked = true; } catch (e1) { }
+        try { if (a.parentNode) a.parentNode.removeChild(a); } catch (e2) { }
+        setExportFallback(url, ex.filename, kb);
+        var tail = errName ? (' · 공유 오류로 자동 다운로드로 전환(' + errName + ')') : '';
+        if (clicked) return Promise.resolve({ ok: true, msg: '⬇️ 압축 백업 다운로드를 시작했습니다 — ' + ex.filename + ' (' + kb + ')' + tail });
+      }
+    } catch (e3) { }
+    return Promise.resolve({ ok: false, msg: '⚠️ 자동 저장이 막혔습니다 — 아래 [⬇️ 압축 백업 직접 저장] 버튼을 눌러 저장하거나 [요약 복사]를 이용하세요.' });
+  }
+  function webDownload(ex, kb) {
+    var nav = root.navigator || {};
+    if (typeof nav.share === 'function' && typeof nav.canShare === 'function' && typeof root.File === 'function') {
+      try {
+        var file = new root.File([ex.bytes], ex.filename, { type: ex.mime });
+        var can = false; try { can = !!nav.canShare({ files: [file] }); } catch (eCan) { can = false; }
+        if (can) {
+          return Promise.resolve().then(function () { return nav.share({ files: [file], title: '리얼월드 압축 세이브 백업' }); }).then(function () {
+            return { ok: true, msg: '📥 압축 백업을 내보냈습니다 — ' + ex.filename + ' (' + kb + ')' };
+          }, function (err) {
+            /* [B304] 사용자 취소(AbortError)만 취소로 처리 — NotAllowedError·SecurityError·TypeError 등은 자동 Blob 다운로드 폴백 */
+            if (isShareCancel(err)) return { ok: true, msg: '내보내기를 취소했습니다' };
+            return blobDownload(ex, kb, (err && err.name) || 'share-error');
+          });
+        }
+      } catch (e0) { }
+    }
+    return blobDownload(ex, kb, null);
+  }
   function dispatchDownload(ex) {
     var Cap = root.Capacitor, P = (Cap && Cap.Plugins) || {}, FS = P.Filesystem, SH = P.Share;
     var kb = fmtBytes(ex.size);
@@ -590,35 +635,18 @@
       }).then(function (res) {
         var uri = res && (res.uri || res.path); if (!uri) throw new Error('writeFile 결과에 uri 가 없습니다');
         return SH.share({ title: '리얼월드 압축 세이브 백업', text: ex.filename, files: [uri], dialogTitle: '세이브 백업 저장·보내기' });
-      }).then(function () { return { ok: true, msg: '📥 압축 백업을 내보냈습니다 — ' + ex.filename + ' (' + kb + ')' }; }).catch(function (err) { var em = errText(err), cancel = /cancel/i.test(em); return { ok: !!cancel, msg: cancel ? '내보내기를 취소했습니다' : ('❌ 내보내기 실패 — ' + em) }; });
+      }).then(function () { return { ok: true, msg: '📥 압축 백업을 내보냈습니다 — ' + ex.filename + ' (' + kb + ')' }; }).catch(function (err) {
+        if (isShareCancel(err)) return { ok: true, msg: '내보내기를 취소했습니다' };
+        /* [B304] 네이티브 공유의 비취소 오류(NotAllowedError·SecurityError·TypeError 등) → 즉시 Blob 다운로드 폴백 */
+        return blobDownload(ex, kb, (err && err.name) || 'capacitor-share');
+      });
     }
-    try {
-      var nav = root.navigator || {};
-      if (typeof nav.share === 'function' && typeof nav.canShare === 'function' && typeof root.File === 'function') {
-        var file = new root.File([ex.bytes], ex.filename, { type: ex.mime });
-        if (nav.canShare({ files: [file] })) {
-          return nav.share({ files: [file], title: '리얼월드 압축 세이브 백업' }).then(function () { return { ok: true, msg: '📥 압축 백업을 내보냈습니다 — ' + ex.filename + ' (' + kb + ')' }; },
-            function (err) { var em = errText(err), cancel = /abort|cancel/i.test(em); return { ok: !!cancel, msg: cancel ? '내보내기를 취소했습니다' : ('❌ 내보내기 실패 — ' + em) }; });
-        }
-      }
-    } catch (e0) { }
-    try {
-      if (typeof Blob !== 'undefined' && root.URL && typeof root.URL.createObjectURL === 'function') {
-        var blob2 = new Blob([ex.bytes], { type: ex.mime });
-        var url = root.URL.createObjectURL(blob2);
-        var a = doc().createElement('a');
-        a.href = url; a.download = ex.filename; a.rel = 'noopener'; a.style.display = 'none';
-        doc().body.appendChild(a);
-        var clicked = false; try { a.click(); clicked = true; } catch (e1) { }
-        setTimeout(function () { try { root.URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); } catch (e2) { } }, 2000);
-        if (clicked) return Promise.resolve({ ok: true, msg: '📥 압축 백업 다운로드를 시작했습니다 — ' + ex.filename + ' (' + kb + ')' });
-      }
-    } catch (e3) { }
-    return Promise.resolve({ ok: false, msg: '⚠️ 이 환경은 파일 다운로드를 지원하지 않습니다 — Android 앱에서 내보내거나 다른 브라우저에서 시도하세요.' });
+    return webDownload(ex, kb);
   }
 
   function doExport() {
     if (state.busy) return;
+    revokeExportFallback();
     state.busy = true; state.msg = '⏳ 압축 백업을 만드는 중…'; state.msgOk = true; rerender();
     setTimeout(function () {
       exportBackup().then(function (ex) {
@@ -733,7 +761,10 @@
         + '.b234-cs{font-variant-numeric:tabular-nums;word-break:break-all}'
         + '.b234-msg{margin-top:8px;font-size:12px;line-height:1.4;padding:7px 9px;border-radius:10px;background:var(--fill);overflow-wrap:anywhere}'
         + '.b234-msg.good{color:#6EE7B7}.b234-msg.bad{color:#FCA5A5}'
-        + '.b234-guide{margin-top:6px;font-size:11.5px}';
+        + '.b234-guide{margin-top:6px;font-size:11.5px}'
+        + '.b234-fallback{margin-top:8px;padding:8px 10px;border:1px solid var(--fill2);border-radius:12px;background:var(--fill);min-width:0}'
+        + '.b234-dl-link{display:flex;width:100%;height:auto;min-height:46px;padding:7px 10px;margin:0;text-decoration:none;font-size:12.5px;line-height:1.3;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center}'
+        + '.b234-fb-note{margin-top:5px;font-size:11.5px;line-height:1.4;color:var(--quiet);word-break:keep-all;overflow-wrap:anywhere}';
       d.head.appendChild(st);
     } catch (e) { }
   }
@@ -774,6 +805,8 @@
     idbMirror: idbMirror,
     cardHtml: cardHtml,
     handleAction: handleAction,
+    dispatchDownload: dispatchDownload,
+    revokeExportFallback: revokeExportFallback,
     get state() { return state; },
     _debug: { utf8Encode: utf8Encode, utf8Decode: utf8Decode, gzipBytes: gzipBytes, gunzipBytes: gunzipBytes, gzipStored: gzipStored, gunzipStored: gunzipStored, checksumOf: checksumOf, checksumSync: checksumSync, crc32Hex: crc32Hex, fmtOf: fmtOf, fmtBytes: fmtBytes, shortHex: shortHex }
   };

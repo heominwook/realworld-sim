@@ -37048,7 +37048,8 @@ return Math.round((rk.salary/12)*(econOf(s).wageMult||1));
 function orgFactionDef(s,fid){
 const f=s.factions[fid];if(!f||fid==='me')return null;
 const meta=ensureOrgMeta(s,fid);if(!meta)return null;
-return{factionId:fid,meta:meta,def:L.ORG_TYPES[meta.type],f:f};
+const def=L.ORG_TYPES[meta.type];if(!def)return null;
+return{factionId:fid,meta:meta,def:def,f:f};
 }
 function orgJoin(s,fid,path,rankIdx){
 const p=s.player;const fd=orgFactionDef(s,fid);if(!fd)return fail('대상 AI 세력 없음');
@@ -37375,9 +37376,9 @@ function orgStatus(s){
 ensureLiving(s);
 const p=s.player,org=p.org;
 const orgs=Object.keys(s.factions).filter(function(id){return id!=='me'&&!s.factions[id].playerSpin;}).map(function(fid){
-const meta=ensureOrgMeta(s,fid);const f=s.factions[fid];const def=L.ORG_TYPES[meta.type];
-return{factionId:fid,orgName:meta.name,orgType:meta.type,orgTypeName:def.name,persona:f.persona,personaName:(L.AI_PERSONAS[f.persona]||{}).name,bossName:meta.bossName,heirName:meta.heir.name,rivalName:meta.rival.name,regions:ownedRegionsBy(s,fid).length,scout:null};
-});
+const meta=ensureOrgMeta(s,fid);const f=s.factions[fid];if(!meta||!f)return null;const def=L.ORG_TYPES[meta.type];const _heir=meta.heir||{};const _rival=meta.rival||{};
+return{factionId:fid,orgName:meta.name,orgType:meta.type,orgTypeName:def?def.name:(meta.type==='cartel'?'카르텔 조직':(meta.type||'조직')),joinable:!!def,persona:f.persona,personaName:(L.AI_PERSONAS[f.persona]||{}).name,bossName:meta.bossName,heirName:_heir.name,rivalName:_rival.name,regions:ownedRegionsBy(s,fid).length,scout:null};
+}).filter(function(x){return !!x;});
 return{org:org,orgs:orgs,skillScore:skillScoreOf(s),scoutOffers:orgScoutOffers(s),ends:L.ORG_ENDINGS};
 }
 function orgPayday(s,d){
