@@ -15364,6 +15364,17 @@ if(!s||!s.player||!regionId)return false;
 const r=civicHomeRegionsOf(s);
 return!!r.set[regionId];
 }
+/* [B307] 📅 부동산 계약 만기 D-day 단일 헬퍼 — 달력일(UTC) 차이. 과거를 0으로 클램프하지 않는다.
+   미래 diff>0 → D-N (1~30일만 soon=만기 임박) · 당일 diff===0 → D-DAY · 과거 diff<0 → D+N (만기 경과) */
+function estateDdayInfo(clock,endAt){
+ const c=(+clock)||0,e=(+endAt)||0;
+ if(!(e>0))return{has:false,diff:null,days:0,state:'none',future:false,today:false,past:false,overdue:false,soon:false,short:'—',txt:'—',badge:''};
+ const diff=Math.floor(e/DAY_MIN)-Math.floor(c/DAY_MIN);
+ const days=Math.abs(diff),future=diff>0,today=diff===0,past=diff<0;
+ const soon=(future&&days<=30)||today;
+ const short=today?'D-DAY':(future?('D-'+days):('D+'+days));
+ return{has:true,diff:diff,days:days,state:today?'today':(future?'future':'past'),future:future,today:today,past:past,overdue:past,soon:soon,short:short,txt:past?(short+' (만기 경과)'):short,badge:past?'만기 경과':(soon?'만기 임박':'')};
+}
 function ensureHousing(s){
 const p=s&&s.player;if(!p)return null;
 if(!p.housing||typeof p.housing!=='object')p.housing={id:'oneroom',furniture:[],pending:null};
@@ -17373,7 +17384,9 @@ try{const fr=housingFindTenant(s,h.uid,{});if(fr&&fr.matched){}}catch(eFt){}
 }
 try{housingProcessClaims(s);}catch(eClm){}
 if(h.lease&&h.lease.role==='tenant'&&!h.lease.vacatedAt&&!h.lease.matured&&s.clock>=(h.lease.endAt||0)){
-h.lease.matured=true;pushFeed(s,'📅 전세 만기 도래 — '+h.name+' · 【만기 처리】로 보증금 회수·사고 여부 확인','info');
+ h.lease.matured=true;
+ if(h.lease.kind==='jeonse')pushFeed(s,'📅 전세 만기 도래 — '+h.name+' · 【만기 처리】로 보증금 회수·사고 여부 확인','info');
+ else pushFeed(s,'📅 '+(h.lease.kind==='semi'?'반전세':'월세')+' 계약 만기 도래 — '+h.name+' · 【갱신】 또는 【계약 해지】로 정리하세요','info');
 }
 });
 (p.redevs||[]).forEach(function(r){
@@ -61037,7 +61050,7 @@ sim.creditReportOf=creditReportOf;sim.failMoney=failMoney;sim.loanShortageSugges
 sim.ensureHousing=ensureHousing;sim.syncPrimaryHousing=syncPrimaryHousing;sim.housingReflectLegacyBox=housingReflectLegacyBox;
 sim.regionTierId=regionTierId;sim.houseNowYear=houseNowYear;sim.homeAgeYears=homeAgeYears;sim.housingHeat=housingHeat;
 sim.homeMarketPrice=homeMarketPrice;sim.homeJeonsePrice=homeJeonsePrice;sim.jeonseConversionRate=jeonseConversionRate;sim.homeMonthlyRent=homeMonthlyRent;
-sim.housingMonthlyOutflow=housingMonthlyOutflow;sim.housingMonthlyTick=housingMonthlyTick;sim.housingDailyTick=housingDailyTick;
+sim.housingMonthlyOutflow=housingMonthlyOutflow;sim.housingMonthlyTick=housingMonthlyTick;sim.housingDailyTick=housingDailyTick;sim.estateDdayInfo=estateDdayInfo;
 sim.estateListings=estateListings;sim.estateListingOne=estateListingOne;sim.estateYm=estateYm;sim.makeHome=makeHome;
 sim.estateBuy=estateBuy;sim.estateRent=estateRent;sim.estateSell=estateSell;sim.estateMoveIn=estateMoveIn;sim.housingEndLease=housingEndLease;
 sim.homeSetRent=homeSetRent;sim.housingLeaseRenew=housingLeaseRenew;sim.gapInvestCalc=gapInvestCalc;

@@ -126,9 +126,22 @@
     return { rent: Math.max(0, rent), upkeep: Math.max(0, upkeep), interest: Math.max(0, interest) };
   }
 
+  /* [B307] 만기 D-day 단일 헬퍼 — SIM.estateDdayInfo 사용(미로드 시 동일 규칙 폴백). 과거를 0으로 클램프하지 않는다.
+     미래 diff>0 → D-N (1~30일만 soon=만기 임박) · 당일 diff===0 → D-DAY · 과거 diff<0 → D+N (만기 경과) */
+  function ddayInfoOf(clock, endAt) {
+    if (sim && typeof sim.estateDdayInfo === 'function') return sim.estateDdayInfo(clock, endAt);
+    var c = +clock || 0, e = +endAt || 0;
+    if (!(e > 0)) return { has: false, diff: null, days: 0, state: 'none', future: false, today: false, past: false, overdue: false, soon: false, short: '—', txt: '—', badge: '' };
+    var diff = Math.floor(e / 1440) - Math.floor(c / 1440);
+    var days = Math.abs(diff), future = diff > 0, today = diff === 0, past = diff < 0;
+    var soon = (future && days <= SOON_DAYS) || today;
+    var short = today ? 'D-DAY' : (future ? ('D-' + days) : ('D+' + days));
+    return { has: true, diff: diff, days: days, state: today ? 'today' : (future ? 'future' : 'past'), future: future, today: today, past: past, overdue: past, soon: soon, short: short, txt: past ? (short + ' (만기 경과)') : short, badge: past ? '만기 경과' : (soon ? '만기 임박' : '') };
+  }
+
   function targetOf(sm) {
     if (!sm) return TARGETS.home;
-    if (sm.dday !== null && sm.ddaySoon) return (sm.ddayRole === 'landlord') ? TARGETS['due-landlord'] : TARGETS.due;
+    if (sm.dday !== null && (sm.ddaySoon || sm.ddayOverdue || sm.dday < 0)) return (sm.ddayRole === 'landlord') ? TARGETS['due-landlord'] : TARGETS.due;
     if (sm.rent > 0) return TARGETS.rent;
     if (sm.ownedCount > 0 && sm.taxYear > 0) return TARGETS.tax;
     if (sm.ownedCount > 0) return TARGETS.manage;
@@ -142,7 +155,7 @@
       rent: 0, upkeep: 0, interest: 0, monthlyTotal: 0, deposit: 0, leaseMonthly: 0,
       ownedCount: 0, ownLabel: '무주택', multi: false,
       taxYear: 0, taxMonthly: 0,
-      dday: null, ddayEndAt: 0, ddayName: '', ddayRole: '', ddayKind: '', ddaySoon: false, contractCount: 0,
+      dday: null, ddayEndAt: 0, ddayDays: 0, ddayState: 'none', ddayOverdue: false, ddayShort: '', ddayTxt: '', ddayName: '', ddayRole: '', ddayKind: '', ddaySoon: false, contractCount: 0,
       target: null, sig: ''
     };
     if (!s || !s.player) { out.target = TARGETS.home; return out; }
@@ -217,17 +230,22 @@
       var isLandlord = (ls.role === 'landlord');
       if (!isPrimary && !isLandlord) continue;
       out.contractCount++;
-      var dd = Math.max(0, Math.ceil((endAt - s.clock) / 1440));
-      var cand = { dday: dd, endAt: endAt, name: String(h.name || ''), role: isLandlord ? 'landlord' : 'tenant', kind: String(ls.kind || h.mode || ''), primary: isPrimary };
+      var di = ddayInfoOf(s.clock, endAt);
+      var cand = { dday: di.diff, days: di.days, state: di.state, overdue: !!di.overdue, short: di.short, txt: di.txt, soon: !!di.soon, endAt: endAt, name: String(h.name || ''), role: isLandlord ? 'landlord' : 'tenant', kind: String(ls.kind || h.mode || ''), primary: isPrimary };
       if (!best || cand.dday < best.dday || (cand.dday === best.dday && cand.primary && !best.primary)) best = cand;
     }
     if (best) {
       out.dday = best.dday;
       out.ddayEndAt = best.endAt;
+      out.ddayDays = best.days;
+      out.ddayState = best.state;
+      out.ddayOverdue = best.overdue;
+      out.ddayShort = best.short;
+      out.ddayTxt = best.txt;
       out.ddayName = best.name;
       out.ddayRole = best.role;
       out.ddayKind = best.kind;
-      out.ddaySoon = best.dday <= SOON_DAYS;
+      out.ddaySoon = best.soon;
     }
 
     out.target = targetOf(out);
@@ -240,7 +258,12 @@
   function goBtnHtml(extraClass) {
     return '<button type="button" class="hu293-go' + (extraClass ? ' ' + extraClass : '') + '" data-ux293-go="1" aria-label="부동산 계약·관리 화면으로 이동">계약·관리 →</button>';
   }
-  function ddayTxt(dday) { return dday === 0 ? 'D-DAY' : ('D-' + dday); }
+  function ddayTxt(dday) {
+    var d = +dday || 0;
+    if (d === 0) return 'D-DAY';
+    if (d < 0) return 'D+' + (-d) + ' (만기 경과)';
+    return 'D-' + d;
+  }
   function stripHtml(sm) {
     if (!sm) return '';
     var t = sm.type || 'other';
@@ -248,13 +271,16 @@
     var moneyTxt = sm.monthlyTotal > 0 ? ('월 ' + fmtWon(sm.monthlyTotal)) : '0원';
     var moneyChip = '<span class="hu293-chip hu293-money" data-ux293-monthly="' + sm.monthlyTotal + '" data-ux293-rent="' + sm.rent + '" data-ux293-upkeep="' + sm.upkeep + '">월세·관리비 합계 <b>' + esc(moneyTxt) + '</b></span>';
     var ddayChip;
-    if (sm.dday !== null) {
+    if (sm.dday !== null && sm.dday !== undefined) {
       var soon = !!sm.ddaySoon;
-      ddayChip = '<span class="hu293-chip hu293-dday' + (soon ? ' is-soon' : '') + '" data-ux293-dday="' + sm.dday + '" data-ux293-soon="' + (soon ? '1' : '0') + '" data-ux293-role="' + esc(sm.ddayRole) + '">'
-        + (sm.ddayRole === 'landlord' ? '임대 만기 ' : '계약 만기 ') + '<b>' + esc(ddayTxt(sm.dday)) + '</b>'
-        + (soon ? ' <span class="hu293-soontag">만기 임박</span>' : '') + '</span>';
+      var overdue = !!sm.ddayOverdue || sm.dday < 0;
+      var state = overdue ? 'past' : (sm.dday === 0 ? 'today' : 'future');
+      ddayChip = '<span class="hu293-chip hu293-dday' + (soon ? ' is-soon' : '') + (overdue ? ' is-overdue' : '') + '" data-ux293-dday="' + sm.dday + '" data-ux293-soon="' + (soon ? '1' : '0') + '" data-ux293-overdue="' + (overdue ? '1' : '0') + '" data-ux293-state="' + state + '" data-ux293-role="' + esc(sm.ddayRole) + '">'
+        + (sm.ddayRole === 'landlord' ? '임대 만기 ' : '계약 만기 ')
+        + (overdue ? ('<b>D+' + (-sm.dday) + '</b> <span class="hu293-soontag hu293-overdue-tag">만기 경과</span>') : ('<b>' + esc(ddayTxt(sm.dday)) + '</b>' + (soon ? ' <span class="hu293-soontag">만기 임박</span>' : '')))
+        + '</span>';
     } else {
-      ddayChip = '<span class="hu293-chip hu293-dday" data-ux293-dday="" data-ux293-soon="0">계약 만기 <b>없음</b></span>';
+      ddayChip = '<span class="hu293-chip hu293-dday" data-ux293-dday="" data-ux293-soon="0" data-ux293-overdue="0" data-ux293-state="none">계약 만기 <b>없음</b></span>';
     }
     var ownChip = '<span class="hu293-chip hu293-own' + (sm.multi ? ' is-multi' : '') + '" data-ux293-owned="' + sm.ownedCount + '" data-ux293-ownlabel="' + esc(sm.ownLabel) + '">보유 주택 <b>' + esc(sm.ownLabel) + '</b></span>';
     var taxChip = (sm.ownedCount > 0 && sm.taxMonthly > 0)
@@ -292,7 +318,10 @@
         '.hu293-chip b{color:var(--text,#F2F6FB);font-weight:800}' +
         '.hu293-chip.hu293-dday.is-soon{background:rgba(251,146,60,.22);border-color:rgba(251,146,60,.62);color:#FED7AA}' +
         '.hu293-chip.hu293-dday.is-soon b{color:#FDBA74}' +
+        '.hu293-chip.hu293-dday.is-overdue{background:rgba(248,113,113,.20);border-color:rgba(248,113,113,.62);color:#FECACA}' +
+        '.hu293-chip.hu293-dday.is-overdue b{color:#FCA5A5}' +
         '.hu293-soontag{display:inline-block;padding:0 5px;border-radius:99px;background:rgba(251,146,60,.34);color:#FFEDD5;font-size:10px;font-weight:800;white-space:nowrap}' +
+        '.hu293-soontag.hu293-overdue-tag{background:rgba(248,113,113,.38);color:#FEE2E2}' +
         '.hu293-chip.hu293-own.is-multi{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.42);color:#BFDBFE}' +
         '.hu293-chip.hu293-own.is-multi b{color:#DBEAFE}' +
         '.hu293-chip.hu293-tax{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.38);color:#FDE68A}' +
@@ -632,7 +661,7 @@
   var API = {
     v: 293, VERSION: VERSION, STRIP_ID: STRIP_ID, CSS_ID: CSS_ID, SOON_DAYS: SOON_DAYS,
     TYPE_ORDER: TYPE_ORDER, TYPE_LABEL: TYPE_LABEL, TARGETS: TARGETS,
-    esc: esc, fmtWon: fmtWon, curScale: curScale, safeNum: safeNum, ddayTxt: ddayTxt,
+    esc: esc, fmtWon: fmtWon, curScale: curScale, safeNum: safeNum, ddayTxt: ddayTxt, ddayInfoOf: ddayInfoOf,
     homesOf: homesOf, primaryOf: primaryOf, typeOfMode: typeOfMode, housingReady: housingReady,
     summarize: summarize, targetOf: targetOf, stripHtml: stripHtml, goBtnHtml: goBtnHtml,
     injectCss: injectCss, apply: apply, scheduleApply: scheduleApply, bind: bind,
