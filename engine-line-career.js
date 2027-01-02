@@ -1304,6 +1304,8 @@ function wrapCore(){
      var _lbBoard='';try{if(root.RW_LINE_BID&&root.RW_LINE_BID.boardHtml)_lbBoard=root.RW_LINE_BID.boardHtml(s)||'';}catch(_eLbB284){} /* [B284] 📋 공공입찰 · 발주 보드 (RW_LINE_CONTROL 아래 접힘 카드) */
      var idx=html.indexOf('</h3>');
      if(idx>=0)html=html.slice(0,idx+5)+b+_ov285+_lbPress+_lsH+_lspH+_hcH2+_lbBoard+html.slice(idx+5);
+     var _ovSum='';try{if(root.RW_LINE_OVERVIEW&&root.RW_LINE_OVERVIEW.secSum)_ovSum=root.RW_LINE_OVERVIEW.secSum(s)||'';}catch(_eOvSum){} /* [B289] 접힘 섹션 헤더 요약 — 👑N 🔑N 📋N 🪑N (+ 외부 압박) */
+     if(_ovSum&&html.indexOf('id="px219-card"')>=0)html=html.replace('id="px219-card"','id="px219-card" data-sec-sum="'+String(_ovSum).replace(/["<>]/g,'')+'"');
      html=replaceTreeHtml(s,html);
     }
    }catch(e2){}

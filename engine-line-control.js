@@ -20,6 +20,10 @@
  *  - 돈 복사 0: 이 모듈은 어떤 현금도 만들거나 쓰지 않는다(월간 압박 Δcash 0).
  *  - 독립 모듈(engine-line-control.js) — engine-line-headcount.js 카드 훅 · engine-line-specialhire.js 비용/확률/적발 훅
  *      · engine-line-succession.js 빈 자리 우선순위 훅 · engine-line-career.js 로비 적발 위험/powers 훅 + index.html 스크립트 1줄.
+ *  [B289] 장악률 게이지 표시·강조 정합(모듈 버전 문자열은 b282-1.0.0 유지 — B282 테스트 계약 · 동작 추가 0):
+ *      · 초록 강조(lc282-on)는 반올림 pct 가 아니라 정확 정수 판정(rowJudge = meetsMajority/meetsMid70/meetsAll30)로만.
+ *      · 반올림 표시가 판정과 어긋나는 니어미스만 정확 표기(소수 1자리 버림) — 71/102 → `69.6% · 1석 부족`(다음 문턱 행만 「N석 부족」) · 30/101(완전 장악) → `29.7%`.
+ *      · 기준을 충족한 기존 표기(10/18(56%) · 72/102(71%) · 82/256(32%) · 10/256(4%) 등)는 B282 그대로.
  */
 (function(root){'use strict';
 var VERSION='b282-1.0.0';
@@ -83,6 +87,23 @@ function pctOf(used,cap){if(!(cap>0))return 0;return Math.round(used*100/cap);}
 function meetsMajority(used,cap){return cap>0&&used*2>cap;}                 /* 실제 과반 — cap 2면 2/2(100%)여야 통과 */
 function meetsMid70(used,cap){return cap>0&&used*100>=cap*MID_PCT_MIN;}      /* 중간간부 70%↑ */
 function meetsAll30(used,cap){return cap>0&&used*100>=cap*ALL_PCT_MIN;}      /* 전체 30%↑ */
+/* [B289] 행별 정확 판정 — 표시 반올림과 무관하게 초록 강조(lc282-on)를 결정 */
+function rowJudge(key,used,cap){
+ if(key==='top')return meetsMajority(used,cap);
+ if(key==='mid')return meetsMid70(used,cap);
+ if(key==='all')return meetsAll30(used,cap);
+ return false;
+}
+/* [B289] 기준까지 남은 좌석 수(니어미스 표기용) — top 과반=floor(cap/2)+1 · mid 70%=ceil(cap*0.7) · all 30%=ceil(cap*0.3) */
+function rowShort(key,used,cap){
+ if(!(cap>0))return 0;
+ if(key==='top')return Math.floor(cap/2)+1-used;
+ if(key==='mid')return Math.ceil(cap*MID_PCT_MIN/100)-used;
+ if(key==='all')return Math.ceil(cap*ALL_PCT_MIN/100)-used;
+ return 0;
+}
+/* [B289] 소수 1자리 버림 표기 — 71/102 → 69.6 (반올림으로 70%가 되는 것 방지) */
+function pctAcc1(used,cap){if(!(cap>0))return 0;return Math.floor((+used||0)*1000/(+cap))/10;}
 function decideStage(r){
  if(!r)return 'none';
  var topMaj=meetsMajority(r.top.used,r.top.cap);
@@ -267,12 +288,28 @@ function badgeHtml(ctl){
  if(ctl.stage==='full')cls='lc282-full';else if(ctl.stage==='substantial')cls='lc282-sub';else if(ctl.stage==='influence')cls='lc282-inf';
  return '<span class="lc282-badge '+cls+'" data-lc282-badge="1" data-lc282-stage="'+esc(ctl.stage)+'">'+esc(ctl.badge)+'</span>';
 }
-function gaugeRowHtml(key,label,part,thr){
+/* [B289] 지금 단계에서 '다음 단계로 올라가는 문턱'인 행 — 이 행만 「N석 부족」을 붙인다(그 외에는 정확 퍼센트만) */
+function isGateRow(stage,key){
+ if(stage==='substantial')return key==='mid';            /* 실질 → 완전: 중간간부 70%↑ */
+ if(stage==='influence')return key==='top';              /* 영향력 → 실질: 수뇌부 과반 */
+ if(stage==='none')return key==='top'||key==='all';      /* 미장악 → 영향력: 수뇌부 1명↑ 또는 전체 30%↑ */
+ return false;
+}
+function gaugeRowHtml(key,label,part,thr,stage){
+ var used=+part.used||0,cap=+part.cap||0;
  var pct=part.pct||0;
- var cls=(thr&&pct>=thr)?' lc282-on':'';
- var h='<div class="lc282-row'+cls+'" data-lc282-row="'+esc(key)+'">';
+ /* [B289] 초록 강조(lc282-on)는 반올림 pct 가 아니라 정확 정수 판정으로만. 71/102(69.61%) → Math.round 70% + 초록 강조 버그 수정 */
+ var on=rowJudge(key,used,cap);
+ var cls=(thr&&on)?' lc282-on':'';
+ var vTxt=used+'/'+cap+'('+pct+'%)';
+ if(thr&&on!==(pct>=thr)){
+  /* 반올림 표시가 판정과 어긋나는 니어미스만 정확 표기: 예 71/102 → (69.6% · 1석 부족) · 30/101(완전 장악) → (29.7%) */
+  var need=rowShort(key,used,cap);
+  vTxt=used+'/'+cap+'('+pctAcc1(used,cap)+'%'+((!on&&need>0&&isGateRow(stage,key))?(' · '+need+'석 부족'):'')+')';
+ }
+ var h='<div class="lc282-row'+cls+'" data-lc282-row="'+esc(key)+'" data-lc282-hit="'+(on?'1':'0')+'">';
  h+='<span class="lc282-k">'+esc(label)+'</span>';
- h+='<span class="lc282-v">'+part.used+'/'+part.cap+'('+pct+'%)</span>';
+ h+='<span class="lc282-v">'+vTxt+'</span>';
  h+='<span class="lc282-bar"><i style="width:'+clamp(pct,0,100)+'%"></i></span>';
  h+='</div>';
  return h;
@@ -296,9 +333,9 @@ function cardHtml(s,prof,opts){
   injectCss();
   var h='<div class="lc282" data-lc282-card="'+esc(ctl.key)+'" data-lc282-stage="'+esc(ctl.stage)+'"'+(ctl.active?' data-lc282-active="1"':'')+'>';
   h+='<div class="lc282-h"><span class="lc282-t" data-lc282-unit="1">📊 '+esc(ctl.unit)+'</span>'+badgeHtml(ctl)+'<span class="lc282-rule" data-lc282-rule="1">실질=수뇌부 과반 · 완전=+중간간부 70%↑</span></div>';
-  h+=gaugeRowHtml('top','수뇌부',ctl.top,51);
-  h+=gaugeRowHtml('mid','중간간부',ctl.mid,70);
-  h+=gaugeRowHtml('all','전체',ctl.all,30);
+  h+=gaugeRowHtml('top','수뇌부',ctl.top,51,ctl.stage);
+  h+=gaugeRowHtml('mid','중간간부',ctl.mid,70,ctl.stage);
+  h+=gaugeRowHtml('all','전체',ctl.all,30,ctl.stage);
   h+='<div class="lc282-eff" data-lc282-eff="1">'+esc(effectText(ctl))+'</div>';
   var rk=riskText(ctl);
   if(rk)h+='<div class="lc282-risk" data-lc282-risk="1">'+esc(rk)+'</div>';
@@ -341,7 +378,7 @@ var API={
  DETECT_MULT_FULL:EFFECTS.full.detMult,LOBBY_RISK_MULT_FULL:EFFECTS.full.lobbyRiskMult,
  FAVOR_SUB:EFFECTS.substantial.favor,FAVOR_FULL:EFFECTS.full.favor,CREDIT_SUB:EFFECTS.substantial.credit,CREDIT_FULL:EFFECTS.full.credit,
  EXP_SUB_CYCLE:EXP_SUB_CYCLE,EXP_FULL_CYCLE:EXP_FULL_CYCLE,PRESS_BASE:PRESS_BASE,PRESS_EXP_DIV:PRESS_EXP_DIV,PRESS_MAX:PRESS_MAX,PRESS_EXP_ADD:PRESS_EXP_ADD,PRESS_AGENCIES:PRESS_AGENCIES,
- ensureCtl:ensureCtl,meetsMajority:meetsMajority,meetsMid70:meetsMid70,meetsAll30:meetsAll30,decideStage:decideStage,pctOf:pctOf,
+ ensureCtl:ensureCtl,meetsMajority:meetsMajority,meetsMid70:meetsMid70,meetsAll30:meetsAll30,decideStage:decideStage,pctOf:pctOf,rowJudge:rowJudge,rowShort:rowShort,pctAcc1:pctAcc1,isGateRow:isGateRow,
  ratesOf:ratesOf,controlOfProf:controlOfProf,controlAt:controlAt,controlForCareer:controlForCareer,stageAt:stageAt,unitOf:unitOf,
  referralMod:referralMod,detectMult:function(s,trackId,entityId,extra){return referralMod(s,trackId,entityId,extra).detectMult;},careerMods:careerMods,seatPriority:seatPriority,contractBonus:contractBonus,
  cycleOf:cycleOf,runCycle:runCycle,dailyTick:dailyTick,

@@ -1,7 +1,12 @@
-/* [B285] 🗺️ 내 세력 현황판 — 세력 요약 스트립 · 장악 필터 칩 · 지금 바로 할 수 있는 액션 요약 — RW_LINE_OVERVIEW b285-1.0.0
+/* [B285→B289] 🗺️ 내 세력 현황판 — 세력 요약 스트립 · 장악 필터 칩 · 지금 바로 할 수 있는 액션 요약 — RW_LINE_OVERVIEW b289-1.0.0
+ *  [B289] UX 폴리시 4종:
+ *      1) 접힌 섹션 헤더 요약(secSum) — 기본 접힘 상태에서도 「👑2 🔑1 📋4 🪑1」(+ 외부 압박 활성 시 앞에 「🚨 외부 압박」 · 헤더 강조 클래스 ov285-alert)이 한눈에 보인다.
+ *      2) 숫자 4칸이 <button> — 👑 완전→필터 full+이동 · 🔑 실질→필터 substantial+이동 · 📋 진행 입찰→#lb284-sec · 🪑 빈 자리(승계)→#ls278-sec.
+ *      3) 필터 칩 「🚫 정원 마감」→「🚫 마감 직급」(한 직급이라도 마감된 기관 매칭과 라벨 일치) · 높이 22px→min-height 32px · gap 6px.
+ *      (4) 장악률 70% 반올림 표시·강조 수정은 engine-line-control.js(B289).
  *  - 내 라인 · 조직도(#px219-card) 상단에 붙는 한눈에 보는 세력 대시보드(#ov285-card).
  *      1) 숫자 4칸: 👑 완전 장악 N · 🔑 실질 장악 N · 📋 진행 입찰 N · 🪑 빈 자리(승계) N (+ 외부 압박 활성 시 빨간 배지)
- *      2) 클릭 필터 칩 5종: 전체 / 👑 완전 / 🔑 실질 / 🟡 영향력 / 🚫 정원 마감
+ *      2) 클릭 필터 칩 5종: 전체 / 👑 완전 / 🔑 실질 / 🟡 영향력 / 🚫 마감 직급 [B289 명칭 교정]
  *           → #hc281-sec 안의 .hc-org 카드 즉시 필터링(클라이언트 DOM, 전체 재렌더 0)
  *           → DOM 이 새로 그려져도(curFilter 메모리 유지 + setTimeout 재적용) 선택 상태 유지 · 기본 전체
  *      3) 지금 바로 할 수 있는 액션 최대 3줄 — 탭하면 해당 섹션으로 스크롤/펼침
@@ -13,10 +18,10 @@
  *      RW_LINE_CONTROL.controlOfProf · RW_LINE_BID.boardOf · RW_LINE_SUCCESSION.open.
  *  - 돈 복사 0: 이 모듈은 p.cash · p.lifetime · 원장 · 상태를 전혀 바꾸지 않는다(순수 집계·UI).
  *  - 데이터 구조 추가 0(세이브 필드 없음 · curFilter 는 메모리 변수만) — B273~B284 완벽 호환.
- *  - 독립 모듈(engine-line-overview.js) — engine-line-career.js 패널 훅 2줄(_ov285) · index.html 스크립트 1줄.
+ *  - 독립 모듈(engine-line-overview.js) — engine-line-career.js 패널 훅(_ov285) + B289 헤더 요약 훅(_ovSum → data-sec-sum) · index.html 스크립트 1줄.
  */
 (function(root){'use strict';
-var VERSION='b285-1.0.0';
+var VERSION='b289-1.0.0';
 var DAY_MIN=1440;
 var MAX_ACTIONS=3;
 var FLASH_MS=1400;
@@ -25,7 +30,7 @@ var FILTERS=[
  {id:'full',label:'👑 완전'},
  {id:'substantial',label:'🔑 실질'},
  {id:'influence',label:'🟡 영향력'},
- {id:'closed',label:'🚫 정원 마감'}
+ {id:'closed',label:'🚫 마감 직급'}
 ];
 var FILTER_IDS={all:1,full:1,substantial:1,influence:1,closed:1};
 var MID_PCT_MIN=70;       /* B282 완전 장악 — 중간간부 70%↑ */
@@ -200,7 +205,8 @@ function injectCss(){
    '.px-card .ov285-sub{font-size:10px;font-weight:600;color:var(--quiet,#9aa3b2)}'+
    '.px-card .ov285-press{display:inline-block;max-width:100%;height:auto;min-height:0;white-space:normal;text-align:left;font-size:10px;font-weight:800;line-height:1.35;padding:2px 6px;border-radius:6px;border:1px solid #7a3030;background:rgba(255,90,90,.12);color:#ff8a8a;cursor:pointer;overflow-wrap:anywhere;word-break:break-word}'+
    '.px-card .ov285-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:5px 0 4px;min-width:0}'+
-   '.px-card .ov285-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:3px 2px;border:1px solid var(--fill,#2a2f3a);border-radius:8px;background:rgba(255,255,255,.04);text-align:center;overflow-wrap:anywhere;word-break:break-word}'+
+   '.px-card .ov285-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:40px;margin:0;padding:3px 2px;border:1px solid var(--fill,#2a2f3a);border-radius:8px;background:rgba(255,255,255,.04);color:inherit;font:inherit;text-align:center;overflow-wrap:anywhere;word-break:break-word;cursor:pointer;-webkit-appearance:none;appearance:none}'+
+   '.px-card .ov285-stat:active{transform:scale(.97)}'+
    '.px-card .ov285-stat[data-ov-zero="1"]{opacity:.62}'+
    '.px-card .ov285-n{display:block;font-size:14px;font-weight:800;line-height:1.15;color:var(--fg,#e5e7eb)}'+
    '.px-card .ov285-stat[data-ov-stat="full"] .ov285-n{color:#fbbf24}'+
@@ -208,8 +214,8 @@ function injectCss(){
    '.px-card .ov285-stat[data-ov-stat="bids"] .ov285-n{color:#93c5fd}'+
    '.px-card .ov285-stat[data-ov-stat="vacancy"] .ov285-n{color:#c4b5fd}'+
    '.px-card .ov285-l{display:block;max-width:100%;font-size:9px;line-height:1.2;font-weight:700;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere;word-break:break-word}'+
-   '.px-card .ov285-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0;margin:2px 0 4px}'+
-   '.px-card .ov285-chip{display:inline-block;max-width:100%;height:auto;min-height:0;min-width:0;padding:3px 7px;font-size:10.5px;font-weight:700;line-height:1.3;border-radius:99px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.05);color:var(--fg,#e5e7eb);white-space:nowrap;cursor:pointer}'+
+   '.px-card .ov285-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:2px 0 4px}'+
+   '.px-card .ov285-chip{display:inline-flex;align-items:center;justify-content:center;max-width:100%;height:auto;min-height:32px;min-width:0;box-sizing:border-box;margin:0;padding:6px 10px;font-size:10.5px;font-weight:700;line-height:1.3;border-radius:99px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.05);color:var(--fg,#e5e7eb);white-space:nowrap;cursor:pointer;-webkit-appearance:none;appearance:none}'+
    '.px-card .ov285-chip.on{background:var(--key,#eaf2fa);color:var(--on-key,#0b1420);border-color:transparent}'+
    '.px-card .ov285-acts{display:flex;flex-direction:column;gap:3px;min-width:0}'+
    '.px-card .ov285-act{display:block;width:100%;max-width:100%;box-sizing:border-box;height:auto;min-height:0;text-align:left;white-space:normal;line-height:1.35;padding:5px 7px;font-size:10.5px;font-weight:700;border-radius:8px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.05);color:var(--fg,#e5e7eb);overflow-wrap:anywhere;word-break:break-word;cursor:pointer}'+
@@ -217,13 +223,29 @@ function injectCss(){
    '.px-card .ov285-empty{font-size:10px;line-height:1.35;color:var(--quiet,#9aa3b2);margin:2px 0}'+
    '.px-card .ov285-nofit{font-size:10px;line-height:1.35;color:#fbbf24;margin:3px 0 0}'+
    '.px-card .ov285-nofit[hidden]{display:none}'+
-   '.px-card .ov285-flash{outline:2px solid #60a5fa;outline-offset:2px;border-radius:8px}';
+   '.px-card .ov285-flash{outline:2px solid #60a5fa;outline-offset:2px;border-radius:8px}'+
+   /* [B289] 외부 압박 활성 — 접힌 섹션 헤더(요약줄)를 붉게 강조 */
+   'section.sec.ov285-alert:not(.open)>.sec-h .sec-s{color:#ff8a8a;font-weight:800}'+
+   'section.sec.ov285-alert:not(.open)>.sec-h{box-shadow:inset 0 0 0 1px #7a3030}';
   document.head.appendChild(st);
  }catch(e){}
 }
-function statHtml(id,label,n){
+/* [B289] 숫자 4칸 = <button> — 탭하면 필터/섹션 이동. data-ov-stat·data-ov-n 순서는 B285 규약 그대로
+ *  (필터 칩 셀렉터 [data-ov-filter] 와 섞이지 않게 숫자 칸은 data-ov-stat 으로만 필터를 유도한다) */
+function statHtml(id,label,n,jump,hint){
  n=Math.max(0,Math.floor(+n||0));
- return '<div class="ov285-stat" data-ov-stat="'+esc(id)+'" data-ov-n="'+n+'"'+(n===0?' data-ov-zero="1"':'')+' title="'+esc(label+' '+n)+'"><b class="ov285-n" data-ov-num="'+esc(id)+'">'+n+'</b><span class="ov285-l">'+esc(label)+'</span></div>';
+ var aria=label+' '+n+(hint?' — '+hint:'');
+ return '<button type="button" class="ov285-stat" data-ov-stat="'+esc(id)+'" data-ov-n="'+n+'"'+(n===0?' data-ov-zero="1"':'')+' data-ov-jump="'+esc(jump||'')+'" title="'+esc(aria)+'" aria-label="'+esc(aria)+'"><b class="ov285-n" data-ov-num="'+esc(id)+'">'+n+'</b><span class="ov285-l">'+esc(label)+'</span></button>';
+}
+/* [B289] 접힌 섹션 헤더 요약 — 👑N 🔑N 📋N 🪑N (외부 압박 활성 시 「🚨 외부 압박 · 」 앞에) */
+function secSum(s){
+ try{
+  s=s||STATE();
+  var sm=summarize(s);
+  if(!sm.ok)return '';
+  var t=(sm.pressureActive?'🚨 외부 압박 · ':'')+'👑'+sm.full+' 🔑'+sm.substantial+' 📋'+sm.openBids+' 🪑'+sm.vacancies;
+  return t.replace(/["<>]/g,'');
+ }catch(e){return '';}
 }
 function overviewHtml(s){
  try{
@@ -238,10 +260,10 @@ function overviewHtml(s){
   if(sm.pressureActive)h+='<button type="button" class="ov285-press" data-ov285-press="1" data-ov-jump="#lb284-sec" data-ov-focus=".lb284-press[data-lb284-press=&quot;1&quot;]">🚨 외부 압박 활성 — '+esc(sm.pressureAgency||'대응')+' 대응 필요</button>';
   h+='</div>';
   h+='<div class="ov285-stats">';
-  h+=statHtml('full','👑 완전 장악',sm.full);
-  h+=statHtml('substantial','🔑 실질 장악',sm.substantial);
-  h+=statHtml('bids','📋 진행 입찰',sm.openBids);
-  h+=statHtml('vacancy','🪑 빈 자리(승계)',sm.vacancies);
+  h+=statHtml('full','👑 완전 장악',sm.full,'#hc281-sec','탭하면 완전 장악 기관·기업만 필터');
+  h+=statHtml('substantial','🔑 실질 장악',sm.substantial,'#hc281-sec','탭하면 실질 장악 기관·기업만 필터');
+  h+=statHtml('bids','📋 진행 입찰',sm.openBids,'#lb284-sec','탭하면 공공입찰 보드 열기');
+  h+=statHtml('vacancy','🪑 빈 자리(승계)',sm.vacancies,'#ls278-sec','탭하면 빈 자리 승계 열기');
   h+='</div>';
   h+='<div class="ov285-chips" role="group" aria-label="기관·기업 장악 필터">';
   for(var i=0;i<FILTERS.length;i++){
@@ -274,6 +296,7 @@ function applyFilter(){
  try{
   if(typeof document==='undefined'||!document.getElementById)return null;
   var card=document.getElementById('ov285-card');if(!card)return null;
+  markAlert(card);
   var f=normFilter(curFilter);
   var sec=document.getElementById('hc281-sec');
   var orgs=sec?sec.querySelectorAll('.hc-org'):[];
@@ -309,6 +332,16 @@ function applyFilter(){
   }
   return {filter:f,total:total,shown:shown};
  }catch(e){return null;}
+}
+/* [B289] 외부 압박 활성 → 접힌 섹션 헤더에 ov285-alert 클래스(붉은 요약줄) */
+function markAlert(card){
+ try{
+  card=card||document.getElementById('ov285-card');
+  if(!card||!card.closest)return;
+  var sec=card.closest('section.sec');if(!sec||!sec.classList)return;
+  var on=!!card.querySelector('[data-ov285-press="1"]');
+  if(on)sec.classList.add('ov285-alert');else sec.classList.remove('ov285-alert');
+ }catch(e){}
 }
 function scheduleApply(){
  try{
@@ -351,15 +384,17 @@ function jumpTo(sel,focusSel){
 function onClick(ev){
  try{
   var t=ev&&ev.target;
-  var el=(t&&t.closest)?t.closest('[data-ov-filter],[data-ov-jump]'):null;
+  var el=(t&&t.closest)?t.closest('[data-ov-filter],[data-ov-jump],[data-ov-stat]'):null;
   if(!el)return;
   var f=el.getAttribute('data-ov-filter');
+  var st=el.getAttribute('data-ov-stat');
+  var j=el.getAttribute('data-ov-jump');
+  if(f==null&&(st==='full'||st==='substantial'))f=st; /* [B289] 숫자 칸 👑 완전/🔑 실질 = 같은 이름의 필터 */
   if(f!=null){
    if(ev.preventDefault)ev.preventDefault();
    setFilter(f);applyFilter();
-   return;
+   if(!j)return; /* [B289] 숫자 칸처럼 필터+이동을 함께 가진 버튼은 아래 jump 도 실행 */
   }
-  var j=el.getAttribute('data-ov-jump');
   if(j){
    if(ev.preventDefault)ev.preventDefault();
    var done=jumpTo(j,el.getAttribute('data-ov-focus')||'');
@@ -380,6 +415,7 @@ var API={
  FILTERS:FILTERS,MID_PCT_MIN:MID_PCT_MIN,NEAR_MID_MAX:NEAR_MID_MAX,NEAR_TOP_MAX:NEAR_TOP_MAX,
  nearOf:nearOf,nearText:nearText,seatReady:seatReady,summarize:summarize,
  overviewHtml:overviewHtml,panelHtml:overviewHtml,
+ secSum:secSum,markAlert:markAlert,
  getFilter:getFilter,setFilter:setFilter,chipOnAttr:chipOnAttr,applyFilter:applyFilter,scheduleApply:scheduleApply,jumpTo:jumpTo,
  injectCss:injectCss,bind:bind
 };
