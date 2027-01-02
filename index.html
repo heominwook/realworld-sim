@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리얼월드">
-<meta name="app-version" content="B316">
+<meta name="app-version" content="B317">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-180.png">
@@ -33,7 +33,7 @@
     --amber: #FBBF24;
     --green: #4ADE80;
     --blue: #82A8FF;
-    --tabbar: rgb(9 17 27 / .98);
+    --tabbar: #09111B; /* [B318] 하단 탭바 완전 불투명 — 스크롤 내용이 뒤로 비치던 것 제거 */
     --overlay: rgb(0 0 0 / .62);
     --shadow: 0 8px 28px rgb(0 0 0 / .5);
     --map-bg: #06101A;
@@ -236,9 +236,9 @@
   /* ── SCREEN ── */
   #screen { padding-bottom: calc(84px + var(--sab)); min-height: 60vh; }
   /* 일반 탭: #app 을 뷰포트 높이의 flex 컬럼으로 고정하고 #screen 자체가 세로 스크롤 컨테이너 — touch-action 은 pan-x pan-y(가로 chip-row 슬라이드와 양립)
-     하단 칩 도크를 #hud 안 슬림 유틸 줄로 옮긴 뒤(2026-12-24) #screen 은 탭바 뒤까지 내려오고 padding-bottom(74px)만으로 마지막 카드가 탭바 위로 완전히 스크롤된다. */
+     하단 칩 도크를 #hud 안 슬림 유틸 줄로 옮긴 뒤(2026-12-24) #screen 은 탭바 뒤까지 내려오고 padding-bottom(탭바 61px + 여유 19px = 80px, B318)로 마지막 카드가 탭바 위로 완전히 스크롤된다. */
   #app:not(.map-mode) { display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
-  #app:not(.map-mode) #screen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior-y: contain; padding-bottom: calc(74px + var(--sab)); }
+  #app:not(.map-mode) #screen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior-y: contain; padding-bottom: calc(80px + var(--sab)); }
   body.season-mode #app:not(.map-mode) #screen { padding-bottom: calc(126px + var(--sab)); }
   /* 2026-12-24 스모크 UI P2 — 결산 배지(#recap-badge)를 #hud 하단 유틸 줄(#chip-dock) 안으로 옮겨 하단 여백 예약은 더 필요 없음(스크롤 영역과 겹치지 않음) */
   .card { background: var(--card); border-radius: 20px; padding: 14px; margin: 0 0 12px; }
@@ -343,6 +343,11 @@
   .spec-chip.ok { color: var(--green); border-color: rgb(74 222 128 / .42); }
   .spec-chip.off { color: var(--amber); border-color: rgb(251 191 36 / .36); background: transparent; }
   .spec-chip.dim { color: var(--quiet); border-color: var(--fill); background: transparent; font-weight: 600; }
+  /* [B318] 국가자격증 — 취득 목록은 상단 접힘(details)에서만, 아래 응시 목록에서는 제외 */
+  .cert-owned-b318 { margin-top: 8px; border-top: 1px solid var(--fill); padding-top: 6px; }
+  .cert-owned-b318 > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--quiet); }
+  .cert-owned-b318[open] > summary { color: var(--text); }
+  .cert-owned-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
   .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
   .seg { display: flex; background: var(--fill); border-radius: 99px; padding: 3px; gap: 2px; }
   .seg button { flex: 1 1 0; min-width: 0; height: 44px; border: 0; border-radius: 99px; background: transparent; color: var(--quiet); font-weight: 700; font-size: 12px; cursor: pointer; padding: 0 4px; }
@@ -409,7 +414,9 @@
   /* tabs */
   #tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-    background: var(--tabbar);
+    background: var(--tabbar); /* [B318] solid — translucent(/.98) 배경 + 경계선 없음 → 글자 비침 */
+    border-top: 1px solid rgb(255 255 255 / .12);
+    box-shadow: 0 -8px 18px rgb(0 0 0 / .45);
     display: flex; justify-content: center; gap: 0;
     padding: 3px 4px calc(3px + var(--sab));
   }

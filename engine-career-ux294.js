@@ -220,9 +220,9 @@
         try { if (root.RW_APP && typeof root.RW_APP.canAccessNavyScreen === 'function') navyOk = !!root.RW_APP.canAccessNavyScreen(s); } catch (e3) { navyOk = true; }
         tg = navyOk
           ? { subtab: 'naval', sel: '#naval-status', secKey: 'career:naval|내해군신분', kw: '내 해군 신분', label: '군 복무 →', reason: 'mil-navy' }
-          : { subtab: 'job', secKey: 'career:job|병역군복무', kw: '병역 · 군 복무', label: '군 복무 →', reason: 'mil-job' };
+          : { subtab: 'public', secKey: 'career:public|병역군복무', kw: '병역 · 군 복무', label: '군 복무 →', reason: 'mil-job' };
       } else {
-        tg = { subtab: 'job', secKey: 'career:job|병역군복무', kw: '병역 · 군 복무', label: '군 복무 →', reason: 'mil-job' };
+        tg = { subtab: 'public', secKey: 'career:public|병역군복무', kw: '병역 · 군 복무', label: '군 복무 →', reason: 'mil-job' };
       }
       var chips = [];
       if (end > 0 && safeNum(m.startClock, 0) > 0 && end > safeNum(m.startClock, 0)) {
