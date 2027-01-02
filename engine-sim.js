@@ -1072,6 +1072,149 @@ if(vehV>0)v+=vehV;
 try{if(sim._int&&sim._int.ulNetValue)v+=sim._int.ulNetValue(s);}catch(eUlNW){}                                 
 return Math.round(v);
 }
+/* [B313] 가문 자산 구성 내역 — netWorth(s) 와 같은 계산 경로·같은 함수로 항목별 분해.
+   · 항목 value 합계 === netWorth(s) (원 단위 정확 일치, 반올림 잔차는 최대 항목에 흡수)
+   · 부채(대출·미납세금·고지세금·등록금·원자재 보관료)는 별도 목록 → net = total − 부채 */
+function familyAssetBreakdownB313(s){
+const p=s&&s.player;
+const out={ok:false,items:[],zero:[],total:0,totalRaw:0,debts:[],debtTotal:0,net:0,netWorth:0,diff:0,count:0,debtCount:0};
+if(!p)return out;
+try{
+const defs={
+cash:{icon:'💵',label:'현금 (통장·지갑)'},
+dark:{icon:'🗄️',label:'금고 다크캐시',hideZero:true},
+housing:{icon:'🏠',label:'주택·보증금'},
+stock:{icon:'📈',label:'주식·ETF'},
+coin:{icon:'🪙',label:'코인'},
+fin:{icon:'🏦',label:'예적금·금융상품'},
+fx:{icon:'💱',label:'외화'},
+region:{icon:'🗺️',label:'영토·구역'},
+mega:{icon:'🏗️',label:'메가프로젝트'},
+plotprop:{icon:'🏢',label:'부지·건물·낙찰 부동산'},
+aiacq:{icon:'📜',label:'영토 인수 권리'},
+x3:{icon:'🚢',label:'해양·원유·항공 자산'},
+biz:{icon:'🏭',label:'사업체'},
+farm:{icon:'🌾',label:'농사 자산'},
+cmdty:{icon:'⛏️',label:'원자재·선물'},
+vehicle:{icon:'🚗',label:'차량'},
+ultralux:{icon:'💎',label:'명품·사치품'}
+};
+const raw={},info={};
+const put=function(k,v,inf){raw[k]=(raw[k]||0)+(Number(v)||0);if(inf)info[k]=inf;};
+/* 1) 현금 + 금고 다크캐시 — netWorth: p.cash + (p.darkCash||0) */
+put('cash',Number(p.cash)||0);
+if((Number(p.darkCash)||0)!==0)put('dark',Number(p.darkCash)||0);
+/* 2) 주거 자산 (자가 시세 + 임차 보증금 + 분양·재개발 권리) */
+try{const _hv=housingAssetValue(s);if(_hv)put('housing',_hv,{count:0,unit:''});}catch(eH313){}
+/* 3) 주식 평가액 */
+try{
+let _sv=0,_sn=0;const _st=[];
+Object.keys(p.stocks||{}).forEach(function(id){
+const h=p.stocks[id];if(!h||!h.qty)return;
+const st=stockByIdIn(s,id);if(!st||!s.stocks[id])return;
+const _v=h.qty*s.stocks[id].price*(st.cur==='KRW'?1:fxRateSafe(s,st.cur));
+_sv+=_v;_sn++;_st.push({name:String(st.name||id),v:_v});
+});
+if(_sv||_sn)put('stock',_sv,{count:_sn,unit:'종목',top:_st.sort(function(a,b){return b.v-a.v;}).slice(0,3)});
+}catch(eS313){}
+/* 4) 코인 평가액 */
+try{
+let _cv=0,_cn=0;const _ct=[];
+const _coins=(s.x4&&s.x4.stock&&s.x4.stock.coins)||[];
+Object.keys(p.coins||{}).forEach(function(id){const h=p.coins[id];const c=_coins.find(function(x){return x.id===id;});if(h&&c){const _v=h.qty*c.price;_cv+=_v;_cn++;_ct.push({name:String(c.name||id),v:_v});}});
+if(_cv||_cn)put('coin',_cv,{count:_cn,unit:'종',top:_ct.sort(function(a,b){return b.v-a.v;}).slice(0,3)});
+}catch(eC313){}
+/* 5) 해양·원유·항공 자산 */
+try{const _x3v=x3AssetValue(s);if(_x3v&&_x3v.total>0)put('x3',_x3v.total,{count:(_x3v.rows||[]).length,unit:'건'});}catch(eX313){}
+/* 6) 외화 */
+try{
+let _fv=0,_fn=0;
+Object.keys(p.fx||{}).forEach(function(cur){const _q=(p.fx[cur]||0);if(_q>0){_fn++;_fv+=_q*fxRateSafe(s,cur);}});
+if(_fv||_fn)put('fx',_fv,{count:_fn,unit:'통화'});
+}catch(eF313){}
+/* 7) 사업체 (압류 제외) */
+try{
+let _bv=0,_bn=0;const _bt=[];
+(p.businesses||[]).forEach(function(b){if(!b||b.seized)return;const _v=bizAssetValueOf(b);_bv+=_v;_bn++;_bt.push({name:String(b.name||b.uid||'사업체'),v:_v});});
+if(_bv||_bn)put('biz',_bv,{count:_bn,unit:'개',top:_bt.sort(function(a,b){return b.v-a.v;}).slice(0,3)});
+}catch(eB313){}
+/* 8) 영토·구역 (보유 구역 시세 합) */
+try{
+let _rv=0;const _rt=[];
+ownedRegions(s).forEach(function(r){const _v=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r));_rv+=_v;_rt.push({name:String(r.name||r.fullName||r.id),v:_v});});
+if(_rv||_rt.length)put('region',_rv,{count:_rt.length,unit:'개',top:_rt.sort(function(a,b){return b.v-a.v;}).slice(0,4)});
+}catch(eR313){}
+/* 9) 영토 메가프로젝트 */
+try{
+let _mv=0,_mn=0;
+ownedRegions(s).forEach(function(r){const rs0=s.regions[r.id];const mg0=rs0&&rs0.recon&&rs0.recon.mega;if(mg0){_mv+=megaAssetValueOf(s,mg0);_mn++;}});
+if(_mv||_mn)put('mega',_mv,{count:_mn,unit:'곳'});
+}catch(eM313){}
+/* 10) 부지·건물 + 경매 낙찰 부동산 */
+try{
+let _pv=0,_pn=0,_qn=0;
+const _myR=Object.keys((s.zones&&s.zones.myRegions)||{});
+for(let _mi=0;_mi<_myR.length;_mi++){
+const rid=_myR[_mi];const rs=s.regions&&s.regions[rid];if(!rs||!rs.plots)continue;
+const pts=rs.plots;for(const pid in pts){const st0=pts[pid];if(st0&&st0.owner==='me'){_pn++;_pv+=plotAssetValueOf(s,rid,pid,st0);}}
+}
+(p.properties||[]).forEach(function(pr){if(pr){_qn++;_pv+=Math.round(pr.value||pr.paid||0);}});
+if(_pv||_pn||_qn)put('plotprop',_pv,{count:_pn+_qn,unit:'건',plotN:_pn,propN:_qn});
+}catch(eP313){}
+/* 11) 영토 인수 권리 */
+try{const _aq=aiAcqAssetTotal(s);if(_aq&&_aq.total>0)put('aiacq',_aq.total,{count:_aq.count||0,unit:'건'});}catch(eA313){}
+/* 12) 농사 자산 */
+try{const _fm=farmAssetValue(s);if(_fm&&_fm.total>0)put('farm',_fm.total,{count:(_fm.rows||[]).length,unit:'건'});}catch(eFm313){}
+/* 13) 예적금·금융상품 */
+try{const _fin=finAssetValue(s);if(_fin){let _fn2=0;try{_fn2=finHoldingCount(s)||0;}catch(eFh313){}put('fin',_fin,{count:_fn2,unit:'건'});}}catch(eFi313){}
+/* 14) 원자재 현물·선물 */
+try{const _cm=cmdtyAssetValue(s);if(_cm&&_cm.total)put('cmdty',_cm.total,{spot:_cm.spot||0,fut:_cm.fut||0,debt:_cm.debt||0,count:0,unit:''});}catch(eCm313){}
+/* 15) 차량 (중고 시세) */
+try{
+let _vv=0,_vn=0;
+((p.vehicles&&p.vehicles.owned)||[]).forEach(function(vid){
+if(vid==='none')return;const vd=L.VEHICLE_MAP[vid];if(!vd||!(vd.price>0))return;
+_vv+=vd.isCar?vehicleResaleValue(s,vd).proceeds:Math.round(vd.price*0.4);_vn++;
+});
+if(_vv||_vn)put('vehicle',_vv,{count:_vn,unit:'대'});
+}catch(eV313){}
+/* 16) 명품·사치품 (VVIP) */
+try{if(sim._int&&sim._int.ulNetValue){const _uv=sim._int.ulNetValue(s);if(_uv)put('ultralux',_uv,{count:0,unit:''});}}catch(eU313){}
+const order=['cash','dark','housing','stock','coin','fin','fx','region','mega','plotprop','aiacq','x3','biz','farm','cmdty','vehicle','ultralux'];
+let totalRaw=0;
+order.forEach(function(k){totalRaw+=raw[k]||0;});
+const nw=netWorth(s);
+const items=[];const zero=[];
+order.forEach(function(k){
+const rv=raw[k]||0;
+if(!(Math.abs(rv)>0)){const dd=defs[k];if(dd&&!dd.hideZero){let cnt=0,unit='';try{cnt=(info[k]&&info[k].count)||0;unit=(info[k]&&info[k].unit)||'';}catch(eZ0){}zero.push({key:k,icon:dd.icon,label:dd.label,count:cnt,unit:unit});}return;}
+const dd=defs[k]||{icon:'•',label:k};
+const inf=info[k]||{};
+items.push({key:k,icon:dd.icon,label:dd.label,value:Math.round(rv),raw:rv,count:inf.count||0,unit:inf.unit||'',top:inf.top||[],spot:inf.spot||0,fut:inf.fut||0,cmdtyDebt:inf.debt||0});
+});
+/* 반올림 잔차 보정 — 항목 합계가 netWorth 와 원 단위까지 일치하도록 최대 항목에 흡수 */
+const sumR=items.reduce(function(a,x){return a+x.value;},0);
+const delta=Math.round(nw)-sumR;
+if(delta!==0&&items.length){let big=0;for(let i=1;i<items.length;i++)if(items[i].value>items[big].value)big=i;items[big].value+=delta;items[big].adjust=delta;}
+const tot=items.reduce(function(a,x){return a+x.value;},0);
+items.forEach(function(x){x.pct=tot>0?Math.max(0,Math.min(100,(x.value/tot)*100)):0;});
+items.sort(function(a,b){return b.value-a.value;});
+/* 부채 — assetBreakdown·debtTotalOf 와 같은 기준 */
+const debts=[];
+try{let _lv=0,_ln=0;(p.loans||[]).forEach(function(l){_lv+=Math.round(l.principal||0);_ln++;});if(_lv)debts.push({key:'loan',label:'대출 원금'+( _ln?' ('+_ln+'건)':''),v:_lv});}catch(eL313){}
+try{
+const tw=p.taxWin||{};
+if(tw.ntsDue>0)debts.push({key:'nts',label:'미납 국세',v:Math.round(tw.ntsDue)});
+if(tw.lvtDue>0)debts.push({key:'lvt',label:'미납 지방세',v:Math.round(tw.lvtDue)});
+['vat','income','corp'].forEach(function(k){const b=tw.bill&&tw.bill[k];if(b&&b.due>0)debts.push({key:'bill_'+k,label:'고지 세금 ('+taxBillLabel(k)+' · '+b.period+')',v:Math.round(b.due)});});
+}catch(eT313){}
+try{if(p.edu&&Number.isFinite(p.edu.tuitionArrears)&&p.edu.tuitionArrears>0)debts.push({key:'tuition',label:'등록금 체납',v:Math.round(p.edu.tuitionArrears)});}catch(eTu313){}
+try{const _cm2=cmdtyAssetValue(s);if(_cm2&&_cm2.debt>0)debts.push({key:'cmdty',label:'원자재 현물 보관료 미납',v:Math.round(_cm2.debt)});}catch(eCd313){}
+const debtTotal=debts.reduce(function(a,x){return a+x.v;},0);
+out.ok=true;out.items=items;out.zero=zero;out.total=tot;out.totalRaw=totalRaw;out.netWorth=nw;out.diff=tot-nw;out.debts=debts;out.debtTotal=debtTotal;out.net=tot-debtTotal;out.count=items.length;out.debtCount=debts.length;
+}catch(e313){out.ok=false;}
+return out;
+}
 function bizAssetValueOf(b){
 if(!b||b.seized)return 0;
 const bt=L.BIZ_MAP[b.typeId];let base=0;
@@ -44404,7 +44547,7 @@ sim.segmentsOfStock=segmentsOfStock;sim.applyStockSplit=applyStockSplit;sim.stoc
 sim.workMonthsOf=workMonthsOf;sim.certLevelCheck=certLevelCheck;sim.normalizeState=normalizeState;
 sim.applyHeirMilitary=applyHeirMilitary;sim.militaryDeferTick=militaryDeferTick;sim.milDeferLimitOf=milDeferLimitOf;sim.milSetServing=milSetServing;sim.milMedLicense=milMedLicense;sim.milMedTrained=milMedTrained;sim.milEnlistGuard=milEnlistGuard;sim.milStatusSettled=milStatusSettled;sim.milPostponeUsed=milPostponeUsed;             
 sim.MIL_DRAFT_MAX_AGE=MIL_DRAFT_MAX_AGE;sim.MIL_AGE_OVER_REASON=MIL_AGE_OVER_REASON;sim.milDraftAgeOver=milDraftAgeOver;sim.milAgeOverExemptIfDue=milAgeOverExemptIfDue;             
-sim.assetBreakdownDetails=assetBreakdownDetails;sim.x3AssetValue=x3AssetValue;sim.newsDetailOf=newsDetailOf;sim.portfolioAnalytics=portfolioAnalytics;
+sim.assetBreakdownDetails=assetBreakdownDetails;sim.x3AssetValue=x3AssetValue;sim.newsDetailOf=newsDetailOf;sim.portfolioAnalytics=portfolioAnalytics;sim.familyAssetBreakdownB313=familyAssetBreakdownB313;
 sim.financialsOf=financialsOf;sim.shareholdersOf=shareholdersOf;sim.stockDetailOf=stockDetailOf;sim.creditRatingOf=creditRatingOf;sim.stockDividendDaily=stockDividendDaily;sim.nextDivPayClock=nextDivPayClock;sim.stockListMeta=function(s){return stockList(s).map(function(st){return{id:st.id,totalShares:(s.stocks[st.id]||{}).shares||0};});};
 sim.DIV_FREQ_DEFS=DIV_FREQ_DEFS;sim.DIV_FREQ_ORDER=DIV_FREQ_ORDER;sim.normDivFreq=normDivFreq;sim.divFreqDef=divFreqDef;sim.divFreqLabel=divFreqLabel;sim.divFreqPayments=divFreqPayments;sim.divFreqOfStock=divFreqOfStock;sim.divFreqForPay=divFreqForPay;sim.migrateDivFreqState=migrateDivFreqState;sim.dividendScheduleOf=dividendScheduleOf;
 sim.universeInit=universeInit;sim.universeMarketTick=universeMarketTick;sim.promoteUniStock=promoteUniStock;sim.stockQuickMetrics=stockQuickMetrics;

@@ -2647,6 +2647,14 @@ function famB306Groups(s,p,I){
   G.push(famB306GroupCard('famb306g2','📜 상속·가업 승계',!I.pv?'상속 미리보기 없음':((I.pvHasHeir?('후계자 '+I.pvHeirName):'후계자 없음')+' · 실효세율 '+famB306Rate(I.pvRate)+'%'),subs2));
   /* ── 3. 가문 자산·배경 ── */
   var subs3=[];
+  /* [B313] 가문 자산 구성 내역 — 그룹 맨 위에 항상 노출 */
+  try{
+    var _d313=SIM.familyAssetBreakdownB313?SIM.familyAssetBreakdownB313(s):null;
+    if(_d313&&_d313.ok){
+      var _c313=famB313CompCard(s,p,I,_d313);
+      if(_c313)subs3.push(famB306Sub('famB306:assetcomp','🧾 가문 자산 구성 내역',famB306Won(_d313.total)+' · '+_d313.count+'개 항목',_c313,false));
+    }
+  }catch(e313g){}
   var cPrestige=famB306Try(function(){return famFamilyPrestigeCard(s,p);},'');
   subs3.push(famB306Sub('famB306:prestige','🌱 가문 등급 · 명성',(I.prIcon||'🌱')+' '+((I.prTier||I.tierName||'가문')+' · 명성 '+Math.floor(I.prScore)+'점'),cPrestige,false));
   var cManor=famB306Try(function(){return famManorCard(s,p);},'');
@@ -2682,12 +2690,13 @@ function famB306Build(s,p){
     var I=famB306Info(s,p);
     var cards=famB306Groups(s,p,I);
     var acc=secAccordion('family:family',cards.join(''),{defaultOpen:false});
-    return famB306Css()+famB306SummaryCard(p,I)+acc;
+    return famB306Css()+famB313Css()+famB306SummaryCard(p,I)+acc;
   }catch(e){try{console.error('famB306Build',e);}catch(e0){}return '';}
 }
 function famB307TapBtn(kind,cls,inner,aria){return '<button type="button" class="'+cls+'" data-famjump="'+kind+'" aria-label="'+esc(aria)+'">'+inner+'</button>';}
-var FAM_B307_TARGETS={gen:{grp:'famb306g4',subs:['famB306:dynasty']},asset:{grp:'famb306g3',subs:['famB306:lineage']},fam:{grp:'famb306g1',subs:['famB306:cfg']},heir:{grp:'famb306g2',subs:['famB306:succ']},prestige:{grp:'famb306g3',subs:['famB306:prestige','famB306:manor']}};
-function famB307Flash(el){if(!el)return;try{if(el.__fam307T){clearTimeout(el.__fam307T);el.__fam307T=null;}el.classList.remove('fam-b307-flash');void el.offsetWidth;el.classList.add('fam-b307-flash');el.__fam307T=setTimeout(function(){try{el.classList.remove('fam-b307-flash');}catch(e0){}el.__fam307T=null;},2100);}catch(e1){}} /* [B311-audit] 연속 점프 시 이전 2.1초 타이머가 새 플래시를 지우던 경합 수정 */
+/* [B313] 가문 자산 칸 → 구성 내역(assetcomp) · 내부 details 단일 열림이므로 명성 태그는 가문 등급·명성 1곳만 연다 */
+var FAM_B307_TARGETS={gen:{grp:'famb306g4',subs:['famB306:dynasty']},asset:{grp:'famb306g3',subs:['famB306:assetcomp']},fam:{grp:'famb306g1',subs:['famB306:cfg']},heir:{grp:'famb306g2',subs:['famB306:succ']},prestige:{grp:'famb306g3',subs:['famB306:prestige']}};
+function famB307Flash(el){if(!el)return;try{if(el.__fam307T){clearTimeout(el.__fam307T);el.__fam307T=null;}if(el.classList.contains('fam-b307-flash')){el.classList.remove('fam-b307-flash');void el.offsetWidth;}el.classList.add('fam-b307-flash');el.__fam307T=setTimeout(function(){try{el.classList.remove('fam-b307-flash');}catch(e0){}el.__fam307T=null;},2100);}catch(e1){}} /* [B311-audit] 연속 점프 시 이전 2.1초 타이머가 새 플래시를 지우던 경합 수정 · [B313] 플래시 중이 아닐 때 불필요한 강제 리플로우 제거 */
 function famB307Jump(kind){
   try{
     var conf=FAM_B307_TARGETS[kind];if(!conf)return false;
@@ -2695,11 +2704,15 @@ function famB307Jump(kind){
     var secKey='family:family|'+conf.grp;
     var sec=scr.querySelector('section.sec[data-sec="'+secKey+'"]');
     if(!sec)return false;
+    /* [B313] 단일 아코디언 — 다른 최상위 그룹은 자동으로 닫고 대상 그룹만 연다 */
+    famB313CloseOtherGroups(secKey);
     if(!sec.classList.contains('open')){
       sec.classList.add('open');
       var hd=sec.querySelector(':scope > .sec-h');if(hd)hd.setAttribute('aria-expanded','true');
       secOpenState().set(secKey,true);
     }
+    /* [B313] 그룹 내부 details 도 같은 레벨 1개만 — 대상 외 열려 있던 sub details 닫기 */
+    try{var _o313=scr.querySelectorAll('details.fam-b306-sub');for(var _oi=0;_oi<_o313.length;_oi++){var _od=_o313[_oi];var _oacc=_od.getAttribute('data-acc')||'';if(_od.open&&conf.subs.indexOf(_oacc)<0){try{_od.open=false;}catch(eO313){}try{detStateB158().set('acc:'+_oacc,false);}catch(eO313b){}}}}catch(eO313c){}
     var first=null,opened=[];
     for(var i=0;i<conf.subs.length;i++){
       var sk=conf.subs[i];
@@ -2713,8 +2726,8 @@ function famB307Jump(kind){
     try{
       var scR=scr.getBoundingClientRect(),tR=target.getBoundingClientRect();
       var top=Math.round(tR.top-scR.top+scr.scrollTop-10);
-      var max=Math.max(0,scr.scrollHeight-scr.clientHeight);
-      if(top<0)top=0;if(top>max)top=max;
+      /* [B313] scrollTo/scrollTop 은 브라우저가 최대값으로 자동 클램프 — scrollHeight 강제 읽기(리플로우) 제거 */
+      if(top<0)top=0;
       if(scr.scrollTo){try{scr.scrollTo({top:top,behavior:'smooth'});}catch(e4){scr.scrollTop=top;}}else{scr.scrollTop=top;}
     }catch(e5){}
     famB307Flash(sec);
@@ -2723,6 +2736,152 @@ function famB307Jump(kind){
   }catch(e){try{console.error('famB307Jump',e);}catch(e0){}return false;}
 }
 try{if(!window.__FAM_B307_BOUND){window.__FAM_B307_BOUND=true;document.addEventListener('click',function(e){try{var jEl=e.target&&e.target.closest?e.target.closest('[data-famjump]'):null;if(!jEl)return;e.preventDefault();famB307Jump(jEl.getAttribute('data-famjump'));}catch(errJ){try{console.error('famB307 click',errJ);}catch(e7){}}});}}catch(eBind){}
+/* ═══════════ [B313] 가문 자산 구성 내역 카드 + 가문 아코디언 단일 열림 ═══════════ */
+var FAM_B313_GRP_SEL='section.sec[data-sec^="family:family|famb306g"]';
+function famB313WonDisp(disp){var n=Math.round(Number(disp)||0);return n.toLocaleString('ko-KR')+'원';}
+function famB313Exact(v){var n=Number(v)||0;try{n=n/curScale();}catch(e0){}return famB313WonDisp(n);}
+function famB313PctTxt(p){var x=Number(p)||0;if(x>0&&x<0.1)return '0.1% 미만';if(x>=99.95)return '100%';return (Math.round(x*10)/10).toLocaleString('ko-KR')+'%';}
+function famB313Css(){return '<style id="fam-b313-css">'
++'.fam-b313-card{padding:0 0 2px}'
++'.fam-b313-hd{display:flex;flex-direction:column;gap:2px;padding:2px 4px 4px}'
++'.fam-b313-r1{display:flex;align-items:baseline;justify-content:space-between;gap:4px 6px;flex-wrap:wrap}'
++'.fam-b313-hl{font-size:11.5px;font-weight:700;color:var(--quiet);line-height:1.3}'
++'.fam-b313-hv{font-size:21px;font-weight:800;color:var(--text);line-height:1.15;letter-spacing:-.01em}'
++'.fam-b313-he{font-size:11.5px;font-weight:700;color:var(--quiet);line-height:1.35}'
++'.fam-b313-row{padding:7px 9px 8px;border-radius:11px;background:var(--fill);margin-top:6px}'
++'.fam-b313-nm{font-size:12.5px;font-weight:800;color:var(--text);line-height:1.3;min-width:0}'
++'.fam-b313-amt{font-size:12.5px;font-weight:800;color:var(--text);line-height:1.3;white-space:nowrap}'
++'.fam-b313-r2{display:flex;align-items:center;gap:6px;margin-top:5px}'
++'.fam-b313-bar{flex:1 1 auto;height:6px;border-radius:99px;background:var(--fill2);overflow:hidden;min-width:0}'
++'.fam-b313-bar > i{display:block;height:100%;border-radius:99px;background:#7dd3fc}'
++'.fam-b313-pct{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--quiet);text-align:right}'
++'.fam-b313-sub{margin-top:5px;font-size:11px;font-weight:600;color:var(--quiet);line-height:1.35}'
++'.fam-b313-sub > span{display:block}'
++'details.fam-b313-zero{margin-top:7px;border-radius:11px;background:var(--fill)}'
++'details.fam-b313-zero > summary{display:flex;align-items:center;gap:6px;min-height:38px;padding:7px 10px;cursor:pointer;list-style:none;font-size:11.5px;font-weight:700;color:var(--quiet);line-height:1.3}'
++'details.fam-b313-zero > summary::-webkit-details-marker{display:none}'
++'details.fam-b313-zero > summary::before{content:"▸";font-size:10px;line-height:1;transition:transform 140ms ease-out}'
++'details.fam-b313-zero[open] > summary::before{transform:rotate(90deg)}'
++'.fam-b313-zl{padding:0 10px 8px}'
++'.fam-b313-zr{display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;color:var(--quiet);line-height:1.45}'
++'.fam-b313-zr > b{font-weight:700;color:var(--quiet)}'
++'.fam-b313-db{margin-top:8px;padding:8px 9px 9px;border-radius:11px;background:var(--fill)}'
++'.fam-b313-dl{font-size:12.5px;font-weight:800;color:var(--text);line-height:1.3}'
++'.fam-b313-dl > small{font-size:10.5px;font-weight:700;color:var(--quiet);margin-left:3px}'
++'.fam-b313-da{font-size:12.5px;font-weight:800;color:var(--red);line-height:1.3;white-space:nowrap}'
++'.fam-b313-dr{display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;color:var(--quiet);line-height:1.45;margin-top:3px}'
++'.fam-b313-dr > b{font-weight:700;color:var(--quiet);white-space:nowrap}'
++'.fam-b313-net{display:flex;align-items:baseline;justify-content:space-between;gap:4px 6px;flex-wrap:wrap;margin-top:8px;padding-top:7px;border-top:1px solid var(--fill2)}'
++'.fam-b313-nl{font-size:12.5px;font-weight:800;color:var(--text);line-height:1.3}'
++'.fam-b313-nv{font-size:15px;font-weight:800;color:var(--text);line-height:1.25;white-space:nowrap}'
++'.fam-b313-ns{font-size:11px;font-weight:600;color:var(--quiet);line-height:1.35;margin-top:2px}'
++'.fam-b313-note{font-size:11px;font-weight:600;color:var(--quiet);line-height:1.4;margin-top:6px}'
++'</style>';}
+function famB313CompCard(s,p,I,D){
+  try{
+    if(!D){if(!SIM.familyAssetBreakdownB313)return '';D=SIM.familyAssetBreakdownB313(s);}
+    if(!D||!D.ok)return '';
+    var sc=1;try{sc=curScale()||1;}catch(eSc){}
+    var items=(D.items||[]).map(function(x){var o={};for(var k in x)o[k]=x[k];o.disp=Math.round((Number(x.value)||0)/sc);return o;});
+    var totalDisp=Math.round((Number(D.total)||0)/sc);
+    var sumD=items.reduce(function(a,x){return a+x.disp;},0);
+    if(items.length&&sumD!==totalDisp){var bi=0;for(var i=1;i<items.length;i++)if(items[i].disp>items[bi].disp)bi=i;items[bi].disp+=totalDisp-sumD;}
+    var rowsHtml=items.map(function(x){
+      var pct=totalDisp>0?Math.max(0,Math.min(100,(x.disp/totalDisp)*100)):0;
+      var cnt=(x.count>0&&x.unit)?(' ('+x.count+x.unit+')'):'';
+      var subs=[];
+      if(x.top&&x.top.length){
+        for(var j=0;j<x.top.length;j++){subs.push('<span>· '+esc(String(x.top[j].name||''))+' '+famB313Exact(x.top[j].v)+'</span>');}
+        if(x.count>x.top.length)subs.push('<span>· 외 '+(x.count-x.top.length)+'개</span>');
+      }
+      return '<div class="fam-b313-row" data-b313-key="'+esc(x.key)+'" data-b313-val="'+Math.round(x.disp)+'">'
+        +'<div class="fam-b313-r1"><span class="fam-b313-nm">'+esc((x.icon?x.icon+' ':'')+x.label+cnt)+'</span><span class="fam-b313-amt">'+famB313WonDisp(x.disp)+'</span></div>'
+        +'<div class="fam-b313-r2"><div class="fam-b313-bar"><i style="width:'+(Math.round(pct*10)/10)+'%"></i></div><span class="fam-b313-pct">'+famB313PctTxt(pct)+'</span></div>'
+        +(subs.length?'<div class="fam-b313-sub">'+subs.join('')+'</div>':'')
+        +'</div>';
+    }).join('');
+    var zero=(D.zero||[]);
+    var zeroHtml='';
+    if(zero.length){
+      var zrows=zero.map(function(z){var c=(z.count>0&&z.unit)?(' ('+z.count+z.unit+')'):'';return '<div class="fam-b313-zr"><span>'+esc((z.icon?z.icon+' ':'')+z.label+c)+'</span><b>0원</b></div>';}).join('');
+      zeroHtml='<details class="fam-b313-zero"><summary>0원 항목 '+zero.length+'개 보기</summary><div class="fam-b313-zl">'+zrows+'</div></details>';
+    }
+    var debts=D.debts||[];
+    var debtTotalDisp=Math.round((Number(D.debtTotal)||0)/sc);
+    var netDisp=totalDisp-debtTotalDisp;
+    var debtHtml='';
+    if(debts.length){
+      var drows=debts.map(function(d){return '<div class="fam-b313-dr"><span>'+esc(String(d.label||''))+'</span><b>'+famB313Exact(d.v)+'</b></div>';}).join('');
+      debtHtml='<div class="fam-b313-db">'
+        +'<div class="fam-b313-r1"><span class="fam-b313-dl">(−) 부채<small> · '+debts.length+'건</small></span><span class="fam-b313-da">−'+famB313Exact(D.debtTotal)+'</span></div>'
+        +drows
+        +'<div class="fam-b313-net"><span class="fam-b313-nl">= 순 가문 자산</span><span class="fam-b313-nv">'+famB313WonDisp(netDisp)+'</span></div>'
+        +'<div class="fam-b313-ns">'+esc(famB306Won(netDisp*sc))+' · 자산 합계 − 부채</div>'
+        +'</div>';
+    }else{
+      debtHtml='<div class="fam-b313-db">'
+        +'<div class="fam-b313-r1"><span class="fam-b313-dl">(−) 부채</span><span class="fam-b313-da" style="color:var(--quiet)">없음</span></div>'
+        +'<div class="fam-b313-net"><span class="fam-b313-nl">= 순 가문 자산</span><span class="fam-b313-nv">'+famB313WonDisp(netDisp)+'</span></div>'
+        +'<div class="fam-b313-ns">'+esc(famB306Won(netDisp*sc))+' · 부채 0원</div>'
+        +'</div>';
+    }
+    return '<div class="card fam-b313-card" id="fam-b313-comp">'
+      +'<div class="fam-b313-hd"><div class="fam-b313-r1"><span class="fam-b313-hl">가문 자산 합계</span><span class="fam-b313-hv">'+esc(famB306Won(D.total))+'</span></div>'
+      +'<div class="fam-b313-he">'+famB313WonDisp(totalDisp)+' · 구성 '+items.length+'개 항목</div></div>'
+      +rowsHtml+zeroHtml+debtHtml
+      +'<div class="fam-b313-note">가문 요약의 ‘가문 자산’은 부채를 차감하기 전 자산 합계예요. 위 구성 항목 합계는 가문 자산과 원 단위까지 같아요.</div>'
+      +'</div>';
+  }catch(e313c){try{console.error('famB313CompCard',e313c);}catch(e0){}return '';}
+}
+function famB313CloseOtherGroups(keepSecKey){
+  try{
+    if(UI.tab!=='family')return 0;
+    var scr=document.getElementById('screen');if(!scr)return 0;
+    var secs=scr.querySelectorAll(FAM_B313_GRP_SEL);var n=0;
+    for(var i=0;i<secs.length;i++){
+      var sec=secs[i];var key=sec.getAttribute('data-sec')||'';
+      if(keepSecKey&&key===keepSecKey)continue;
+      if(sec.classList.contains('open')){
+        sec.classList.remove('open');
+        var hd=sec.querySelector(':scope > .sec-h');if(hd)hd.setAttribute('aria-expanded','false');
+        try{secOpenState().set(key,false);}catch(e1){}
+        n++;
+      }
+    }
+    return n;
+  }catch(e){return 0;}
+}
+function famB313OnDetailsToggle(d){
+  try{
+    if(!d||d.tagName!=='DETAILS'||!d.open)return 0;
+    if(UI.tab!=='family'||(UI.sub.family||'family')!=='family')return 0;
+    var scr=document.getElementById('screen');if(!scr||!scr.contains(d))return 0;
+    var host=d.closest?d.closest(FAM_B313_GRP_SEL):null;if(!host)return 0;
+    var i,k,n=0;
+    if(d.classList&&d.classList.contains('fam-b306-sub')){
+      /* 최상위 sub details(그룹 내부 1단계) — 가문 서브탭 전체에서 1개만 열림 */
+      var all=scr.querySelectorAll('details.fam-b306-sub');
+      for(i=0;i<all.length;i++){
+        k=all[i];if(k===d||!k.open)continue;
+        try{k.open=false;}catch(e1){}
+        try{var kk=detKeyOfB158(k);if(kk)detStateB158().set(kk,false);}catch(e2){}
+        n++;
+      }
+    }else{
+      /* 그 안의 중첩 details — 같은 부모(같은 레벨)끼리 1개만 열림 */
+      var par=d.parentElement;if(!par)return 0;
+      var kids=par.children;
+      for(i=0;i<kids.length;i++){
+        k=kids[i];if(k===d||!k||k.tagName!=='DETAILS'||!k.open)continue;
+        try{k.open=false;}catch(e3){}
+        try{var kk2=detKeyOfB158(k);if(kk2)detStateB158().set(kk2,false);}catch(e4){}
+        n++;
+      }
+    }
+    return n;
+  }catch(e){return 0;}
+}
+try{if(!window.__FAM_B313_BOUND){window.__FAM_B313_BOUND=true;document.addEventListener('toggle',function(evB313){try{var d=evB313&&evB313.target;if(!d||d.tagName!=='DETAILS'||!d.open)return;famB313OnDetailsToggle(d);}catch(eB313t){}},true);}}catch(eBind313){}
 function famFamily(s,p){let html=famFamilyPrestigeCard(s,p)+famRosterCard(s,p)+famManorCard(s,p)+famAllianceCard(s,p)+famRivalCard(s,p)+famScandalCard(s,p)+dynastyChronicleHtml(s,p);const tier=L.TIERS[p.tierId]||L.TIERS.middle;html+='<div class="card" data-sec-key="family-lineage"><h3>'+esc(p.name)+' · '+s.generation+'세</h3>'+'<div class="kv"><span class="k">출발 등급</span><span class="v">'+tier.name+'</span></div>'+'<div class="kv"><span class="k">대표 칭호</span><span class="v">'+(s.title?'「'+esc(s.title)+'」':'없음')+'</span></div>'+'<div class="kv"><span class="k">특성</span><span class="v">'+(p.traits||[]).join(', ')+'</span></div>'+'<div class="kv"><span class="k">출신</span><span class="v">'+esc((SIM.curCountry(s).name)+' '+W.REGIONS[p.regionId].fullName)+'</span></div>'+'<div class="kv"><span class="k">총자산</span><span class="v">'+fmtWon(SIM.netWorth(s))+'</span></div>'+'<div class="kv"><span class="k">누적 수입 / 지출</span><span class="v">'+fmtWon(p.lifetime.earned)+' / '+fmtWon(p.lifetime.spent)+'</span></div>'+'<div class="kv"><span class="k">보유 영토</span><span class="v">'+SIM.ownedRegions(s).length+'개 구역</span></div>'+'<div class="kv"><span class="k">매력(보정)</span><span class="v">'+SIM.effCharm(s)+'</span></div>'+'<div class="note">'+esc(tier.desc)+'</div></div>';if(p.rival){const owned=SIM.ownedRegions(s).length;html+='<div class="card"><h3>친족 후계자 경쟁</h3>'+'<div class="kv"><span class="k">경쟁자</span><span class="v">'+esc(p.rival.name)+' (사촌)</span></div>'+'<div class="kv"><span class="k">경쟁자 세력</span><span class="v">'+p.rival.power.toFixed(1)+' / 내 영토 기준 '+(owned*8)+'</span></div>'+'<div class="note">'+(p.rival.power>owned*8?'경쟁자에게 밀리고 있습니다. 승계 시 상속세 20% 가산됩니다.':'경쟁자보다 우위입니다. 승계 시 상속세 누진 10~50% + 공제(일괄 5억·배우자 최대 30억)가 적용됩니다.')+'</div></div>';}
 html+='<div class="card"><h3>가문 구성</h3>'+'<div class="kv"><span class="k">부모님</span><span class="v">'+(SIM.ageOf(s)<18?'생존 · 양육 중':(p.tierId==='gold'?'생존 · 부모 사업체 배당 지원':'생존'))+'</span></div>'+'<div class="kv"><span class="k">배우자</span><span class="v">'+(p.spouse?esc(p.spouse.name):'없음')+'</span></div>'+'<div class="kv"><span class="k">자녀</span><span class="v">'+(p.children.length?p.children.map(function(c){return esc(c.name)+' ('+Math.floor((s.clock-c.birthClock)/(365.2425*1440))+'세)';}).join(', '):'없음')+'</span></div>'+'<div class="note">캐릭터가 사망하면 자녀 중 후계자를 골라 영토·사업체·자산을 상속받아 가문을 이어갑니다. 후계자가 없으면 가문이 끝납니다.</div></div>';html+=lifeGoalsCardHtml(s,p);html+=willCardHtml(s,p);html+=famChildrenCard(s,p);html+=clanTreeCardB200(s,p);                      html+=famSuccessionPreviewCard(s,p);html+=aiDiplomacyCardHtml(s);return html;}
 function famLove(s,p){if(!p.love||typeof p.love!=='object')p.love={partner:null,married:false,dateCount:0,childTries:0,pregnancy:null};const pt=p.love.partner||null;let html='';if(!pt&&!p.love.married){html+='<div class="card"><h3>연애</h3><p class="sub">성인(18세+)이면 만남의 장소에서 인연을 찾을 수 있습니다. 매력(의류·차량·주거·체형 보정)이 성공 확률을 높입니다.</p>'+'<button type="button" class="btn primary full" data-a="meetPartner">인연 찾기 (2시간 · 2만원)</button>'+'<div class="muted" style="margin-top:6px">현재 매력(보정): '+SIM.effCharm(s)+'</div></div>';}
@@ -4745,7 +4904,7 @@ if(a==='trainToPmcBiz'){const cbt66=L.BIZ_MAP&&L.BIZ_MAP.pmc_biz;if(!cbt66)retur
 toast('🏢 새 사업 → '+cbt66.name+' ('+fmtWon(cbt66.cost)+')');return;}
 if(a==='gotoClinicOpen'){const cid=(d.id&&L.BIZ_MAP[d.id])?d.id:(p&&p.job&&p.job.id==='hanui'?'hanui_clinic':'clinic');const cbt=L.BIZ_MAP[cid];UI.tab='biz';UI.sub.biz='new';UI.newBiz.typeId=cid;UI.newBiz.cat=bizCatGroup(cbt);UI.newBiz.q='';if(!UI.newBiz.regionId)UI.newBiz.regionId=p.regionId;if(UI.newBiz.tier==null)UI.newBiz.tier=1;UI.onlyAvail=false;UI.dirty=true;renderScreen();updateHUD();try{if(screenEl&&screenEl.scrollTo)screenEl.scrollTo(0,0);}catch(eGc){}
 toast('🏥 '+cbt.name+' 개업 화면 — '+cbt.license.name+' · 창업비 '+fmtWon(cbt.cost));return;}
-if(a==='toggleSec'){const secEl=el.closest?el.closest('.sec, .career-sec'):null;const secKey=d.sec||(secEl?secEl.getAttribute('data-sec'):'');if(secEl&&secKey){const willOpen=d.open==='1'?true:!secEl.classList.contains('open');secEl.classList.toggle('open',willOpen);if(willOpen){try{const _lb=secEl.querySelector(':scope > .sec-body[data-lazy-b268]');if(_lb){const _lh=UI.secLazyB268&&UI.secLazyB268.get(secKey);if(_lh!=null){_lb.innerHTML=_lh;_lb.removeAttribute('data-lazy-b268');try{applyDetailsB158(_lb);}catch(eLz1){}try{secDedupH3B106();}catch(eLz2){}}}}catch(eLz0){}}const head=secEl.querySelector('.sec-h');if(head)head.setAttribute('aria-expanded',willOpen?'true':'false');secOpenState().set(secKey,willOpen);if(secKey===CAREER_SEC_KEY)careerSecPrefSet(willOpen);}else if(secKey){const tgt=screenEl?screenEl.querySelector('section.sec[data-sec="'+String(secKey).replace(/"/g,'')+'"]'):null;if(tgt){const willOpen=d.open==='1'?true:!tgt.classList.contains('open');tgt.classList.toggle('open',willOpen);const head=tgt.querySelector('.sec-h');if(head)head.setAttribute('aria-expanded',willOpen?'true':'false');secOpenState().set(secKey,willOpen);try{tgt.scrollIntoView({behavior:'smooth',block:'start'});}catch(eTg0){}}}
+if(a==='toggleSec'){const secEl=el.closest?el.closest('.sec, .career-sec'):null;const secKey=d.sec||(secEl?secEl.getAttribute('data-sec'):'');if(secEl&&secKey){const willOpen=d.open==='1'?true:!secEl.classList.contains('open');secEl.classList.toggle('open',willOpen);if(willOpen){try{const _lb=secEl.querySelector(':scope > .sec-body[data-lazy-b268]');if(_lb){const _lh=UI.secLazyB268&&UI.secLazyB268.get(secKey);if(_lh!=null){_lb.innerHTML=_lh;_lb.removeAttribute('data-lazy-b268');try{applyDetailsB158(_lb);}catch(eLz1){}try{secDedupH3B106();}catch(eLz2){}}}}catch(eLz0){}}const head=secEl.querySelector('.sec-h');if(head)head.setAttribute('aria-expanded',willOpen?'true':'false');secOpenState().set(secKey,willOpen);if(secKey===CAREER_SEC_KEY)careerSecPrefSet(willOpen);try{if(willOpen&&secKey.indexOf('family:family|famb306g')===0)famB313CloseOtherGroups(secKey);}catch(eB313g){}}else if(secKey){const tgt=screenEl?screenEl.querySelector('section.sec[data-sec="'+String(secKey).replace(/"/g,'')+'"]'):null;if(tgt){const willOpen=d.open==='1'?true:!tgt.classList.contains('open');tgt.classList.toggle('open',willOpen);const head=tgt.querySelector('.sec-h');if(head)head.setAttribute('aria-expanded',willOpen?'true':'false');secOpenState().set(secKey,willOpen);try{tgt.scrollIntoView({behavior:'smooth',block:'start'});}catch(eTg0){}}}
 return;}
 if(a==='scrollSubtab'){const box=screenEl.querySelector('.tabs-inline[data-scroll-key="subtab-'+d.kind+'"]');if(box){const dir=+d.dir||1;const step=Math.max(140,Math.round((box.clientWidth||300)*0.6));const maxL=Math.max(0,(box.scrollWidth||0)-(box.clientWidth||0));const next=Math.max(0,Math.min(maxL,(box.scrollLeft||0)+dir*step));try{box.scrollLeft=next;}catch(e0){}
 UI.hScrollUntil=(typeof performance!=='undefined'?performance.now():Date.now())+600;}
