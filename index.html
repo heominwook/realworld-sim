@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리얼월드">
-<meta name="app-version" content="B299">
+<meta name="app-version" content="B300">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-180.png">
@@ -3085,6 +3085,7 @@
 <script src="engine-career-ux294.js"></script><!-- [B294] 🎓 커리어·학업·전문의 한눈에 요약 스트립(#career-ux294-strip: 신분 배지 5종·현재 직급/학년·다음 마일스톤 1줄) · [→] 1탭 자동 펼침+스크롤+플래시 -->
 <script src="engine-invest-ux297.js"></script><!-- [B297] 📈 투자·주식·코인·배당·예적금 한눈에 미니 스트립(#invest-ux297-strip: 총 평가액·평가손익±%·예상 월 배당/이자·유형 배지 주식/코인/예적금/리츠) · [포트폴리오 →] 자산 분석 자동 펼침+스크롤+플래시 -->
 <script src="engine-vehicle-ux296.js"></script><!-- [B296] 🚗 차량·유지비·이동수단 한눈에 요약 스트립(#vehicle-ux296-strip) · [차량·관리 →] 1탭 자동 펼침·스크롤·플래시 · 0대 도보·대중교통 + [구매 →] -->
+<script src="engine-gold-origins.js"></script><!-- [B300a] 👑 금수저 25종 가문 배경 모듈(RW_GOLD_ORIGINS) · 가문 신탁·부모 땅 폐지 · 구세이브 안전 전환 -->
 <script src="app.js"></script>
 <!-- app.js 의 window.RW_APP 브리지(A5) 가 만들어진 뒤에 로드 -->
 <!-- [BUNDLE-B138] rw-back.js → index.html 인라인 (app.js 바로 뒤 로드 순서 그대로 · 파일 1개 감소) -->
@@ -3161,5 +3162,6 @@ else if(app())install();else if(root.document)root.document.addEventListener('DO
 (function(){try{var sw='serviceWorker' in navigator&&navigator.serviceWorker;var h=location.hostname;if(!sw||(location.protocol!=='https:'&&h!=='localhost'&&h!=='127.0.0.1'))return;var RL='rwsim.sw.reloadedAt';var hadCtrl=!!sw.controller;var done=false;function reloadOnce(){try{if(done)return;var t=0;try{t=+sessionStorage.getItem(RL)||0;}catch(e){}if(Date.now()-t<15000)return;done=true;try{sessionStorage.setItem(RL,String(Date.now()));}catch(e){}location.reload();}catch(e){}}sw.addEventListener('controllerchange',function(){if(!hadCtrl){hadCtrl=true;return;}reloadOnce();});addEventListener('load',function(){try{sw.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update&&reg.update();}catch(e){}document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&reg){try{reg.update&&reg.update();}catch(e){}}});}).catch(function(){});}catch(e){}});}catch(e){}})();
 </script>
 
+<script src="engine-gold-origins-ui.js"></script><!-- [B300c] 👑 금수저 가문 배경 선택 모달 · 인게임 가문 배경/상속세 시뮬 카드 -->
 </body>
 </html>

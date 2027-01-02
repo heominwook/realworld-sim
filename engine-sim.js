@@ -443,7 +443,24 @@ universeInit(s);
 initCandles(s);
 ensureLiving(s);
 ensureZoning(s);
-if(tier.parentLand){
+/* [B300b] 금수저 신규 출발 — 가문 배경 모듈(B300a · RW_GOLD_ORIGINS)이 로드돼 있으면
+   parentTrust 동결 금고·부모 사업체 배당 대신 배경 자산·지분을 applyOrigin으로 적용한다.
+   미로드 시에는 기존 parentLand·parentBusiness fallback 그대로. */
+let _originReplacedB300b=false;
+try{
+if(tier.id==='gold'){
+const _goB300b=goldOriginsB300b();
+if(_goB300b&&typeof _goB300b.applyOrigin==='function'){
+let _oidB300b=originIdValB300b(opts.originId||opts.goldOriginId||opts.goldOrigin||opts.origin||null);
+if(!_oidB300b&&typeof _goB300b.pickRandom==='function'){try{_oidB300b=originIdValB300b(_goB300b.pickRandom(opts.seed!=null?opts.seed:12345));}catch(ePickB300b){}}
+if(_oidB300b){
+const _aoB300b=_goB300b.applyOrigin(s,_oidB300b);
+if(_aoB300b!==false){_originReplacedB300b=true;s.player.goldOriginId=s.player.goldOriginId||_oidB300b;s.player.flags.parentLand=false;s.player.flags.parentBusiness=false;}
+}
+}
+}
+}catch(eOrB300b){}
+if(tier.parentLand&&!_originReplacedB300b){
 const rs=s.regions[region.id];
 rs.owner='me';rs.support=50;rs.troops=Math.round(region.guard*1.2);
 }
@@ -455,8 +472,8 @@ s.goalChain.birthNet=s.goalChain.seed;
 updateBodyType(s.player);
 s.player.edu.stage=schoolStageForAge(1,L.EDUCATION[s.player.countryId]||L.EDUCATION.kr).stage;
 pushFeed(s,country.name+' '+region.fullName+'에서 '+tier.name+'로 태어났습니다. (1살)','info');
-if(tier.parentLand)pushFeed(s,'부모님 땅: '+region.fullName+' (내 소유)','good');
-if(tier.parentBusiness)pushFeed(s,'부모님 사업체 배당금이 매월 300만원 들어옵니다.','good');
+if(tier.parentLand&&!_originReplacedB300b)pushFeed(s,'부모님 땅: '+region.fullName+' (내 소유)','good');
+if(tier.parentBusiness&&!_originReplacedB300b)pushFeed(s,'부모님 사업체 배당금이 매월 300만원 들어옵니다.','good');
 if(tier.rival)pushFeed(s,'친족 후계자 경쟁자: '+s.player.rival.name+' (사촌)','warn');
 if(typeof ensureX4==='function')ensureX4(s);
 if(typeof applyX4Birth==='function')applyX4Birth(s,opts);
@@ -2572,11 +2589,126 @@ const bDed=(b&&typeof b.ded==='number'&&isFinite(b.ded))?Math.round(b.ded*kE):0;
 const tax=Math.max(0,Math.round(taxable*bRate-bDed));
 return{taxable:taxable,tax:tax,deduction:bDed,marginalRate:bRate,bracketIdx:idx,bracketLabel:(b&&b.label)||'과세표준 구간',effectiveRate:taxable>0?tax/taxable:0};
 }
+/* [B300b] 가업상속공제 · 최대주주 주식 +20% 할증평가 — 상속세 엔진 확장
+   B300a 가문 배경 모듈(engine-gold-origins.js · root.RW_GOLD_ORIGINS)과 연동하되, 미로드 상태에서도 안전 동작. */
+const BIZ_SUCC_B300B={MIN_YEARS:10,CAP_10:30000000000,CAP_20:40000000000,CAP_30:60000000000,SURCHARGE_RATE:0.20,LARGEST_STAKE_MIN:0.30,ORIGIN_FALLBACK_YEARS:30};
+function goldOriginsB300b(){
+try{const g=root&&root.RW_GOLD_ORIGINS;if(g&&typeof g==='object')return g;}catch(eGoB300b){}
+return null;
+}
+function originIdValB300b(v){
+if(typeof v==='string'&&v)return v;
+if(v&&typeof v==='object'){const ks=['id','originId','goldOriginId'];for(let i=0;i<ks.length;i++){if(typeof v[ks[i]]==='string'&&v[ks[i]])return v[ks[i]];}}
+return null;
+}
+function goldOriginIdB300b(s){
+const p=s&&s.player;if(!p)return null;
+const c=[p.goldOriginId,s.goldOriginId,p.originId,s.originId,p.goldOrigin,p.origin,s.origin,s.ext&&s.ext.goldOriginId,s.ext&&s.ext.originId];
+for(let i=0;i<c.length;i++){const id=originIdValB300b(c[i]);if(id)return id;}
+try{const g=goldOriginsB300b();if(g&&typeof g.summary==='function'){const sm=g.summary(s);if(sm){const id=originIdValB300b(sm)||originIdValB300b(sm.origin)||(typeof sm.originId==='string'?sm.originId:null);if(id)return id;}}}catch(eGoSumB300b){}
+return null;
+}
+function isBizOriginEligibleB300b(s){
+const g=goldOriginsB300b();if(!g||typeof g.isBusinessEligible!=='function')return false;
+const oid=goldOriginIdB300b(s);if(!oid)return false;
+try{return !!g.isBusinessEligible(oid);}catch(eBeB300b){return false;}
+}
+function isLargestOriginEligibleB300b(s){
+const g=goldOriginsB300b();if(!g||typeof g.isLargestShareholder!=='function')return false;
+const oid=goldOriginIdB300b(s);if(!oid)return false;
+try{return !!g.isLargestShareholder(oid);}catch(eLsB300b){return false;}
+}
+function originDefB300b(s){
+const g=goldOriginsB300b();const oid=goldOriginIdB300b(s);if(!g||!oid||typeof g.getById!=='function')return null;
+try{return g.getById(oid)||null;}catch(eGdB300b){return null;}
+}
+function bizYearsOfValB300b(v){if(v==null||v==='')return null;const y=+v;return (isFinite(y)&&y>=0)?y:null;}
+function originBizYearsB300b(s){
+const d=originDefB300b(s);if(!d)return null;
+const ks=['bizYears','businessYears','bizTenureYears','bizHoldingYears','tenureYears','yearsInBusiness','bizHistoryYears','years'];
+for(let i=0;i<ks.length;i++){const y=bizYearsOfValB300b(d[ks[i]]);if(y!=null)return y;}
+const nested=[d.biz,d.business,d.goldBiz,d.heir,d.familyBiz];
+for(let i=0;i<nested.length;i++){const o=nested[i];if(o&&typeof o==='object'){for(let j=0;j<ks.length;j++){const y=bizYearsOfValB300b(o[ks[j]]);if(y!=null)return y;}}}
+return null;
+}
+function designatedOriginStockB300b(s){
+const d=originDefB300b(s);const p=s&&s.player;
+const c=[p&&p.goldOriginStockId,s.goldOriginStockId,p&&p.originStockId,d&&(d.stockId||d.companyStockId||d.mainStockId||d.largestShareStockId),s.goldOrigin&&s.goldOrigin.stockId];
+const nested=[d&&d.largestShare,d&&d.company,d&&d.biz,d&&d.mainCompany];
+for(let i=0;i<nested.length;i++){const o=nested[i];if(o&&typeof o==='object'){c.push(o.stockId,o.id,o.companyStockId,o.mainStockId);}}
+for(let i=0;i<c.length;i++){if(typeof c[i]==='string'&&c[i])return c[i];}
+return null;
+}
+function bizSuccessionCapB300b(years){
+const y=+years||0;
+if(y>=30)return BIZ_SUCC_B300B.CAP_30;
+if(y>=20)return BIZ_SUCC_B300B.CAP_20;
+if(y>=10)return BIZ_SUCC_B300B.CAP_10;
+return 0;
+}
+function largestShareInfoB300b(s){
+const p=s&&s.player;const out={base:0,add:0,count:0,holdings:[],origin:false,ids:[]};
+if(!p)return out;
+const originOk=isLargestOriginEligibleB300b(s);out.origin=originOk;
+const desig=originOk?designatedOriginStockB300b(s):null;
+const held=p.stocks||{};
+Object.keys(held).forEach(function(id){
+const h=held[id];if(!h||!(h.qty>0))return;
+const st=stockByIdIn(s,id);const m=s.stocks&&s.stocks[id];if(!st||!m)return;
+let pct=0;try{pct=stakePct(s,id)||0;}catch(eStB300b){pct=m.shares>0?h.qty/m.shares:0;}
+let q=(pct>=BIZ_SUCC_B300B.LARGEST_STAKE_MIN)||(m.controlledBy==='me');
+if(!q&&originOk){
+const nm=String(st.name||'');const idMatch=!!desig&&(id===desig||nm===desig||st.id===desig);
+if(idMatch){q=true;}
+else if(!desig){const holders=m.holders||{};const largestOther=Math.max(+holders.founder||0,+holders.inst||0);if(pct>largestOther)q=true;}
+}
+if(!q)return;
+let px=0;try{px=stockKrw(s,st);}catch(ePxB300b){px=(m.price||0)*(st.cur==='KRW'?1:fxRateSafe(s,st.cur));}
+const val=Math.round(h.qty*Math.max(0,px));
+if(!(val>0))return;
+out.base+=val;out.count++;out.ids.push(id);
+out.holdings.push({id:id,name:st.name||id,pct:Math.round(pct*1000)/10,value:val,controlled:m.controlledBy==='me',controlledAt:+m.controlledAt||0});
+});
+out.add=Math.round(out.base*BIZ_SUCC_B300B.SURCHARGE_RATE);
+return out;
+}
+function bizSuccessionInfoB300b(s,ab,lsInfo){
+const p=s&&s.player;const out={eligible:false,byOrigin:false,byBiz:false,years:0,cap:0,baseCap:0,assetBase:0,bizAsset:0,stakeAsset:0};
+if(!p)return out;
+const originOk=isBizOriginEligibleB300b(s);
+const bizItem=((ab&&ab.items)||[]).filter(function(x){return x&&x.key==='biz';})[0];
+const bizV=Math.max(0,Math.round((bizItem&&bizItem.v)||0));
+const ls=lsInfo||largestShareInfoB300b(s);
+const stakeV=Math.max(0,Math.round((ls&&ls.base)||0));
+out.byOrigin=originOk;out.byBiz=(bizV>0)||!!(ls&&ls.count>0);
+if(!out.byOrigin&&!out.byBiz)return out;
+out.eligible=true;out.bizAsset=bizV;out.stakeAsset=stakeV;out.assetBase=bizV+stakeV;
+let years=0;
+const direct=[p.bizTenureYears,p.bizYears,p.bizSuccessionYears,p.bizHoldYears,s.goldOriginYears,p.goldOriginYears,s.goldBizYears,p.goldBizYears];
+for(let i=0;i<direct.length;i++){const y=bizYearsOfValB300b(direct[i]);if(y!=null)years=Math.max(years,y);}
+const oy=originBizYearsB300b(s);if(oy!=null)years=Math.max(years,oy);
+let fromClock=0;
+(p.businesses||[]).forEach(function(b){
+if(!b||b.seized)return;
+const t0=(b.openedClock!=null?b.openedClock:(b.foundedClock!=null?b.foundedClock:(b.since!=null?b.since:null)));
+if(t0!=null&&isFinite(t0))fromClock=Math.max(fromClock,(s.clock-t0)/YEAR_MIN);
+});
+if(ls&&ls.holdings){ls.holdings.forEach(function(h){if(h&&h.controlled&&h.controlledAt>0)fromClock=Math.max(fromClock,(s.clock-h.controlledAt)/YEAR_MIN);});}
+if(fromClock>0)years=Math.max(years,fromClock);
+if(years<=0&&originOk)years=BIZ_SUCC_B300B.ORIGIN_FALLBACK_YEARS;
+out.years=Math.max(0,Math.floor(years+1e-6));
+out.baseCap=bizSuccessionCapB300b(out.years);
+out.cap=out.baseCap>0?cpiScale(s,out.baseCap):0;
+return out;
+}
 function successionTaxEstimate(s,opts){
 opts=opts||{};
 const p=s.player;const ab=assetBreakdown(s);
 const extraSafeV=Math.round(Math.max(0,p.goldBars||0));
-const grossEstate=Math.max(0,ab.assets+extraSafeV);
+/* [B300b] 최대주주 주식 +20% 할증평가 — 지배 지분(지분율 ≥30% · 경영권 · 배경 최대주주) 평가액을 grossEstate에 가산 */
+const _lsB300b=largestShareInfoB300b(s);
+const largestShareBase=_lsB300b.base,largestShareAdd=_lsB300b.add;
+const grossEstate=Math.max(0,ab.assets+extraSafeV+largestShareAdd);
 const debts=Math.max(0,ab.debtTotal);
 const tuitionDebt=(ab.debts||[]).reduce(function(a,x){return(x&&x.key==='tuition')?a+Math.max(0,x.v||0):a;},0);
 const taxDebts=Math.max(0,debts-tuitionDebt);
@@ -2590,7 +2722,12 @@ const totalDed=Math.min(netEstate,lumpDed+spouseDed);
 const gbGen=Math.max(0,Math.round((s.giveback&&s.giveback.genGen===(s.generation||1))?(s.giveback.genDonated||0):0));
 const donateDeduct=Math.max(0,Math.min(netEstate,Math.round(+opts.donateDeduct||0)+gbGen));
 const donateCreditPct=Math.max(clamp(+opts.donateCreditPct||0,0,0.5),clamp(donateDeduct/Math.max(1,netEstate)*1.5,0,0.5));
-const taxable=Math.max(0,netEstate-donateDeduct-totalDed);
+const taxableBeforeBizB300b=Math.max(0,netEstate-donateDeduct-totalDed);
+/* [B300b] 가업상속공제 — 가업 보유·경영 기간별 한도(물가연동)와 대상 자산(사업체·지배지분) 한도 내 과세표준 공제 */
+const _bizB300b=bizSuccessionInfoB300b(s,ab,_lsB300b);
+const bizDedYears=_bizB300b.years,bizDedCap=_bizB300b.cap,bizAssetBase=_bizB300b.assetBase;
+const bizDed=_bizB300b.eligible?Math.max(0,Math.min(taxableBeforeBizB300b,bizDedCap,bizAssetBase)):0;
+const taxable=Math.max(0,taxableBeforeBizB300b-bizDed);
 const calc=inheritTaxCalc(taxable,priceIndexOf(s));
 const abItems=ab.items||[];
 const finKeys={cash:1,dark:1,deposit:1,stock:1,coin:1,fx:1};
@@ -2626,7 +2763,12 @@ concRate:Math.round(concRate*1000)/1000,concSurtax:concSurtax,finShare:grossEsta
 discount:discount,rivalPenalty:rivalPenalty,effectiveRate:netEstate>0?tax/netEstate:0,
 cash:cash,cashAfterTax:cashAfterTax,cashShortfall:cashShortfall,
 liquidationCover:liquidationCover,installmentNeed:installmentNeed,
-stockV:Math.round(stockV),coinV:Math.round(coinV),freshV:Math.round(freshV)
+stockV:Math.round(stockV),coinV:Math.round(coinV),freshV:Math.round(freshV),
+/* [B300b] 가업상속공제 · 최대주주 주식 +20% 할증평가 */
+bizEligible:!!_bizB300b.eligible,bizByOrigin:!!_bizB300b.byOrigin,bizByBiz:!!_bizB300b.byBiz,
+bizAsset:_bizB300b.bizAsset,stakeAsset:_bizB300b.stakeAsset,bizAssetBase:bizAssetBase,
+bizDed:bizDed,bizDedYears:bizDedYears,bizDedCap:bizDedCap,bizBaseCap:_bizB300b.baseCap,
+largestShareBase:largestShareBase,largestShareAdd:largestShareAdd,largestShareCount:_lsB300b.count,largestShareOrigin:!!_lsB300b.origin,largestShareHoldings:_lsB300b.holdings
 };
 }
 function progressiveIncomeTaxCalc(base,pi){
@@ -26191,6 +26333,8 @@ grossEstate:est.grossEstate,debts:est.debts,netEstate:est.netEstate,taxDebts:est
 lumpDed:est.lumpDed,spouseAlive:est.spouseAlive,spouseLegalShare:est.spouseLegalShare,spouseDed:est.spouseDed,totalDed:est.totalDed,
 taxable:est.taxable,taxBase:est.taxable,bracketIdx:est.bracketIdx,bracketLabel:est.bracketLabel,marginalRate:est.marginalRate,
 progressiveDeduction:est.progressiveDeduction,taxBeforeCredit:est.taxBeforeCredit,effectiveRate:est.effectiveRate,
+bizEligible:!!est.bizEligible,bizDed:est.bizDed||0,bizDedYears:est.bizDedYears||0,bizDedCap:est.bizDedCap||0,bizAssetBase:est.bizAssetBase||0,
+largestShareBase:est.largestShareBase||0,largestShareAdd:est.largestShareAdd||0,largestShareCount:est.largestShareCount||0,
 cashShortfall:est.cashShortfall,liquidationCover:est.liquidationCover,installmentNeed:est.installmentNeed,
 stockV:est.stockV,coinV:est.coinV,freshV:est.freshV,
 assets:ab.items,assetsTotal:ab.assets,debtsList:ab.debts,net:ab.net,
@@ -26685,7 +26829,7 @@ try{s.news.scrapbook.push({gen:s.generation,name:s.player.name,at:s.clock,text:s
 }
 }
 if(inhTaxPaid>0){
-ledgerAdd(s,'세금','상속세 (국세청 · 누진 10~50%)',-inhTaxPaid,false,[{k:'세금',t:'상속세 — 총상속재산 '+fmtWonX(inhEst.grossEstate)+' − 채무 '+fmtWonX(inhEst.taxDebts)+' − 공제 '+fmtWonX(inhEst.totalDed)+'(일괄 5억'+(inhEst.spouseDed>0?' + 배우자 '+fmtWonX(inhEst.spouseDed):'')+') = 과세표준 '+fmtWonX(inhEst.taxable)+' × '+inhEst.bracketLabel+' → 상속세 '+fmtWonX(inhEst.taxAmt)+(inhEst.discount?' · 가사조정 50% 감면':'')+(inhEst.rivalPenalty?' · 친족 경쟁 열세 +20% 가산':'')+(inhEst.concSurtax>0?' · 금융집중 가산 '+Math.round(inhEst.concRate*1000)/10+'%p +'+fmtWonX(inhEst.concSurtax):'')+(liquidCash>0?' · 코인·주식 매각 대납 '+fmtWonX(liquidCash):'')+' · 지급처: 국세청',a:-inhTaxPaid}]);
+ledgerAdd(s,'세금','상속세 (국세청 · 누진 10~50%)',-inhTaxPaid,false,[{k:'세금',t:'상속세 — 총상속재산 '+fmtWonX(inhEst.grossEstate)+(inhEst.largestShareAdd>0?'(최대주주 주식 +20% 할증 +'+fmtWonX(inhEst.largestShareAdd)+' · 주식 평가액 '+fmtWonX(inhEst.largestShareBase)+' 포함)':'')+' − 채무 '+fmtWonX(inhEst.taxDebts)+' − 공제 '+fmtWonX(inhEst.totalDed)+'(일괄 5억'+(inhEst.spouseDed>0?' + 배우자 '+fmtWonX(inhEst.spouseDed):'')+')'+(inhEst.bizDed>0?' − 가업상속공제 '+fmtWonX(inhEst.bizDed)+'(가업 보유·경영 '+inhEst.bizDedYears+'년 · 한도 '+fmtWonX(inhEst.bizDedCap)+')':'')+' = 과세표준 '+fmtWonX(inhEst.taxable)+' × '+inhEst.bracketLabel+' → 상속세 '+fmtWonX(inhEst.taxAmt)+(inhEst.discount?' · 가사조정 50% 감면':'')+(inhEst.rivalPenalty?' · 친족 경쟁 열세 +20% 가산':'')+(inhEst.concSurtax>0?' · 금융집중 가산 '+Math.round(inhEst.concRate*1000)/10+'%p +'+fmtWonX(inhEst.concSurtax):'')+(liquidCash>0?' · 코인·주식 매각 대납 '+fmtWonX(liquidCash):'')+' · 지급처: 국세청',a:-inhTaxPaid}]);
 }
 if(liquidCash>0){
 ledgerAdd(s,'투자','상속세·유언 기부금 대납 — 코인·주식 매각',liquidCash,false,[{k:'투자',t:'코인·주식 시세 매각 대납 (상속세·기부금 재원)',a:liquidCash}]);
@@ -26712,7 +26856,8 @@ const taxPaidTxt=inhEst.taxAmt<=0
 :'상속세 '+fmtWonX(inhUnpaid)+' 전액 연부연납 이관(현금 납부 0)'));
 s.news.scrapbook.push({gen:s.generation,name:child.name,at:s.clock,text:s.generation+'대 '+child.name+' ('+Math.floor(age)+'세) 승계 — '+taxPaidTxt});
 pushNews(s,{tag:'[가문]',cat:'family',headline:s.generation+'대 '+child.name+' 가문 승계 — '+taxPaidTxt+' 후 새 출발',body:'가문 연대기(뉴스 스크랩북)에 '+s.generation+'대 기록이 남았다.',kind:'good'});
-pushFeed(s,'가문 승계: '+s.generation+'세 '+child.name+' ('+Math.floor(age)+'세) — '+taxPaidTxt+(newP.subordinates.some(function(x){return x.gen===2;})?' · 2세대 전속 심복 계승':''),'good');
+pushFeed(s,'가문 승계: '+s.generation+'세 '+child.name+' ('+Math.floor(age)+'세) — '+taxPaidTxt+(newP.subordinates.some(function(x){return x.gen===2;})?' · 2세대 전속 심복 계승':'')+(inhEst.bizDed>0?' · 가업상속공제 '+fmtWonX(inhEst.bizDed)+'('+inhEst.bizDedYears+'년)':'')+(inhEst.largestShareAdd>0?' · 최대주주 주식 +20% 할증 +'+fmtWonX(inhEst.largestShareAdd):''),'good');
+if(inhEst.bizDed>0||inhEst.largestShareAdd>0)pushFeed(s,'🏛️ '+(inhEst.bizDed>0?'가업상속공제 '+fmtWonX(inhEst.bizDed)+' (가업 보유·경영 '+inhEst.bizDedYears+'년 · 한도 '+fmtWonX(inhEst.bizDedCap)+' · 대상 자산 '+fmtWonX(inhEst.bizAssetBase)+')':'')+(inhEst.bizDed>0&&inhEst.largestShareAdd>0?' · ':'')+(inhEst.largestShareAdd>0?'최대주주 주식 +20% 할증 +'+fmtWonX(inhEst.largestShareAdd)+' (주식 평가액 '+fmtWonX(inhEst.largestShareBase)+')':'')+' — 상속세 과세표준 반영','info');
 if(willActive){
 pushFeed(s,'📜 유언장 집행 — 사회환원·장학재단 '+fmtWonX(donationPaid)+(willOpts.agreedAmt>donationPay?' (약정 '+fmtWonX(willOpts.agreedAmt)+' 중 유동 재원 한도)':'')+' (상속세 감면 '+fmtWonX(taxSavedByWill)+') · 배우자 '+fmtWonX(spouseShare)+' · 다른 자녀 '+fmtWonX(siblingsShare)+' · 후계자 '+fmtWonX(cashKeep)+' · 가문 명성 +'+Math.min(20,Math.round(willOpts.donationPct*30)),'good');
 try{pushNews(s,{tag:'[가문]',cat:'family',headline:'故 '+old.name+' 유언장 집행 — 사회환원·장학재단 '+fmtWonX(donationPaid)+' 기부, 상속세 '+fmtWonX(taxSavedByWill)+' 감면',body:'유언에 따라 배우자 '+fmtWonX(spouseShare)+', 다른 자녀 '+fmtWonX(siblingsShare)+', 후계자 '+child.name+'에게 '+fmtWonX(cashKeep)+'이 배분됐다. '+(donationPaid>0?'기부금은 과세표준 공제·세액감면과 가문 명성 상승으로 이어졌다.':'유동 재원(현금·주식·코인)이 없어 공익기부는 집행되지 않았고, 상속세 감면도 적용되지 않았다.'),kind:donationPaid>0?'good':'info'});}catch(eWn){}
@@ -57707,6 +57852,7 @@ sim.YEAR_RECAP_MAX=10;
 sim.corpRegionGlow=corpRegionGlow;sim.stockHqRegionOf=stockHqRegionOf;
 sim.recommendNextAction=recommendNextAction;
 sim.familyMotto=familyMotto;sim.familyMottoFx=familyMottoFx;sim.successionPreview=successionPreview;
+sim.BIZ_SUCC_B300B=BIZ_SUCC_B300B;sim.bizSuccessionCapB300b=bizSuccessionCapB300b;sim.bizSuccessionInfoB300b=bizSuccessionInfoB300b;sim.largestShareInfoB300b=largestShareInfoB300b;sim.goldOriginIdB300b=goldOriginIdB300b;
 sim.succeedTo=succeedTo;sim.ageYearsAt=ageYearsAt;
 sim.clanStateB200=clanStateB200;sim.clanHeadsB200=clanHeadsB200;sim.clanRelationB200=clanRelationB200;sim.clanMemberB200=clanMemberB200;sim.clanMonthlyB200=clanMonthlyB200;sim.clanRecordSuccessionB200=clanRecordSuccessionB200;sim.clanRecruitB200=clanRecruitB200;sim.clanSupportB200=clanSupportB200;sim.clanInteractB200=clanInteractB200;sim.clanSupportCostB200=clanSupportCostB200;sim.clanBetrayalMultB200=clanBetrayalMultB200;sim.clanAddChildB200=clanAddChildB200;sim.clanPruneB200=clanPruneB200;sim.CLAN_B200=CLAN_B200;                    
 sim.familyRoleDef=familyRoleDef;sim.familyRoster=familyRoster;sim.familyManorDef=familyManorDef;sim.familyRivalsSummary=familyRivalsSummary;
