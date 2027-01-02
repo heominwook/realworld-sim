@@ -87,6 +87,14 @@ function zHash(str){var sim=SIM();var f=(sim&&sim.zHash32)||INT().zHash;if(!f)re
 function h01(str){return (zHash(str)%100000)/100000;}
 /* [B305] 렌더 1회 범위 메모 헬퍼(engine-line-career 패널Html 진입에서 스코프 설정) */
 function _pmGet(){try{return root.__RW_PANEL_MEMO__||null;}catch(e){return null;}}
+/* [B316] 틱 읽기 전용 구간 메모 스코프 — 이미 렌더 메모가 있으면 그대로 사용, 없으면 이 호출 동안만 임시 메모.
+ *  contractBonus·runCycle 처럼 상태를 바꾸지 않는 전수 조회에서 controlOfProf/ratesOf/usageOf 재계산 폭주를 막는다(결과 동일). */
+function _withMemo(fn){
+ var had=null;try{had=root.__RW_PANEL_MEMO__||null;}catch(e){}
+ if(had)return fn();
+ try{root.__RW_PANEL_MEMO__={};}catch(e2){}
+ try{return fn();}finally{try{root.__RW_PANEL_MEMO__=null;}catch(e3){}}
+}
 
 /* ─────────────────────────── 상태(구세이브 호환) ─────────────────────────── */
 function ensureCtl(pp){
@@ -201,15 +209,17 @@ function contractBonus0(s){
  var out={favor:0,credit:0,substantial:0,full:0,list:[]};
  try{
   var hc=HC();if(!hc||!hc.collectProfiles)return out;
-  var arr=hc.collectProfiles(s)||[];
-  for(var i=0;i<arr.length;i++){
-   var pr=arr[i].prof;var c=controlOfProf(s,pr);if(!c)continue;
-   if(c.stage!=='substantial'&&c.stage!=='full')continue;
-   if(c.track==='corp')out.credit+=+c.eff.credit||0;
-   else if(c.track==='pubcorp')out.favor+=+c.eff.favor||0;
-   if(c.stage==='full')out.full++;else out.substantial++;
-   out.list.push({key:c.key,name:c.name,track:c.track,stage:c.stage});
-  }
+  _withMemo(function(){ /* [B316] 전수 조회 1회 메모 스코프 — 프로필 391곳 × 직급 usageOf 재스캔 제거 */
+   var arr=hc.collectProfiles(s)||[];
+   for(var i=0;i<arr.length;i++){
+    var pr=arr[i].prof;var c=controlOfProf(s,pr);if(!c)continue;
+    if(c.stage!=='substantial'&&c.stage!=='full')continue;
+    if(c.track==='corp')out.credit+=+c.eff.credit||0;
+    else if(c.track==='pubcorp')out.favor+=+c.eff.favor||0;
+    if(c.stage==='full')out.full++;else out.substantial++;
+    out.list.push({key:c.key,name:c.name,track:c.track,stage:c.stage});
+   }
+  });
   out.favor=Math.round(out.favor*100)/100;out.credit=Math.round(out.credit);
  }catch(e){}
  return out;
@@ -229,8 +239,9 @@ function runCycle(s,cycle){
   if(typeof cycle!=='number'||!isFinite(cycle))cycle=cycleOf(s);
   if(st.lastCycle!==null&&cycle<=st.lastCycle){out.skipped=true;out.exposure=pp.exposure||0;return out;}
   var hc=HC();if(!hc||!hc.collectProfiles){st.lastCycle=cycle;return out;}
-  var arr=hc.collectProfiles(s)||[];
   var nSub=0,nFull=0;
+  _withMemo(function(){ /* [B316] 전수 조회 1회 메모 스코프 — 장악률 재계산 폭주 제거(노출·피드·수사 상태 변경은 장악률 입력이 아님) */
+  var arr=hc.collectProfiles(s)||[];
   for(var i=0;i<arr.length;i++){
    var c=controlOfProf(s,arr[i].prof);if(!c||!c.active)continue;
    var add=(c.stage==='full')?EXP_FULL_CYCLE:EXP_SUB_CYCLE;
@@ -256,6 +267,7 @@ function runCycle(s,cycle){
     }
    }
   }
+  });
   st.stats.cycles++;st.stats.exposureAdded=r1((st.stats.exposureAdded||0)+out.expAdded);
   st.stats.substantial=nSub;st.stats.full=nFull;st.lastCycle=cycle;
   out.exposure=pp.exposure||0;

@@ -170,6 +170,13 @@ function ensure(s,pp){
  for(var u2 in pp.nodes){var n2=pp.nodes[u2];if(n2&&!n2.heirInit)initNode(s,pp,n2,now);}
  return pp;
 }
+/* [B316] ensureLine0 가 이미 전 노드를 1회 순회하며 모아 둔 미초기화 노드만 초기화 — ensure() 와 동일 결과(같은 순서·같은 initNode) */
+function ensureNodes(s,pp,list){
+ if(!s||!pp||!list||!list.length)return pp;
+ var now=s.clock||0;
+ for(var i=0;i<list.length;i++){var n=list[i];if(n&&!n.heirInit)initNode(s,pp,n,now);}
+ return pp;
+}
 
 /* ─────────────────────────── 세대 승계 ─────────────────────────── */
 function areaCountOf(pp,uid){
@@ -218,6 +225,7 @@ function dailyTick(s,d){
  if(!s||!s.player||!s.proxyPol||!s.proxyPol.nodes)return null;
  var pp=s.proxyPol,now=s.clock||0;
  var out={aged:0,married:0,born:0,successions:0,ensured:0};
+ var _yearIdx311=Math.floor(now/YEAR_MIN);
  var uids=Object.keys(pp.nodes);
  for(var i=0;i<uids.length;i++){
   var uid=uids[i],n=pp.nodes[uid];if(!n)continue;
@@ -229,13 +237,14 @@ function dailyTick(s,d){
    var ha=Math.floor((now-n.heir.bornAt)/YEAR_MIN+1e-6);
    if(ha>n.heir.age&&ha>=0)n.heir.age=ha;
   }
-  var ykey=(n.gen||1)+'|'+Math.floor(now/YEAR_MIN);
-  if(!n.married&&n.age>=MARRY_MIN_AGE&&n.age<=MARRY_MAX_AGE&&h01('b311|marry|'+uid+'|'+ykey)<marryChance(n.age)){n.married=true;out.married++;}
-  if(n.married&&!n.heir&&n.age>=BIRTH_MIN_AGE&&n.age<=BIRTH_MAX_AGE&&h01('b311|birth|'+uid+'|'+ykey)<childChance(n.age)){
+  var ykey=null; /* [B316] 조건을 통과할 때만 연도 키 문자열 생성(897노드×365일 문자열 할당 제거 · 동일 값) */
+  if(!n.married&&n.age>=MARRY_MIN_AGE&&n.age<=MARRY_MAX_AGE){ykey=(n.gen||1)+'|'+_yearIdx311;if(h01('b311|marry|'+uid+'|'+ykey)<marryChance(n.age)){n.married=true;out.married++;}}
+  if(n.married&&!n.heir&&n.age>=BIRTH_MIN_AGE&&n.age<=BIRTH_MAX_AGE){if(ykey===null)ykey=(n.gen||1)+'|'+_yearIdx311;
+   if(h01('b311|birth|'+uid+'|'+ykey)<childChance(n.age)){
    var g=(h01('b311|bg|'+uid+'|'+ykey)<0.5)?'m':'f';
    n.heir=makeHeir(n,detName(uid+'|'+ykey+'|'+g,g),g,0,now);n.heir.bornAt=now;out.born++;
    if((n.depth||1)===1)pushFeed(s,'👶 심복 '+n.name+' 자녀 '+n.heir.name+' 출생 — 대를 이을 후계자','good');
-  }
+  }}
   if((n.depth||1)===1)syncSubOf(s,n);
   if(n.age>=(n.lifeSpan||70)){
    if(!n.heir){ /* 자녀 없이 수명 임계 도달 — 후견 계승자(성년) */
@@ -382,7 +391,7 @@ try{var _sim=SIM();if(_sim&&_sim.dailyBus&&_sim.dailyBus.register)_sim.dailyBus.
 var API={
  v:VERSION,
  HEIR_ADULT:HEIR_ADULT,LIFE_MIN:LIFE_MIN,LIFE_SPAN:LIFE_SPAN,MARRY_MIN_AGE:MARRY_MIN_AGE,MARRY_MAX_AGE:MARRY_MAX_AGE,BIRTH_MIN_AGE:BIRTH_MIN_AGE,BIRTH_MAX_AGE:BIRTH_MAX_AGE,LINEAGE_MAX:LINEAGE_MAX,
- ensure:ensure,initNode:initNode,dailyTick:dailyTick,succeedNode:succeedNode,
+ ensure:ensure,ensureNodes:ensureNodes,initNode:initNode,dailyTick:dailyTick,succeedNode:succeedNode,
  bridgePlayerDeath:bridgePlayerDeath,rekeyUid:rekeyUid,
  labelOf:labelOf,badgeHtml:badgeHtml,treeBadgeHtml:treeBadgeHtml,chipsHtml:chipsHtml,subBadgeHtml:subBadgeHtml,subBtnHtml:subBtnHtml,injectCss:injectCss,
  heirOf:function(node){return node&&node.heir?node.heir:null;},

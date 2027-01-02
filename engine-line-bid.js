@@ -149,12 +149,16 @@ function lineActivesByTier(s){
  var out={small:[],mid:[],large:[]};
  try{
   var hc=HC(),rc=RC();if(!hc||!rc||!hc.collectProfiles||!rc.controlOfProf)return out;
-  var arr=hc.collectProfiles(s)||[];
-  for(var i=0;i<arr.length;i++){
-   var prof=arr[i].prof;var tier=tierOfProfile(prof);if(!tier)continue;
-   var ctl=rc.controlOfProf(s,prof);if(!ctl||!ctl.active)continue;
-   out[tier].push({prof:prof,tier:tier,stage:ctl.stage,key:prof.key,issuer:issuerOfProfile(prof)});
-  }
+  var _pm=null;try{_pm=root.__RW_PANEL_MEMO__||null;}catch(ePm){}
+  var _own=false;if(!_pm){try{root.__RW_PANEL_MEMO__={};}catch(ePm2){}_own=true;} /* [B316] 전수 조회 1회 메모 스코프(결과 동일) */
+  try{
+   var arr=hc.collectProfiles(s)||[];
+   for(var i=0;i<arr.length;i++){
+    var prof=arr[i].prof;var tier=tierOfProfile(prof);if(!tier)continue;
+    var ctl=rc.controlOfProf(s,prof);if(!ctl||!ctl.active)continue;
+    out[tier].push({prof:prof,tier:tier,stage:ctl.stage,key:prof.key,issuer:issuerOfProfile(prof)});
+   }
+  }finally{if(_own){try{root.__RW_PANEL_MEMO__=null;}catch(ePm3){}}}
   for(var t in out){out[t].sort(function(a,b){var sa=(a.stage==='full'?0:1)- (b.stage==='full'?0:1);return sa||String(a.issuer.name).localeCompare(String(b.issuer.name))||(a.key<b.key?-1:1);});}
  }catch(e){}
  return out;

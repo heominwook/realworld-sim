@@ -90,10 +90,10 @@ function topOfficials(s,pp,max){
 }
 
 /* ─────────────────────────── ① 노출도 100 수사 → 기소 ─────────────────────────── */
-function triggerInvestigation(s){
+function triggerInvestigation(s,ppPre){
  s=s||STATE();
  if(!s||!s.player)return fail('진행 중인 생명이 없습니다');
- var pp=ensurePP(s);if(!pp)return fail('세이브 상태가 없습니다');
+ var pp=ppPre||ensurePP(s);if(!pp)return fail('세이브 상태가 없습니다'); /* [B316] 바로 앞에서 정규화한 pp 재사용(같은 호출 흐름) — 중복 ensureLine 제거 */
  var now=s.clock||0;
  if((pp.exposure||0)<EXP_TRIGGER)return ok({triggered:false,skipped:'below',exposure:pp.exposure||0,msg:'본체 노출도 '+r1(pp.exposure||0)+' < 100 — 수사 발동 조건 미충족'});
  if(pp.inv)return ok({triggered:false,skipped:'active',invId:pp.inv.id,msg:'이미 비선 수사가 진행 중입니다 ('+pp.inv.id+')'});
@@ -169,7 +169,7 @@ function dailyTickB221(s,d){
  var pp=ensurePP(s);if(!pp)return null;
  var now=s.clock||0;
  if(pp.inv&&now>=(pp.inv.deadline||0)){try{resolveInvestigation(s,'indict');}catch(e){}}
- var r=triggerInvestigation(s);
+ var r=triggerInvestigation(s,pp); /* [B316] dailyTickB221 이 방금 ensurePP 한 pp 전달 */
  if(r&&r.triggered)return r;
  void d;return null;
 }

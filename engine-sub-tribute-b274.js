@@ -58,6 +58,8 @@ function ensureNodeTrib(s,node){
  if(!node||typeof node!=='object')return null;
  var t=node.trib;
  if(!t||typeof t!=='object')t=node.trib={};
+ /* [B316] 이미 정규화된 노드(일일 틱 897명 × 365일)는 배열 인덱스 루프 대신 직결 검사로 즉시 반환 — 같은 보정 결과 */
+ else if(t.inited&&typeof t.lastAt==='number'&&isFinite(t.lastAt)&&typeof t.lastGross==='number'&&isFinite(t.lastGross)&&typeof t.lastPaid==='number'&&isFinite(t.lastPaid)&&typeof t.totalGross==='number'&&isFinite(t.totalGross)&&typeof t.totalPaid==='number'&&isFinite(t.totalPaid)&&typeof t.hand==='number'&&isFinite(t.hand)&&typeof t.received==='number'&&isFinite(t.received)&&typeof t.lastReceived==='number'&&isFinite(t.lastReceived)&&typeof t.lastOffice==='number'&&isFinite(t.lastOffice)&&typeof t.lastCareer==='number'&&isFinite(t.lastCareer)&&typeof t.lastActivity==='number'&&isFinite(t.lastActivity)&&typeof t.lastPaidOffice==='number'&&isFinite(t.lastPaidOffice)&&typeof t.lastPaidCareer==='number'&&isFinite(t.lastPaidCareer)&&typeof t.lastPaidActivity==='number'&&isFinite(t.lastPaidActivity))return t;
  for(var i=0;i<NODE_NUM.length;i++){var k=NODE_NUM[i];if(typeof t[k]!=='number'||!isFinite(t[k]))t[k]=0;}
  if(!t.inited){t.inited=1;t.lastAt=(s&&typeof s.clock==='number')?s.clock:0;} /* 구세이브: 지금부터 적립(과거분 몰아주기 없음) */
  return t;

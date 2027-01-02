@@ -7773,7 +7773,10 @@ function orderflowDaily(s,dd){
     if(!s||!s.player||!s.stocks)return null;
     var day=dayOf(s);var o=ensureSt(s);
     if(o.day===day)return{day:day,already:true,n:0};
-    var ids=Object.keys(s.stocks);var n=0;
+    /* [B316] s.stocks 5,041개 중 유니버스(_uni) 5,000개를 매일 건너뛰던 스캔 제거 —
+     *  sim._stockArrOf(s).fKeys 는 Object.keys(s.stocks) 순서 그대로의 비(_uni) 종목 목록(동일 집합·순서). */
+    var _saOF=sim._stockArrOf?sim._stockArrOf(s):null;
+    var ids=(_saOF&&_saOF.fKeys)?_saOF.fKeys:Object.keys(s.stocks);var n=0;
     for(var i=0;i<ids.length;i++){
       var id=ids[i];var m=s.stocks[id];if(!m||m._uni)continue;
       if(m.halted||m.delisted)continue;

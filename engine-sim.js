@@ -1047,8 +1047,9 @@ Object.keys(p.coins||{}).forEach(function(id){const h=p.coins[id];const c=coins.
 try{const x3av=x3AssetValue(s);if(x3av&&x3av.total>0)v+=x3av.total;}catch(eNwX){}
 Object.keys(p.fx).forEach(function(cur){v+=(p.fx[cur]||0)*fxRateSafe(s,cur);});
 p.businesses.forEach(function(b){if(b.seized)return;v+=bizAssetValueOf(b);});
-ownedRegions(s).forEach(function(r){v+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r));});                                
-try{ownedRegions(s).forEach(function(r){const rs0=s.regions[r.id];const mg0=rs0&&rs0.recon&&rs0.recon.mega;if(mg0)v+=megaAssetValueOf(s,mg0);});}catch(eMgNW){}
+const _ownRegsNW=ownedRegions(s); /* [B316] 같은 ownedRegions 결과를 두 루프에서 재사용(호출 1회 절감 · 동일) */
+_ownRegsNW.forEach(function(r){v+=Math.round(priceOf(s,r.priceEok*1e8)*regionPriceMult(s,r));});
+try{_ownRegsNW.forEach(function(r){const rs0=s.regions[r.id];const mg0=rs0&&rs0.recon&&rs0.recon.mega;if(mg0)v+=megaAssetValueOf(s,mg0);});}catch(eMgNW){}
 try{
 const myRegIdsNW=Object.keys((s.zones&&s.zones.myRegions)||{});
 for(let mi=0;mi<myRegIdsNW.length;mi++){
@@ -61003,7 +61004,7 @@ const hName=(housings[hIdx]&&housings[hIdx].name)||'현재 주거';
 const hiId=(p.housing&&p.housing.id)||'parents';
 const oneOk=!!HOME_ONEROOM_PLUS[hiId];
 const aptOk=!!HOME_APARTMENT_PLUS[hiId];
-let ctrl=0;try{const _saG=stockArrOf(s);if(_saG){const _svG=_saG.values;for(let i=0;i<_svG.length;i++){const m=_svG[i];if(m&&m.controlledBy==='me')ctrl++;}}else{const ks=Object.keys(s.stocks||{});for(let i=0;i<ks.length;i++){const m=s.stocks[ks[i]];if(m&&m.controlledBy==='me')ctrl++;}}}catch(eCt){ctrl=0;}
+let ctrl=0;try{const _saG=stockArrOf(s);if(_saG&&_saG.fVals){const _svG=_saG.fVals;for(let i=0;i<_svG.length;i++){const m=_svG[i];if(m&&m.controlledBy==='me')ctrl++;}}else if(_saG){const _svG=_saG.values;for(let i=0;i<_svG.length;i++){const m=_svG[i];if(m&&m.controlledBy==='me')ctrl++;}}else{const ks=Object.keys(s.stocks||{});for(let i=0;i<ks.length;i++){const m=s.stocks[ks[i]];if(m&&m.controlledBy==='me')ctrl++;}}}catch(eCt){ctrl=0;} /* [B316] 유니버스 _uni 5,000개 제외한 fVals 사용(controlledBy='me' 는 일반·커스텀 종목에만 설정) */
 let regs=0;try{regs=ownedRegions(s).filter(function(r){return!(p.flags&&p.flags.parentLand&&r.id===p.regionId);}).length;}catch(eRg){regs=0;}
 let famTier=0,famScore=0;try{const fp=familyPrestige(s);famTier=fp.tierIdx||0;famScore=fp.score||0;}catch(eFp2){famTier=0;famScore=0;}
 const mk=function(id,icon,name,cur,max,reward,curText,maxText){

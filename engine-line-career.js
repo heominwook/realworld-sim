@@ -200,8 +200,10 @@ function trackOf(id){return TRACKS[id]||null;}
 function entityOf(track,id){var es=track&&track.entities;if(!es)return null;for(var i=0;i<es.length;i++)if(es[i].id===id)return es[i];/* [B279] 전체 공공기관 카탈로그(entity id) 폴백 */if(track&&track.id==='pubcorp'&&id&&root.RW_PUBORGS&&root.RW_PUBORGS.byId){var po=root.RW_PUBORGS.byId(id);if(po)return {id:po.id,name:po.name};}return null;}
 /* [B276] 공공기관 카탈로그(window.RW_PUBORGS — B277)가 있으면 공기업·공단 풀에 자동 편입 (얇은 확장 훅).
  *   RW_PUBORGS: 배열 | {list|orgs|items|all|data:[...]} | {byId:{...}} · 각 항목 {id|orgId|jobId, name|orgName, kind|type, field|category, jobId} */
+var _pubCatC=null,_pubPoolC={};
 function pubOrgsCatalog0(){
  var rp=root.RW_PUBORGS;if(!rp)return [];
+ if(_pubCatC&&_pubCatC.rp===rp)return _pubCatC.arr; /* [B316] 정적 카탈로그 1회 생성 캐시 — dailyBus 틱마다 354곳 재구성 제거(결과 동일) */
  var arr=null;
  if(Object.prototype.toString.call(rp)==='[object Array]')arr=rp;
  else if(rp&&typeof rp==='object'){
@@ -209,7 +211,7 @@ function pubOrgsCatalog0(){
   for(var i=0;i<ks.length;i++){var _v=rp[ks[i]];if(typeof _v==='function'){try{_v=_v.call(rp);}catch(eV){_v=null;}}if(_v&&Object.prototype.toString.call(_v)==='[object Array]'){arr=_v;break;}}
   if(!arr&&rp.byId&&typeof rp.byId==='object'){arr=[];for(var k in rp.byId)if(rp.byId[k])arr.push(rp.byId[k]);}
  }
- if(!arr||!arr.length)return [];
+ if(!arr||!arr.length){_pubCatC={rp:rp,arr:[]};return _pubCatC.arr;}
  var baseName={},baseId={};for(var b=0;b<PUB16.length;b++){baseName[PUB16[b].name]=1;baseId[PUB16[b].id]=1;}
  var out=[],seen={};
  for(var j=0;j<arr.length;j++){
@@ -221,16 +223,27 @@ function pubOrgsCatalog0(){
   seen[oid]=1;
   out.push({id:oid,name:onm,kind:String(o.kind||o.type||'공공기관'),field:String(o.field||o.category||o.sector||''),jobId:(o.jobId!=null&&o.jobId!==''?String(o.jobId):null),ext:1});
  }
+ _pubCatC={rp:rp,arr:out};
  return out;
 }
 function pubOrgPool0(includeCatalog){
+ var ic=(includeCatalog!==false);
+ var rp=root.RW_PUBORGS||null;
+ var _c=_pubPoolC[ic?'1':'0'];
+ if(_c&&_c.rp===rp&&(!ic||rp))return _c.arr; /* [B316] 풀 캐시 — 원소 불변(정적 카탈로그) */
  var out=PUB16.slice();
- if(includeCatalog!==false){try{var cat=pubOrgsCatalog();for(var i=0;i<cat.length;i++)out.push(cat[i]);}catch(e){}}
+ if(ic){try{var cat=pubOrgsCatalog();for(var i=0;i<cat.length;i++)out.push(cat[i]);}catch(e){}}
+ _pubPoolC[ic?'1':'0']={rp:rp,arr:out};
  return out;
 }
+var _pubOfMapC=null;
 function pubOrgOf0(id,includeCatalog){
  if(!id)return null;
  var pool=pubOrgPool(includeCatalog);
+ if(typeof id==='string'){ /* [B316] O(1) 조회 맵 — 최초 1회 구축, pool 순서 그대로 첫 일치 */
+  if(!_pubOfMapC||_pubOfMapC.pool!==pool){var _mp=Object.create(null);for(var i0=0;i0<pool.length;i0++){var _o=pool[i0];if(!_o)continue;if(_mp[_o.id]===undefined)_mp[_o.id]=_o;if(_o.jobId&&_mp[_o.jobId]===undefined)_mp[_o.jobId]=_o;}_pubOfMapC={pool:pool,map:_mp};}
+  var _hit=_pubOfMapC.map[id];if(_hit!==undefined)return _hit;return null;
+ }
  for(var i=0;i<pool.length;i++)if(pool[i].id===id||(pool[i].jobId&&pool[i].jobId===id))return pool[i];
  return null;
 }
@@ -949,7 +962,7 @@ function autoCareerB275(s){
  var now=s.clock||0;var day=Math.floor(now/DAY_MIN);
  var st=agCState275(pp,day);
  agCStats275(pp);
- var uids=Object.keys(pp.nodes).sort(function(a,b){return ((pp.nodes[a].depth||1)-(pp.nodes[b].depth||1))||(a<b?-1:1);});
+ var uids=(function(){var b1=[],b2=[],b3=[],b4=[],b5=[],bx=[];for(var u in pp.nodes){if(!pp.nodes[u])continue;var dp=pp.nodes[u].depth||1;if(dp<=1)b1.push(u);else if(dp===2)b2.push(u);else if(dp===3)b3.push(u);else if(dp===4)b4.push(u);else if(dp===5)b5.push(u);else bx.push(u);}b1.sort();b2.sort();b3.sort();b4.sort();b5.sort();bx.sort();return b1.concat(b2,b3,b4,b5,bx);})(); /* [B316] 동일 정렬 순서 — 비교 함수 비용 제거 */
  var out={hires:0,promos:0};
  for(var i=0;i<uids.length;i++){
   var n=pp.nodes[uids[i]];if(!n)continue;

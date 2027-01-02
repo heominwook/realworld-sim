@@ -211,6 +211,10 @@ function prune0(s,pp){
  try{migrateSeatsB309(s,pp);}catch(eMs){} /* [B309] 구세이브 빈 자리 직급 마이그레이션 */
  var now=(s&&s.clock)||0;var ts=TRACKS();var st=ensureSucc(pp);
  var seen={};var out=[];
+ /* [B316] 루프 동안만 메모 스코프 — 빈 자리 20석마다 seatPriority→ratesOf 전수 재계산 방지. 루프 안은 직업·라인 불변(빈 자리 배열만 정리)이라 동일 결과 */
+ var _pmP=null;try{_pmP=root.__RW_PANEL_MEMO__||null;}catch(ePmp){}
+ var _ownP=false;if(!_pmP){try{root.__RW_PANEL_MEMO__={};}catch(ePmp2){}_ownP=true;}
+ try{
  for(var i=0;i<pp.vacantSeats.length;i++){
   var v=pp.vacantSeats[i];if(!v||typeof v!=='object')continue;
   var t=ts[v.track];if(!t)continue;                          /* 알 수 없는 트랙 — 유령 */
@@ -237,6 +241,7 @@ function prune0(s,pp){
   out.push(v);
   if(out.length>=MAX_SEATS)break;
  }
+ }finally{if(_ownP){try{root.__RW_PANEL_MEMO__=null;}catch(ePmp3){}}}
  pp.vacantSeats=out;
 }
 /* [B305] 렌더 1회 메모 — 빈 자리 정리·목록·후보·차단사유·장악 우선순위를 노드/섹션마다 반복 계산하지 않는다 */

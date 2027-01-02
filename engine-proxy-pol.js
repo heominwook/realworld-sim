@@ -167,28 +167,29 @@ function ensureLine0(s){
  }
  /* [B232] 1차 심복 절대 충성 — 1차 노드·직속 심복 충성도 항상 100 고정 */
  for(var _l232=0;_l232<subs.length;_l232++){var _s232=subs[_l232];if(!_s232||!_s232.uid)continue;var _n232=pp.nodes[_s232.uid];if(_n232&&_n232.depth===1){_n232.loyalty=100;_s232.loyalty=100;}}
+ /* [B316] 기존 3회 전 노드 순회(① 죽은 1차 제거 ② initNodeB220·children 정리 ③ 만료 공직 정리)를 1회 순회로 통합.
+  *  for..in 도중 삭제(removeSubtree)는 원래 ①이 먼저 지운 뒤 ②가 남은 노드만 보던 것과 같은 집합·같은 순서를 만든다.
+  *  동시에 (a) 미초기화(heirInit 없음) 노드 목록 (b) 만료 전 공직 보유 노드 uid 를 모아 아래 dedupeSeats·subHeir.ensure 에 넘긴다. */
+ var _newHeir311=null;var _offUids=null;var _now0=(s.clock||0);
  for(var uid in pp.nodes){
   var nd=pp.nodes[uid];if(!nd)continue;
-  if(nd.depth===1&&!alive[uid])removeSubtree(s,pp,uid);
- }
- for(var u2 in pp.nodes){
-  var nd2=pp.nodes[u2];if(!nd2)continue;
-  initNodeB220(nd2);
-  if(!Array.isArray(nd2.children))nd2.children=[];
-  nd2.children=nd2.children.filter(function(c){return !!pp.nodes[c];});
-  if(nd2.depth===1&&nd2.subUid){
-   var sb=subByUid(s,nd2.subUid);
-   if(sb){if(!Array.isArray(sb.subAgents))sb.subAgents=[];sb.subAgents.length=0;for(var c2=0;c2<nd2.children.length;c2++)sb.subAgents.push(nd2.children[c2]);}
+  if(nd.depth===1&&!alive[uid]){removeSubtree(s,pp,uid);continue;}
+  initNodeB220(nd);
+  if(!Array.isArray(nd.children))nd.children=[];
+  else{var _ch2=nd.children;for(var _ci2=0;_ci2<_ch2.length;_ci2++){if(!pp.nodes[_ch2[_ci2]]){nd.children=_ch2.filter(function(c){return !!pp.nodes[c];});break;}}}
+  if(nd.depth===1&&nd.subUid){
+   var sb=subByUid(s,nd.subUid);
+   if(sb){if(!Array.isArray(sb.subAgents))sb.subAgents=[];sb.subAgents.length=0;for(var c2=0;c2<nd.children.length;c2++)sb.subAgents.push(nd.children[c2]);}
   }
- }
- for(var u3 in pp.nodes){
-  var n3=pp.nodes[u3];if(n3&&n3.office&&((s.clock||0)>=(n3.office.until||0)))n3.office=null;
+  if(nd.office&&(_now0>=(nd.office.until||0)))nd.office=null;
+  if(nd.office){if(!_offUids)_offUids=[];_offUids.push(uid);}
+  if(!nd.heirInit){if(!_newHeir311)_newHeir311=[];_newHeir311.push(nd);}
  }
  pp.officials=pp.officials.filter(function(o){var n4=o&&pp.nodes[o.nodeUid];return !!(n4&&n4.office&&n4.office.since===o.since);});
- dedupeSeats(s,pp); /* [B224-SEAT] 1석 1명 — 구세이브에 남은 중복 좌석 정리 */
+ dedupeSeats(s,pp,_offUids||[]); /* [B224-SEAT] 1석 1명 — 구세이브에 남은 중복 좌석 정리 ([B316] 이미 모은 현직 공직 후보를 재사용 · 없으면 빈 배열로 즉시 반환) */
  /* [LINE-B220] 사라진 노드가 쥐던 영향 구역 정리·만료 공직의 영역은 officeUid 기준으로 유지 */
  for(var _g in pp.areas){var _a=pp.areas[_g];if(!_a||(!pp.nodes[_a.ownerUid]&&!pp.nodes[_a.officeUid])){delete pp.areas[_g];}}
- try{if(root.RW_SUB_HEIR&&typeof root.RW_SUB_HEIR.ensure==='function')root.RW_SUB_HEIR.ensure(s,pp);}catch(_eSh311e){} /* [B311] 👨‍👦 심복 세대·가족 필드 멱등 보정 */
+ try{if(root.RW_SUB_HEIR&&typeof root.RW_SUB_HEIR.ensure==='function'){if(root.RW_SUB_HEIR.ensureNodes){if(_newHeir311)root.RW_SUB_HEIR.ensureNodes(s,pp,_newHeir311);}else root.RW_SUB_HEIR.ensure(s,pp);}}catch(_eSh311e){} /* [B311] 👨‍👦 심복 세대·가족 필드 멱등 보정 ([B316] 위 전 노드 순회에서 이미 미초기화 노드만 골라냈으므로 없으면 전수 스캔 생략) */
  return pp;
 }
 function nodeLoyalty(s,node){
@@ -414,9 +415,15 @@ function playerSeatConflict(s,officeId,scope){
  }
  return null;
 }
-function dedupeSeats(s,pp){
+function dedupeSeats(s,pp,preUids){
  var seen={};var dropped=[];var now=s.clock||0;
- var uids=Object.keys(pp.nodes).sort(function(a,b){
+ /* [B316] 현직 공직(만료 전) 노드만 후보 — 0~1명이면 충돌 자체가 없어 정렬·전수 스캔 생략(기존과 동일 결과).
+  *  기존: 전체 897키 Object.keys + 정렬 후 office 보유 노드만 비교. 후보 2명 이상일 때만 같은 기준으로 정렬.
+  *  preUids: ensureLine0 가 전 노드 순회 중 모아 넘긴 현직 공직 uid 목록(같은 기준) — 있으면 재스캔 생략. */
+ var uids;
+ if(preUids){if(preUids.length<2)return dropped;uids=preUids.slice();}
+ else{uids=[];for(var u0 in pp.nodes){var n0=pp.nodes[u0];if(n0&&n0.office&&now<(n0.office.until||0))uids.push(u0);}if(uids.length<2)return dropped;}
+ uids.sort(function(a,b){
   var na=pp.nodes[a],nb=pp.nodes[b];
   var sa=(na&&na.office&&na.office.since)||0,sb=(nb&&nb.office&&nb.office.since)||0;
   return (sa-sb)||(a<b?-1:a>b?1:0);
@@ -595,7 +602,7 @@ function betrayNode(s,node,reason){
 function checkBetrayals(s){
  s=s||STATE();var pp=ensureLine(s);if(!pp)return ok({betrayed:[],count:0});
  var day=dayIdx(s);
- var uids=Object.keys(pp.nodes).sort(function(a,b){return (pp.nodes[a].depth||1)-(pp.nodes[b].depth||1);});
+ var uids=nodeUidsByDepthStable(pp); /* [B316] 깊이 안정 정렬 — 기존 정렬과 동일 순서 */
  var list=[];
  for(var i=0;i<uids.length;i++){
   var n=pp.nodes[uids[i]];if(!n||n.depth<2)continue;
@@ -698,6 +705,21 @@ function onSuccession(s){
 
 
 /* ═══════════════════════ [LINE-B220] 자율 세력 확장 · 심복 공천 · 광역 승격 · 상위 견제 · 몰락 · 개입 ═══════════════════════ */
+/* [B316] 노드 uid 를 depth 오름차순 → uid 사전순으로 정렬한 배열. 기존
+ *   Object.keys(pp.nodes).sort(function(a,b){return ((depth a)-(depth b))||(a<b?-1:1);}) 와 100% 같은 순서
+ *   (깊이 1~5 버킷 + 기본 문자열 정렬 = UTF-16 코드유닛 비교) 이지만 비교 함수 호출·클로저 비용이 없다. */
+function nodeUidsSortedByDepth(pp){
+ var b1=[],b2=[],b3=[],b4=[],b5=[],bx=[];
+ for(var u in pp.nodes){if(!pp.nodes[u])continue;var d=pp.nodes[u].depth||1;if(d<=1)b1.push(u);else if(d===2)b2.push(u);else if(d===3)b3.push(u);else if(d===4)b4.push(u);else if(d===5)b5.push(u);else bx.push(u);}
+ b1.sort();b2.sort();b3.sort();b4.sort();b5.sort();bx.sort();
+ return b1.concat(b2,b3,b4,b5,bx);
+}
+/* 깊이만 안정 정렬(같은 깊이는 Object.keys 삽입 순서 유지) — checkBetrayals 원 비교기와 동일 순서 */
+function nodeUidsByDepthStable(pp){
+ var b1=[],b2=[],b3=[],b4=[],b5=[],bx=[];
+ for(var u in pp.nodes){if(!pp.nodes[u])continue;var d=pp.nodes[u].depth||1;if(d<=1)b1.push(u);else if(d===2)b2.push(u);else if(d===3)b3.push(u);else if(d===4)b4.push(u);else if(d===5)b5.push(u);else bx.push(u);}
+ return b1.concat(b2,b3,b4,b5,bx);
+}
 function activeOfficeOf(s,node){return (node&&node.office&&((s.clock||0)<(node.office.until||0)))?node.office:null;}
 function fundsInitOf(n){var h=h01('b220|funds|'+String((n&&n.uid)||'x'));return (((n&&n.depth)||1)===1?60:35)+Math.floor(h*25);}
 function initNodeB220(n){
@@ -1051,9 +1073,19 @@ function rivalCheck(s,upperUid,targetUid,sidoId,opts){
 function evaluatePromotions(s){
  var pp=ensureLine(s);if(!pp)return ok({challenges:[],rivals:[]});
  var now=s.clock||0;var out={challenges:[],rivals:[]};
- var uids=Object.keys(pp.nodes).sort(function(a,b){return ((pp.nodes[a].depth||1)-(pp.nodes[b].depth||1))||(a<b?-1:1);});
+ /* [B316] 광역 도전권은 '구청장(구·지역구) 공직 또는 pp.areas 를 쥔 노드'를 후손으로 둔 조상 노드만 후보가 될 수 있다.
+  *  그런 노드가 하나도 없으면 모든 노드의 areaGroupsBySido 가 {} → 루프 본문이 전부 no-op 이므로 즉시 반환(기존과 동일 결과).
+  *  후보가 있으면 기존과 같은 정렬 순서로 후보만 평가한다. */
+ var owners=null;
+ for(var _ou in pp.nodes){var _on=pp.nodes[_ou];if(!_on)continue;var _ooff=activeOfficeOf(s,_on);if(_ooff&&(_ooff.type==='group'||_ooff.type==='general')&&_ooff.groupId){if(!owners)owners={};owners[_ou]=1;}}
+ for(var _ag in pp.areas){var _aa=pp.areas[_ag];if(!_aa)continue;if(_aa.ownerUid){if(!owners)owners={};owners[_aa.ownerUid]=1;}if(_aa.officeUid){if(!owners)owners={};owners[_aa.officeUid]=1;}}
+ if(!owners)return ok(out);
+ var cand={};
+ for(var _ow in owners){var _cur=pp.nodes[_ow];var _gg=0;while(_cur&&_gg++<32){cand[_cur.uid]=1;if(!_cur.parentUid)break;_cur=pp.nodes[_cur.parentUid];}}
+ var uids=nodeUidsSortedByDepth(pp);
  for(var i=0;i<uids.length;i++){
   var node=pp.nodes[uids[i]];if(!node)continue;
+  if(!cand[node.uid])continue;
   if((node.suppressedUntil||0)>now)continue;
   var by=areaGroupsBySido(s,pp,node.uid);
   for(var sidoId in by){
@@ -1274,8 +1306,10 @@ function ag275MonthlyIncome(s,pp,node,day){
 function autoGrowB275(s,pp,now,day){
  if(!pp||pp.auto===false)return null;
  var st=ag275State(pp,day);
- var uids=Object.keys(pp.nodes).sort(function(a,b){return ((pp.nodes[a].depth||1)-(pp.nodes[b].depth||1))||(a<b?-1:1);});
+ var uids=nodeUidsSortedByDepth(pp); /* [B316] 동일 정렬 순서 */
  var out={recruits:0,grows:0,income:0};
+ var _nodeCount=0;for(var _nk in pp.nodes)_nodeCount++; /* [B316] 루프 안 Object.keys(pp.nodes).length(897×897/일) 제거 — 영입 성공 시에만 +1 */
+
  for(var i=0;i<uids.length;i++){
   var n=pp.nodes[uids[i]];if(!n)continue;
   out.income+=ag275MonthlyIncome(s,pp,n,day);
@@ -1296,12 +1330,12 @@ function autoGrowB275(s,pp,now,day){
   if(!Array.isArray(n3.children))n3.children=[];
   var cap3=(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.childCapOf)?root.RW_LINE_CAREER.childCapOf(s,n3):MAX_CHILDREN;
   if(n3.children.length>=cap3)continue;
-  if(Object.keys(pp.nodes).length>=MAX_NODES)break;
+  if(_nodeCount>=MAX_NODES)break; /* [B316] 호이스팅된 노드 수 — 기존 Object.keys(pp.nodes).length 와 동일 값 */
   if((n3.funds||0)<ag275RecruitFunds((n3.depth||1)+1)+ag275ReserveOf(s,n3))continue;
   if((pp.cd['ag:r:'+n3.uid]||0)>now)continue;
   if(h01('b275|ar|'+n3.uid+'|'+day)>=AG275.RECRUIT_CHANCE)continue;
   var rc=ag275AutoRecruit(s,pp,n3,now,day);
-  if(rc){st.r++;out.recruits++;}
+  if(rc){st.r++;out.recruits++;_nodeCount++;}
  }
  return out;
 }
@@ -1333,7 +1367,7 @@ function autoTickB220(s){
  if(pp.autoDay===day)return null;
  pp.autoDay=day;
  var tried=0;var autoRes=[];
- var uids=Object.keys(pp.nodes).sort(function(a,b){return ((pp.nodes[a].depth||1)-(pp.nodes[b].depth||1))||(a<b?-1:1);});
+ var uids=nodeUidsSortedByDepth(pp); /* [B316] 동일 정렬 순서 — 비교 함수 비용 제거 */
  for(var i=0;i<uids.length;i++){
   if(tried>=AUTO_MAX_PER_DAY)break;
   var u=uids[i];var n=pp.nodes[u];if(!n)continue;
