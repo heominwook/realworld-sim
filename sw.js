@@ -1,5 +1,5 @@
 /* [B242] PWA SW: HTML·네비게이션 네트워크우선(실패 시 캐시) + 정적 버전캐시(설치 시 cache:'reload' 강제) + 구캐시 전량 삭제 + skipWaiting·clients.claim + 구버전 열린 창 자동 새로고침 */
-const VER='b311-clean-202701022056',PRE='rw-pwa-',CACHE=PRE+VER,SHELL=new URL('./',self.location).href;
+const VER='b312-clean-202701022111',PRE='rw-pwa-',CACHE=PRE+VER,SHELL=new URL('./',self.location).href;
 const ICONS=['icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-180.png'];
 const STATIC=/\.(?:js|css|webp|png|svg|ico|woff2?|json|webmanifest)$/i;
 const OFF='<!doctype html><meta charset=utf-8><body style="background:#0B1420;color:#F2F6FB;padding:24px"><b>오프라인 상태입니다</b><p>연결 후 다시 열어 주세요.</p>';
