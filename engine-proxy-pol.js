@@ -188,6 +188,7 @@ function ensureLine0(s){
  dedupeSeats(s,pp); /* [B224-SEAT] 1석 1명 — 구세이브에 남은 중복 좌석 정리 */
  /* [LINE-B220] 사라진 노드가 쥐던 영향 구역 정리·만료 공직의 영역은 officeUid 기준으로 유지 */
  for(var _g in pp.areas){var _a=pp.areas[_g];if(!_a||(!pp.nodes[_a.ownerUid]&&!pp.nodes[_a.officeUid])){delete pp.areas[_g];}}
+ try{if(root.RW_SUB_HEIR&&typeof root.RW_SUB_HEIR.ensure==='function')root.RW_SUB_HEIR.ensure(s,pp);}catch(_eSh311e){} /* [B311] 👨‍👦 심복 세대·가족 필드 멱등 보정 */
  return pp;
 }
 function nodeLoyalty(s,node){
@@ -647,49 +648,52 @@ function cutPreview(s,nodeUid){
  return ok({msg:text,text:text,uid:node.uid,name:node.name,depth:node.depth||1,subCount:subs,removedCount:uids.length,officeCount:offs});
 }
 
-/* [B224-SUCC] 세대 승계 정합 — 노출도 절반 완화 · 2차 이하 점조직과 그 공직·영향 구역 정리 · 1차 심복 유지/리셋 · 쿨다운·유령 참조 초기화 */
+/* [B311] 세대 승계 — 내 라인 전면 유지(1~5차 노드·직속 하위 연결·공직·직책/보직·영향 구역·자금·우호 지분·신임도·장악률 100% 보존 · 삭제 0명)
+   노출도 절반 완화 · 만료 공직 정리 · 임시 challenge/rival·쿨다운 초기화만 수행한다. */
 function onSuccession(s){
  if(!s||!s.player||!s.proxyPol)return null;
- var pp=ensureLine(s);if(!pp)return null;
  var now=s.clock||0;
+ /* [B311] ensureLine 이 만료 공직을 먼저 null 처리하므로, 만료된 공직 목록은 정규화 전에 미리 잡아 둔다. */
+ var expiredOffices=[];
+ try{var _p0=s.proxyPol;if(_p0&&_p0.nodes){for(var _eu in _p0.nodes){var _en=_p0.nodes[_eu];if(_en&&_en.office&&now>=(_en.office.until||0))expiredOffices.push({uid:_en.uid,name:_en.name,label:_en.office.label,regionName:_en.office.regionName});}}}catch(_ePe){}
+ /* [B311] 플레이어 사망 승계 흐름: engine-sim 이 새 플레이어 subordinates 에 故심복의 자녀(새 uid)를 넣으면
+    옛 1차 노드를 자녀 sub uid 로 이어준다(하위 가지·공직·영향 구역·자금·지분·직책 무유실). */
+ try{if(root.RW_SUB_HEIR&&typeof root.RW_SUB_HEIR.bridgePlayerDeath==='function')root.RW_SUB_HEIR.bridgePlayerDeath(s);}catch(_eBr311){}
+ var pp=ensureLine(s);if(!pp)return null;
  var exposureBefore=pp.exposure||0;
  var exposureAfter=r1(clamp(exposureBefore*0.5,0,100));
  pp.exposure=exposureAfter;
- var removed=[];var dismissedOffices=[];
+ var removed=[];var keptOffices=0,keptAreas=0,keptCareers=0,keptStakes=0,keptFunds=0;
  var uids=Object.keys(pp.nodes);
  uids.sort(function(a,b){return ((pp.nodes[a]&&pp.nodes[a].depth)||1)-((pp.nodes[b]&&pp.nodes[b].depth)||1);});
  for(var i=0;i<uids.length;i++){
   var uid=uids[i];var n=pp.nodes[uid];if(!n)continue;
-  if((n.depth||1)>=2){
-   var sub=collectSubtree(pp,uid);
-   for(var k=0;k<sub.length;k++){var sn=pp.nodes[sub[k]];if(sn&&sn.office&&now<(sn.office.until||0))dismissedOffices.push({uid:sn.uid,name:sn.name,label:sn.office.label,regionName:sn.office.regionName});}
-   var list=removeSubtree(s,pp,uid);
-   for(var k2=0;k2<list.length;k2++)removed.push(list[k2]);
+  if(!Array.isArray(n.children))n.children=[];
+  /* 임시 상태만 초기화 — 직책·보직(career/post/ownerApproved)·공직(office)·영향 구역·자금·지분(stakes)은 그대로 유지 */
+  n.defiance=0;n.refusedAt=0;n.refusedDay=null;n.challenge=null;n.rival=null;n.suppressedUntil=0;n.boostUntil=0;n.lossStreak=0;
+  if(n.office){
+   if(now<(n.office.until||0))keptOffices++;
+   else{expiredOffices.push({uid:n.uid,name:n.name,label:n.office.label,regionName:n.office.regionName});n.office=null;}
   }
- }
- var keptRoots=[];
- for(var u2 in pp.nodes){
-  var rn=pp.nodes[u2];if(!rn||(rn.depth||1)!==1)continue;
-  rn.since=now;rn.defiance=0;rn.refusedAt=0;rn.refusedDay=null;
-  rn.challenge=null;rn.rival=null;rn.suppressedUntil=0;rn.boostUntil=0;rn.lossStreak=0;
-  if(rn.office&&now>=(rn.office.until||0))rn.office=null;
-  keptRoots.push(u2);
+  if(n.career)keptCareers++;
+  if(n.stakes){for(var sid in n.stakes){var st=n.stakes[sid];if(st&&((st.esop||0)+(st.own||0)+(st.white||0)+(st.nominee||0))>0)keptStakes++;}}
+  if(typeof n.funds==='number'&&isFinite(n.funds))keptFunds+=n.funds;
  }
  pp.officials=(pp.officials||[]).filter(function(o){var n4=o&&pp.nodes[o.nodeUid];return !!(n4&&n4.office&&n4.office.since===o.since&&now<(n4.office.until||0));});
- for(var g in (pp.areas||{})){var a=pp.areas[g];if(!a||(!pp.nodes[a.ownerUid]&&!pp.nodes[a.officeUid]))delete pp.areas[g];}
+ for(var g in (pp.areas||{})){var a=pp.areas[g];if(!a||(!pp.nodes[a.ownerUid]&&!pp.nodes[a.officeUid]))delete pp.areas[g];else keptAreas++;}
+ var roots=[];
  for(var u3 in pp.nodes){
   var n3=pp.nodes[u3];if(!n3)continue;
-  if(!Array.isArray(n3.children))n3.children=[];
   n3.children=n3.children.filter(function(c){return !!pp.nodes[c];});
-  if((n3.depth||1)===1&&n3.subUid){var sb=subByUid(s,n3.subUid);if(sb){if(!Array.isArray(sb.subAgents))sb.subAgents=[];sb.subAgents.length=0;for(var c3=0;c3<n3.children.length;c3++)sb.subAgents.push(n3.children[c3]);}}
+  if((n3.depth||1)===1){roots.push(u3);if(n3.subUid){var sb=subByUid(s,n3.subUid);if(sb){if(!Array.isArray(sb.subAgents))sb.subAgents=[];sb.subAgents.length=0;for(var c3=0;c3<n3.children.length;c3++)sb.subAgents.push(n3.children[c3]);}}}
  }
  pp.cd={};pp.rivalCd={};pp.rivalSeq=0;pp.lastDay=null;pp.autoDay=null;pp.lastDayAuto=null;
  bumpStat(pp,'successions');
  var after=Object.keys(pp.nodes).length;
- pp.log.unshift({at:now,kind:'succession',exposureBefore:exposureBefore,exposureAfter:exposureAfter,removed:removed.length,officesRemoved:dismissedOffices.length});
+ pp.log.unshift({at:now,kind:'succession',exposureBefore:exposureBefore,exposureAfter:exposureAfter,removed:0,keptNodes:after,keptOffices:keptOffices,keptAreas:keptAreas,expiredOffices:expiredOffices.length});
  if(pp.log.length>30)pp.log.length=30;
- pushFeed(s,'🎭 가문 승계 — 내 라인 재정비: 노출도 '+exposureBefore+' → '+exposureAfter+' (절반) · 2차 이하 점조직 '+removed.length+'명·공직 '+dismissedOffices.length+'석 정리 · 1차 심복 '+keptRoots.length+'명 유지 · 쿨다운 초기화','info');
- return ok({exposureBefore:exposureBefore,exposureAfter:exposureAfter,removed:removed,removedCount:removed.length,dismissedOffices:dismissedOffices,officesRemoved:dismissedOffices.length,roots:keptRoots,nodesAfter:after});
+ pushFeed(s,'🎭 가문 승계 — 내 라인 전면 유지: 노출도 '+exposureBefore+' → '+exposureAfter+' (절반) · 1~5차 내 라인 '+after+'명 · 공직 '+keptOffices+'석 · 영향 구역 '+keptAreas+'곳 전원 유지'+(expiredOffices.length?' · 임기 만료 공직 '+expiredOffices.length+'석 정리':'')+' · 쿨다운 초기화','info');
+ return ok({exposureBefore:exposureBefore,exposureAfter:exposureAfter,removed:removed,removedCount:0,dismissedOffices:expiredOffices,officesRemoved:expiredOffices.length,officesKept:keptOffices,areasKept:keptAreas,careersKept:keptCareers,stakesKept:keptStakes,fundsKept:keptFunds,roots:roots,nodesBefore:uids.length,nodesAfter:after});
 }
 
 
@@ -1407,6 +1411,7 @@ function nodeBadgesHtml(s,node){
  if(node.challenge&&node.challenge.active)h+=' <span class="tag good px-state px-state-challenge">⬆️ 광역 승격 가능</span>';
  if(isCrisisNode(s,node))h+=' <span class="tag warn px-state px-state-crisis">⚠️ 몰락 위기</span>';
  try{if(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.nodeBadgeHtml)h+=root.RW_LINE_CAREER.nodeBadgeHtml(s,node);}catch(_e232b){} /* [B232] 취업 직위 배지·절대충성 배지 */
+ try{if(root.RW_SUB_HEIR&&root.RW_SUB_HEIR.badgeHtml)h+=root.RW_SUB_HEIR.badgeHtml(s,node);}catch(_eSh311b){} /* [B311] 👨‍👦 세대·자녀 배지 */
  return h;
 }
 function nodeHtml(s,pp,node,level,noKids,budget){ /* [B232] noKids=true → 상세 전용(직속 하위 재귀 생략) · [B305] budget={n} → 표시할 노드 수만큼만 선-order 렌더(장기 세이브 전체 트리 폭주 방지) */
@@ -1453,6 +1458,7 @@ function nodeHtml(s,pp,node,level,noKids,budget){ /* [B232] noKids=true → 상�
  h+='<button type="button" class="chip sm" data-a="pxAct" data-k="suppress" data-uid="'+uid+'" title="개입: 억제 공작비 '+fmtWon(priceOf(s,Math.round(SUPPRESS_BASE*costMultOf(d))))+' · 도전권 회수·30일 봉쇄">🛑 개입: 억제</button>';
  if(_ag.length)h+='<button type="button" class="chip sm" data-a="pxAct" data-k="recall" data-uid="'+uid+'" title="영향 구역 1곳 강제 회수">↩️ 강제 회수</button>';
  h+='<button type="button" class="chip sm px-danger" data-a="pxAct" data-k="cut" data-uid="'+uid+'">✂️ 꼬리 자르기</button>';
+ try{if(root.RW_SUB_HEIR&&root.RW_SUB_HEIR.chipsHtml)h+=root.RW_SUB_HEIR.chipsHtml(s,pp,node);}catch(_eSh311c){} /* [B311] 👨‍👦 자녀에게 승계 */
  try{if(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.nodeChipsHtml)h+=root.RW_LINE_CAREER.nodeChipsHtml(s,pp,node);}catch(_e232c){} /* [B232] 취업·승진 지원·로비·하극상 도전 칩 */
  h+='</div>';
  var kids=noKids?[]:(node.children||[]).map(function(c){return pp.nodes[c];}).filter(Boolean); /* [B232] */
@@ -1554,6 +1560,7 @@ function act(a,el){
  else if(k==='suppress')r=intervene(s,'suppress',uid);
  else if(k==='recall')r=intervene(s,'recall',uid);
  else if(k==='agAutoToggle')r=ag275ToggleAuto(s); /* [B275] 자동 운영 ON/OFF */
+ else if(k==='heirSucc')r=(root.RW_SUB_HEIR&&typeof root.RW_SUB_HEIR.succeedNode==='function')?root.RW_SUB_HEIR.succeedNode(s,uid):fail('세대 승계 모듈을 찾을 수 없습니다'); /* [B311] 👨‍👦 자녀에게 승계 */
  else r=fail('알 수 없는 비선 정계 명령');
  return r;
 }

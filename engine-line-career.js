@@ -1227,6 +1227,7 @@ function treeNodeHtml(s,pp,ui,node,level){
  h+='<span class="lc-tc">'+(kids.length?((d+1)+'차 '+kids.length+'명'):'하위 0')+'</span>';
  if(d===1)h+='<span class="lc-sb lc-sb-abs">👑 절대충성 100%</span>';
  var c=careerOf(node);if(c)h+='<span class="lc-sb">'+esc(careerLabel(c))+'</span>';
+ try{if(root.RW_SUB_HEIR&&root.RW_SUB_HEIR.treeBadgeHtml)h+=root.RW_SUB_HEIR.treeBadgeHtml(s,node);}catch(_eSh311t){} /* [B311] 👨‍👦 세대·자녀 요약 배지 */
  if(d>=2)h+='<span class="lc-sb lc-sb-vis">🔒 위·옆 미상</span>';
  h+='</button>';
  if(open){
