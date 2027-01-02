@@ -1,4 +1,5 @@
-/* [B293] 🏠 부동산·전월세·보유세 한눈에 미니 스트립 + 1탭 계약·관리 바로가기 UX — RW_HOUSING_UX293 b293-1.0.0
+/* [B293→B298] 🏠 부동산·전월세·보유세 한눈에 미니 스트립 + 1탭 계약·관리 바로가기 UX — RW_HOUSING_UX293 b293-1.0.0
+ *  [B298] 터치 타깃 통일: [계약·관리 →] .hu293-go min-height 30→32px · padding 0 10px (B295 디렉터리 32px 기준). VERSION 문자열은 유지.
  *  - B291 대출 요약 스트립과 통일된 디자인의 독립 경량 모듈.
  *  - 기존 app.js · engine-sim.js · engine-loan-ux291.js 를 **한 줄도 고치지 않고**
  *    런타임 DOM 관찰(MutationObserver) + DOM 주입 + RW_APP.handleAction('estateTab') 호출만으로 붙는다.
@@ -296,7 +297,7 @@
         '.hu293-chip.hu293-own.is-multi b{color:#DBEAFE}' +
         '.hu293-chip.hu293-tax{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.38);color:#FDE68A}' +
         '.hu293-chip.hu293-tax b{color:#FDE68A}' +
-        '.hu293-go{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;margin-left:auto;min-height:30px;padding:0 9px;border-radius:9px;border:1px solid rgba(130,168,255,.55);background:rgba(130,168,255,.16);color:#DCE7FF;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
+        '.hu293-go{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;margin-left:auto;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid rgba(130,168,255,.55);background:rgba(130,168,255,.16);color:#DCE7FF;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
         '.hu293-go:active{transform:scale(.97)}' +
         '.hu293-flash{animation:hu293flash 1.8s ease-out 1}' +
         '@keyframes hu293flash{0%{background-color:rgba(251,146,60,.38)}100%{background-color:transparent}}';

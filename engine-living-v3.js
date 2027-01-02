@@ -1,5 +1,7 @@
-/* [LIVING-V3] 살아 숨 쉬는 세상 v3 — 시간대·계절·날씨 연동 동네 소식·분위기 미니 레이어(독립 모듈·읽기 전용·자체 타이머 0)
-   v2 engine-living.js·app.js·share-card.js·engine-line-headcount.js 무수정 / RW_LIVING 공개 함수 래핑 + #ow-env-badge 앵커 + MutationObserver / 생동감 ON·OFF 완전 연동(OFF 시 DOM 제거·옵저버 해제) */
+/* [LIVING-V3→B298] 살아 숨 쉬는 세상 v3 — 시간대·계절·날씨 연동 동네 소식·분위기 미니 레이어(독립 모듈·읽기 전용·자체 타이머 0)
+   [B298] (1) 터치 타깃 32px: 티커 #ow-lv3-news min-height:32px(padding 7px 10px) · 카드 .f(접기)/.tg(생동감) min-height:32px.
+   (2) 생동감 OFF 시 카드가 사라지므로, 카드 [🌆 생동감 ON] 탭으로 끌 때 앱 토스트로 복구 경로(가문/심복 › 설정 › 버전 설정)를 안내한다.
+   [LIVING-V3] v2 engine-living.js·app.js·share-card.js·engine-line-headcount.js 무수정 / RW_LIVING 공개 함수 래핑 + #ow-env-badge 앵커 + MutationObserver / 생동감 ON·OFF 완전 연동(OFF 시 DOM 제거·옵저버 해제) */
 (function(root){
 'use strict';
 if(!root||root.RW_LIVING_V3)return;
@@ -34,6 +36,8 @@ function pick(a,seed){return a[hashStr(seed)%a.length];}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function nowP(){try{return(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();}catch(e){return Date.now();}}
 function ge(id){try{return D?D.getElementById(id):null;}catch(e){return null;}}
+/* [B298] 생동감 OFF 안내 — 앱 토스트(#toast) 그대로 사용(숨김 타이머는 app.js toast가 처리). 이 파일은 자체 타이머 0 유지(타이머 생성 코드 없음). */
+function appToast(msg){if(!msg)return false;try{var A=root.RW_APP;if(A&&typeof A.toast==='function'){A.toast(msg);return true;}}catch(e){}try{var el=ge('toast');if(!el)return false;el.textContent=msg;el.classList.remove('reward','bad');el.classList.add('show');return true;}catch(e2){}return false;}
 
 /* 코퍼스 80종: HERO(명절·특수 맥락 최우선) · WXN(날씨) · SS(4계절×11시간대) · GEN */
 var HERO={
@@ -164,12 +168,12 @@ function keyOf(c){return c?(c.di+'|'+Math.floor(c.hr)+'|'+c.ri+'|'+c.se+'|'+c.wt
 /* ── DOM 레이어 ── */
 var RT={wired:false,el:null,card:null,ctx:null,key:'',news:'',mood:null,reco:null,obs:null,lastWake:0,paints:0,updates:0};
 var V={exp:false};
-var CSS='#ow-lv3-news{pointer-events:auto;cursor:pointer;font:inherit;font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text,#E5EAF0);background:rgba(16,28,46,.8);border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:5px 10px;backdrop-filter:blur(6px);max-width:calc(100vw - 16px);text-align:left}'
+var CSS='#ow-lv3-news{pointer-events:auto;cursor:pointer;font:inherit;font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text,#E5EAF0);background:rgba(16,28,46,.8);border:1px solid rgba(255,255,255,.13);border-radius:10px;min-height:32px;padding:7px 10px;backdrop-filter:blur(6px);max-width:calc(100vw - 16px);text-align:left}'
 +'#ow-lv3-news:active{transform:scale(.985)}#ow-lv3-news i{font-style:normal;margin-left:5px;opacity:.85;font-size:9.5px}'
 +'#ow-lv3-card{pointer-events:auto;box-sizing:border-box;width:min(336px,calc(100vw - 16px));margin-top:1px;padding:10px 11px 9px;border-radius:14px;background:rgba(14,24,40,.93);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);color:var(--text,#E5EAF0);font-size:11.5px;line-height:1.42;text-align:left}'
 +'#ow-lv3-card .h{display:flex;align-items:center;justify-content:space-between;gap:8px}#ow-lv3-card .h b{font-size:12.5px}'
 +'#ow-lv3-card button{font:inherit;font-weight:800;color:var(--text,#E5EAF0);cursor:pointer;border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.07);border-radius:8px;font-size:10.5px}'
-+'#ow-lv3-card .f{min-height:28px;padding:0 8px}'
++'#ow-lv3-card .f{min-height:32px;padding:0 10px}'
 +'#ow-lv3-card .d{font-size:10.5px;opacity:.74;margin:2px 0 6px}'
 +'#ow-lv3-card .n{font-size:12px;font-weight:800;line-height:1.4;margin-bottom:5px;overflow-wrap:anywhere}'
 +'#ow-lv3-card .r{display:flex;align-items:baseline;gap:6px;padding:4px 0;border-top:1px solid rgba(255,255,255,.08)}'
@@ -184,7 +188,7 @@ var CSS='#ow-lv3-news{pointer-events:auto;cursor:pointer;font:inherit;font-size:
 +'#ow-lv3-card .rt{font-size:11.5px;font-weight:700;margin:2px 0 6px;overflow-wrap:anywhere}'
 +'#ow-lv3-card .go{min-height:32px;padding:0 10px;border-color:rgba(246,185,64,.55);background:rgba(246,185,64,.2);font-size:11px}'
 +'#ow-lv3-card .ft{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}'
-+'#ow-lv3-card .tg{min-height:28px;padding:0 8px;border-radius:99px}'
++'#ow-lv3-card .tg{min-height:32px;padding:0 10px;border-radius:99px}'
 +'#ow-lv3-card .nt{font-size:10px;opacity:.62}';
 function injectCss(){
  if(!D||!D.createElement)return;
@@ -329,7 +333,7 @@ function onClick(e){
  if(t.closest('#ow-lv3-news')){e.preventDefault();e.stopPropagation();V.exp=!V.exp;if(RT.ctx)paint(RT.ctx,RT.key);return;}
  if(t.closest('[data-lv3-fold]')){e.preventDefault();e.stopPropagation();V.exp=false;if(RT.ctx)paint(RT.ctx,RT.key);return;}
  var tg=t.closest('[data-lv3-tg]');
- if(tg){e.preventDefault();e.stopPropagation();try{if(LW&&LW.toggle)LW.toggle();}catch(x){}return;}
+ if(tg){e.preventDefault();e.stopPropagation();var onNow=true;try{if(LW&&LW.toggle)onNow=LW.toggle();}catch(x){}if(onNow===false)appToast('생동감 OFF — 가문/심복 › 설정 › 버전 설정에서 다시 켤 수 있어요');return;}
  var go=t.closest('[data-lv3-go]');
  if(go){e.preventDefault();e.stopPropagation();var tab=go.getAttribute('data-lv3-go');V.exp=false;try{var b=D.querySelector('#tabs .tab[data-tab="'+tab+'"]');if(b)b.click();}catch(x){}}
 }

@@ -1,4 +1,5 @@
-/* [B297] 📈 투자·주식·코인·배당·예적금 한눈에 미니 스트립 + 1탭 포트폴리오 바로가기 UX — RW_INVEST_UX297 b297-1.0.0
+/* [B297→B298] 📈 투자·주식·코인·배당·예적금 한눈에 미니 스트립 + 1탭 포트폴리오 바로가기 UX — RW_INVEST_UX297 b297-1.0.0
+ *  [B298] 터치 타깃 통일: [포트폴리오 →]/[투자 열기 →] .iu297-go min-height 30→32px · padding 0 10px (B295 디렉터리 32px 기준). VERSION 문자열은 유지.
  *  - B291 대출 · B293 부동산 스트립과 통일된 디자인의 독립 경량 모듈.
  *  - 기존 app.js · engine-sim.js · engine-loan-ux291.js · engine-housing-ux293.js 를 **한 줄도 고치지 않고**
  *    런타임 DOM 관찰(MutationObserver) + DOM 주입 + RW_APP.handleAction 호출만으로 붙는다.
@@ -284,7 +285,7 @@
         '.iu297-type[data-ux297-badge="coin"]{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.40);color:#FDE68A}' +
         '.iu297-type[data-ux297-badge="deposit"]{background:rgba(125,211,252,.16);border-color:rgba(125,211,252,.40);color:#BAE6FD}' +
         '.iu297-type[data-ux297-badge="reit"]{background:rgba(196,181,253,.16);border-color:rgba(196,181,253,.40);color:#DDD6FE}' +
-        '.iu297-go{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;margin-left:auto;min-height:30px;padding:0 9px;border-radius:9px;border:1px solid rgba(130,168,255,.55);background:rgba(130,168,255,.16);color:#DCE7FF;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
+        '.iu297-go{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;margin-left:auto;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid rgba(130,168,255,.55);background:rgba(130,168,255,.16);color:#DCE7FF;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
         '.iu297-go:active{transform:scale(.97)}' +
         '.iu297-flash{animation:iu297flash 1.8s ease-out 1;border-radius:12px}' +
         '@keyframes iu297flash{0%{box-shadow:0 0 0 2px rgba(130,168,255,.85),0 0 0 5px rgba(130,168,255,.25)}100%{box-shadow:0 0 0 2px rgba(130,168,255,0),0 0 0 5px rgba(130,168,255,0)}}';

@@ -1,4 +1,5 @@
-/* [B291] 💳 대출·닥터론·학자금 1탭 상환 바로가기 UX — RW_LOAN_UX291 b291-1.0.0
+/* [B291→B298] 💳 대출·닥터론·학자금 1탭 상환 바로가기 UX — RW_LOAN_UX291 b291-1.0.0
+ *  [B298] 터치 타깃 통일: [상환·관리 →] .lu291-go min-height 30→32px · padding 0 10px (B295 디렉터리 32px 기준). VERSION 문자열은 유지.
  *  - 사용자 실플레이 불편("대출 갚는 곳이 안 보인다" — `신용등급 계단 · 대출` 섹션이 접혀 있음) 해소.
  *  - 기존 app.js · engine-sim.js · engine-line-headcount.js 를 **한 줄도 고치지 않고**
  *    런타임 DOM 관찰(MutationObserver) + DOM 주입 + RW_APP.handleAction('loanGoMine') 호출만으로 붙는 독립 경량 모듈.
@@ -272,7 +273,7 @@
         '.lu291-line b{color:var(--text,#F2F6FB);font-weight:800}' +
         '.lu291-int,.lu291-best{min-width:0;overflow-wrap:anywhere}' +
         '.lu291-defer{display:inline-block;padding:1px 6px;border-radius:99px;background:rgba(74,222,128,.14);color:#BBF7D0;font-size:10px;font-weight:800;white-space:nowrap}' +
-        '.lu291-go{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;margin-left:auto;min-height:30px;padding:0 9px;border-radius:9px;border:1px solid rgba(130,168,255,.55);background:rgba(130,168,255,.16);color:#DCE7FF;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
+        '.lu291-go{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;margin-left:auto;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid rgba(130,168,255,.55);background:rgba(130,168,255,.16);color:#DCE7FF;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
         '.lu291-go:active{transform:scale(.97)}' +
         '.loan-brief[data-ux291="1"] .loan-brief-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}' +
         '.lu291-headtxt{min-width:0;flex:1 1 140px;overflow-wrap:anywhere}' +

@@ -207,7 +207,7 @@ function injectCss(){
    '.px-card .ov285-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:5px 0 4px;min-width:0}'+
    '.px-card .ov285-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:40px;margin:0;padding:3px 2px;border:1px solid var(--fill,#2a2f3a);border-radius:8px;background:rgba(255,255,255,.04);color:inherit;font:inherit;text-align:center;overflow-wrap:anywhere;word-break:break-word;cursor:pointer;-webkit-appearance:none;appearance:none}'+
    '.px-card .ov285-stat:active{transform:scale(.97)}'+
-   '.px-card .ov285-stat[data-ov-zero="1"]{opacity:.62}'+
+   '.px-card .ov285-stat[data-ov-zero="1"]{opacity:.75}'+
    '.px-card .ov285-n{display:block;font-size:14px;font-weight:800;line-height:1.15;color:var(--fg,#e5e7eb)}'+
    '.px-card .ov285-stat[data-ov-stat="full"] .ov285-n{color:#fbbf24}'+
    '.px-card .ov285-stat[data-ov-stat="substantial"] .ov285-n{color:#4ade80}'+

@@ -1,4 +1,7 @@
-/* [B294] 🎓 커리어·학업·전문의 한눈에 요약 스트립 + 1탭 바로가기 UX — RW_CAREER_UX294 b294-1.0.0
+/* [B294→B298] 🎓 커리어·학업·전문의 한눈에 요약 스트립 + 1탭 바로가기 UX — RW_CAREER_UX294 b294-1.0.0
+ *  [B298] (1) 터치 타깃 통일: .cu294-go min-height 30→32px · padding 0 10px (B295 디렉터리 32px 기준).
+ *         (2) P3 문구: 무직 + 정년(sim.ageOf(s) >= 60)은 '🔎 취준 · 첫 직장 도전' 대신
+ *             `🌿 은퇴 · 자유 시간` 배지 + '경력·자산 관리' 안내로 분기(18~59세 무직은 기존 취준 문구 유지). VERSION 문자열은 유지.
  *  - B291 대출 스트립 · B293 부동산 스트립과 통일된 디자인의 독립 경량 모듈.
  *  - 기존 app.js · engine-sim.js · engine-line-headcount.js 를 **한 줄도 고치지 않고**
  *    런타임 DOM 관찰(MutationObserver) + DOM 주입만으로 붙는다.
@@ -37,8 +40,11 @@
     jobseeker: '🔎 취준',
     worker: '💼 직장인',
     med: '🩺 전문의·수련',
-    military: '🪖 군 복무 중'
+    military: '🪖 군 복무 중',
+    retired: '🌿 은퇴 · 자유 시간'
   };
+  /* [B298] 정년 기준 — engine-sim retireAge 60 과 동일. 무직 + 이 나이 이상이면 취준 대신 은퇴 상태 */
+  var RETIRE_AGE = 60;
   var MIL_BRANCH_KO = {
     army: '육군', navy: '해군', air: '공군', marine: '해병대',
     mo: '군의관', ph: '공보의', public: '공익요원', ind: '산업기능요원'
@@ -352,10 +358,21 @@
       return finishOut(out);
     }
 
-    /* 5) 취준 */
+    /* 5) 무직 — 정년(만 60세 이상)은 은퇴, 그 외는 취준 (B298 P3) */
     var certN = 0;
     try { certN = Object.keys(p.certs || {}).filter(function (id) { return !!p.certs[id]; }).length; } catch (e11) { certN = 0; }
     var eduTxt = ''; try { eduTxt = (sim && sim.stageLabel) ? String(sim.stageLabel(s) || '') : ''; } catch (e12) { eduTxt = ''; }
+    var ageNow = 0; try { ageNow = (sim && typeof sim.ageOf === 'function') ? safeNum(sim.ageOf(s), 0) : 0; } catch (e13) { ageNow = 0; }
+    if (ageNow >= RETIRE_AGE) {
+      var ageInt = Math.floor(ageNow);
+      out.kind = 'retired';
+      out.title = '만 ' + ageInt + '세' + (eduTxt ? ' · ' + eduTxt : '');
+      out.grade = '';
+      out.milestone = '경력·자산 관리로 노후 준비 · 자격 ' + certN + '종';
+      out.target = { subtab: 'job', secKey: 'career:jobdir|jobdirectory', kw: '직업 선택', label: '일자리·경력 →', reason: 'retired' };
+      out.extra = { certN: certN, age: ageInt, retired: true };
+      return finishOut(out);
+    }
     var msJ = '취득 자격 ' + certN + '종' + (certN > 0 ? ' · 자격증 활용 지원' : ' · 첫 직장 도전');
     out.kind = 'jobseeker';
     out.title = '구직 중 · ' + (eduTxt || '학교 밖');
@@ -421,8 +438,9 @@
         '.cu294-badge[data-ux294-badge="worker"]{background:rgba(74,222,128,.16);border-color:rgba(74,222,128,.40);color:#BBF7D0}' +
         '.cu294-badge[data-ux294-badge="med"]{background:rgba(96,165,250,.18);border-color:rgba(96,165,250,.42);color:#BFDBFE}' +
         '.cu294-badge[data-ux294-badge="military"]{background:rgba(163,230,53,.16);border-color:rgba(163,230,53,.40);color:#D9F99D}' +
+        '.cu294-badge[data-ux294-badge="retired"]{background:rgba(45,212,191,.16);border-color:rgba(45,212,191,.40);color:#99F6E4}' +
         '.cu294-title{font-weight:800;color:var(--text,#F2F6FB);font-size:12.5px;min-width:0;flex:1 1 110px;overflow-wrap:anywhere}' +
-        '.cu294-go{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;margin-left:auto;min-height:30px;padding:0 9px;border-radius:9px;border:1px solid rgba(130,168,255,.55);background:rgba(130,168,255,.16);color:#DCE7FF;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
+        '.cu294-go{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;margin-left:auto;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid rgba(130,168,255,.55);background:rgba(130,168,255,.16);color:#DCE7FF;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}' +
         '.cu294-go:active{transform:scale(.97)}' +
         '.cu294-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;margin-top:6px;min-width:0;font-size:11.5px;line-height:1.4;color:var(--quiet,#B8C8DA)}' +
         '.cu294-nextlbl{flex:0 0 auto;padding:1px 6px;border-radius:99px;background:rgba(130,168,255,.14);border:1px solid rgba(130,168,255,.30);color:#DCE7FF;font-size:10px;font-weight:800;white-space:nowrap}' +
