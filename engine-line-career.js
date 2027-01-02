@@ -84,34 +84,36 @@ var CORP_ENTS=[
   {id:'co_hg_am',name:'한강자산운용'},{id:'co_fin_am1',name:'바른자산운용'},{id:'co_fin_am2',name:'새솔투자파트너스'}]}
 ];
 var TRACKS={
- diplo:{id:'diplo',name:'외교·행정부',icon:'🌐',org:'외교부',prefix:'외교부 ',maxLevel:6,
-   steps:['주무관','사무관','과장','국장','1차관','장관'],
+ diplo:{id:'diplo',name:'외교·행정부',icon:'🌐',org:'외교부',prefix:'외교부 ',maxLevel:8,
+   steps:['서기관','참사관','공사참사관','공사','대사','2차관','1차관','장관'],
    hireBase:8000000,supportBase:12000000,lobbyBase:20000000,
-   desc:'주무관(1) → 사무관(2) → 과장(3) → 국장(4) → 1차관(5) → 장관(6) · Lv.5+ 외교·통상 개방'},
- legal:{id:'legal',name:'법조·사정',icon:'⚖️',org:'검찰',prefix:'',maxLevel:5,
-   steps:['수습','팀장','부장','지청장','검사장'],
+   desc:'[B309] 외교부 현실 직급 8단 — 서기관(외무공무원 3~6등급) → 참사관(7~8등급) → 공사참사관(9등급) → 공사(10~11등급) → 대사(12~14등급) → 2차관 → 1차관 → 장관 · 출처: 외교부와 그 소속기관 직제·대한민국재외공관 공무원 정원표(2026.3.24) · 보직(국장·실장·본부장·재외공관장) 별도'},
+ legal:{id:'legal',name:'법조·사정',icon:'⚖️',org:'검찰',prefix:'',maxLevel:7,
+   steps:['평검사','부부장검사','부장검사','차장검사','검사장','고검장','검찰총장'],
    hireBase:8000000,supportBase:12000000,lobbyBase:20000000,
-   desc:'수습(1) → 팀장(2) → 부장(3) → 지청장(4) → 검사장(5) · Lv.5+ 노출 감쇠 ×2 · 221 법무비 −40%'},
- pubcorp:{id:'pubcorp',name:'공기업·공단',icon:'🏢',org:'공기업·공단',prefix:'',maxLevel:5,kind:'org',
-   steps:['사원/대리','과장/차장','부장(지사장)','본부장(지역본부장)','사장/기관장'],entities:PUB16,
+   desc:'[B309] 검찰 현실 직급 7단 — 평검사 → 부부장검사 → 부장검사 → 차장검사 → 지방검찰청 검사장 → 고등검찰청 검사장(고검장) → 검찰총장 · 출처: 검찰청법(고등검찰청 6곳·지방검찰청 18곳·지청 42곳)·검사정원법 시행령 별표 · 보직(지청장) 별도'},
+ pubcorp:{id:'pubcorp',name:'공기업·공단',icon:'🏢',org:'공기업·공단',prefix:'',maxLevel:8,kind:'org',
+   steps:['사원','대리','과장','차장','부장','상임이사','부사장','사장/기관장'],entities:PUB16,
    hireBase:5000000,supportBase:8000000,lobbyBase:14000000,
-   desc:'사원/대리(1) → 과장/차장(2) → 부장·지사장(3) → 본부장·지역본부장(4) → 사장/기관장(5) × 공공기관 354곳(실제 기관명·기관 화면 연결) · 발주/경영 우호 보너스(상한 캡) · [B281] 직급별 고정 정원(TO)'},
- corp:{id:'corp',name:'대기업·금융',icon:'🏢',org:'재계',prefix:'',maxLevel:5,kind:'company',
-   steps:['신입','대리/과장','팀장','임원','대표이사/CEO'],entities:CORP_ENTS,
+   desc:'[B309] 직급 8단 — 사원(1) → 대리(2) → 과장(3) → 차장(4) → 부장(5) → 상임이사(6) → 부사장(7) → 사장/기관장(8) × 공공기관 354곳(실제 기관명·기관 화면 연결) · 발주/경영 우호 보너스(상한 캡) · 직급별 정원(TO) + 보직(지역본부장·사업부장·실장·지사장·지점장) 별도 TO'},
+ corp:{id:'corp',name:'대기업·금융',icon:'🏢',org:'재계',prefix:'',maxLevel:9,kind:'company',
+   steps:['사원','대리','과장','차장','부장','상무','전무','부사장','대표이사/CEO'],entities:CORP_ENTS,
    hireBase:5000000,supportBase:8000000,lobbyBase:14000000,
-   desc:'신입(1) → 대리/과장(2) → 팀장(3) → 임원(4) → 대표이사/CEO(5) × 대기업·금융 8개 분야 → 게임에 실제 존재하는 기업 배정 · 신용/투자정보 보너스(상한 캡)'}
+   desc:'[B309] 직급 9단 — 사원(1) → 대리(2) → 과장(3) → 차장(4) → 부장(5) → 상무(6) → 전무(7) → 부사장(8) → 대표이사/CEO(9) × 대기업·금융 8개 분야 → 게임에 실제 존재하는 기업 배정 · 신용/투자정보 보너스(상한 캡) · 은행은 행원→…→부행장→행장/대표 · 직급별 TO + 보직(지역본부장·사업부장·실장·지사장·지점장·팀장) 별도 TO'}
 };
 var TRACK_ORDER=['diplo','legal','pubcorp','corp'];
-/* [B302] 업종별 기업(corp) 직함 — 부행장은 금융권 전용 · 일반 기업(IT·플랫폼·제조·유통·대기업)은 대표이사/CEO
- *   · general : IT·플랫폼(네오포털 등)·반도체·전자·자동차·화학·에너지·대기업 그룹 → Lv.5 대표이사/CEO (부행장 완전 제거)
- *   · bank    : 시중은행·인터넷전문은행 → Lv.5 행장/대표
- *   · finance : 금융지주·증권·생명/손해보험·자산운용 → Lv.5 부행장/대표
- *   · 공공기관(pubcorp)·외교부·검찰은 기존 steps 그대로(사장/기관장 유지) */
+/* [B309] 직급(Rank) 사다리 — 임원 직급 세분화(상무 → 전무 → 부사장 → 사장) · 보직(Post)은 career.post 로 분리
+ *   · general : 사원→대리→과장→차장→부장→상무→전무→부사장→대표이사/CEO  (Lv.1~9)
+ *   · bank    : 행원→대리→과장→차장→부장→상무→전무→부행장→행장/대표      (Lv.1~9)
+ *   · finance : 사원→대리→과장→차장→부장→상무→전무→부사장→부행장/대표    (Lv.1~9) — [B302] 업종별 최고 직함 교정 유지
+ *   · pubcorp : 사원→대리→과장→차장→부장→상임이사→부사장→사장/기관장    (Lv.1~8) — '본부장(지역본부장)' 은 직급이 아닌 보직
+ *   · '본부장·지사장·지점장·사업부장·실장·팀장' 은 직급 사다리에 넣지 않는다 — 보직(engine-line-headcount POST TO) 전용 */
 var CORP_RANK_TABLES={
- general:{1:'신입',2:'대리/과장',3:'팀장',4:'임원',5:'대표이사/CEO'},
- bank:{1:'신입',2:'대리/과장',3:'팀장',4:'임원',5:'행장/대표'},
- finance:{1:'신입',2:'대리/과장',3:'팀장',4:'임원',5:'부행장/대표'}
+ general:{1:'사원',2:'대리',3:'과장',4:'차장',5:'부장',6:'상무',7:'전무',8:'부사장',9:'대표이사/CEO'},
+ bank:{1:'행원',2:'대리',3:'과장',4:'차장',5:'부장',6:'상무',7:'전무',8:'부행장',9:'행장/대표'},
+ finance:{1:'사원',2:'대리',3:'과장',4:'차장',5:'부장',6:'상무',7:'전무',8:'부사장',9:'부행장/대표'}
 };
+var PUB_RANK_TABLE={1:'사원',2:'대리',3:'과장',4:'차장',5:'부장',6:'상임이사',7:'부사장',8:'사장/기관장'};
 var CORP_FIN_SUB_GROUP={bank:'bank',ibank:'bank',holding:'finance',securities:'finance',life:'finance',nonlife:'finance',am:'finance'};
 var CORP_CAT_GROUP={bank:'bank',sec:'finance',ins:'finance',amc:'finance'};
 /* 기업 id → 업종 그룹('general'|'bank'|'finance') — 게임 상태의 실제 기업 정보(industryId·finSub) 우선, 없으면 CORP_ENTS 분류(cat) 폴백 */
@@ -128,13 +130,18 @@ function corpGroupOfId0(id){
 }
 function corpGroupOfId(id){var m=_pmGet();if(m&&id!=null){var k='lc.cg|'+String(id);if(Object.prototype.hasOwnProperty.call(m,k))return m[k];return m[k]=corpGroupOfId0(id);}return corpGroupOfId0(id);}
 function corpRankTable(id){var g=corpGroupOfId(id);return CORP_RANK_TABLES[g]||CORP_RANK_TABLES.general;}
-/* 트랙·기업·직급 → 직함명 (corp 만 업종별 분기 · 나머지 트랙은 기존 steps 그대로) */
+/* 트랙·기업·직급 → 직급명(Rank) (corp 업종별 분기 · pubcorp 8단계 표 · 나머지 트랙은 기존 steps 그대로) */
 function rankNameFor(trackId,entityId,level){
  var t=TRACKS[trackId];if(!t)return '';
  var lv=clamp(level,1,t.maxLevel);
  if(trackId==='corp'){var tb=corpRankTable(entityId);return tb[lv]||t.steps[lv-1]||'';}
+ if(trackId==='pubcorp')return PUB_RANK_TABLE[lv]||t.steps[lv-1]||'';
  return t.steps[lv-1]||'';
 }
+/* [B309] 직급(Rank) vs 보직(Post) — 보직은 career.post(문자열 겸직 태그 · 1인 1보직)로만 저장하고 직급명에는 절대 섞지 않는다.
+ *   표시: 직급만 '전무' · 보직이 있으면 '전무 · 서울본부장' (titleOf). 보직 TO·배정은 engine-line-headcount 단일 소스. */
+function postOf(career){return (career&&career.post)?String(career.post):'';}
+function titleOf(career){var rk=rankNameOf(career);var p=postOf(career);return p?(rk+' · '+p):rk;}
 
 /* ─────────────────────────── 공용 헬퍼 (프록시 폴리티크 코어와 동일 규약) ─────────────────────────── */
 function SIM(){return root.RW_SIM||null;}
@@ -164,6 +171,7 @@ function hcBlocks(s,who,kind){try{var HC=root.RW_LINE_HEADCOUNT;if(HC&&HC.bumpSt
 function hcBlock(s,c,lv,excludeUid,kind){var r=hcReason(s,c,lv,excludeUid);if(r)hcBlocks(s,excludeUid,kind);return r;}
 function hcBlockFor(s,trackId,entId,lv,excludeUid,kind){var r=hcReasonFor(s,trackId,entId,lv,excludeUid);if(r)hcBlocks(s,excludeUid,kind);return r;}
 function hcReconcile(s,pp){try{if(root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT.reconcileAllLineSeats)root.RW_LINE_HEADCOUNT.reconcileAllLineSeats(s,pp);}catch(eHc){}}
+function hcReconcilePosts(s,pp){try{if(root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT.reconcilePosts)root.RW_LINE_HEADCOUNT.reconcilePosts(s,pp);}catch(eHcP){}} /* [B309] 보직(Post) TO 배정 — 직급 TO 와 분리 */
 function barHtml(pct,cls){return '<div class="bar '+(cls||'')+'"><i style="width:'+clamp(pct,0,100)+'%"></i></div>';}
 
 /* ─────────────────────────── 상태 ─────────────────────────── */
@@ -177,7 +185,7 @@ function careerPP(pp){
  for(var i=0;i<keys.length;i++)if(typeof c.stats[keys[i]]!=='number'||!isFinite(c.stats[keys[i]]))c.stats[keys[i]]=0;
  return c;
 }
-function ensure(s){var pp=null;try{if(CORE&&CORE.ensure)pp=CORE.ensure(s);}catch(e){pp=null;}if(!pp)pp=s&&s.proxyPol;if(pp){careerPP(pp);try{if(pp.nodes)for(var uid in pp.nodes){var n=pp.nodes[uid];if(n&&n.career)careerOf(n);}try{normalizeTopSeats(s,pp);}catch(eS){}hcReconcile(s,pp);}catch(e2){}}return pp;}
+function ensure(s){var pp=null;try{if(CORE&&CORE.ensure)pp=CORE.ensure(s);}catch(e){pp=null;}if(!pp)pp=s&&s.proxyPol;if(pp){careerPP(pp);try{if(pp.nodes)for(var uid in pp.nodes){var n=pp.nodes[uid];if(n&&n.career)careerOf(n);}try{normalizeTopSeats(s,pp);}catch(eS){}hcReconcile(s,pp);hcReconcilePosts(s,pp);}catch(e2){}}return pp;}
 function subByUid(s,uid){var subs=(s&&s.player&&s.player.subordinates)||[];for(var i=0;i<subs.length;i++){if(subs[i]&&subs[i].uid===uid)return subs[i];}return null;}
 function collectSubtree0(pp,uid){
  var out=[];
@@ -281,13 +289,13 @@ function ensureCareerEntity(c,node){
  return null;
 }
 function entityRefOf(c){if(!c)return null;try{return ensureCareerEntity(c,null);}catch(e){return null;}}
-function rankNameOf(career){var t=TRACKS[career.track];if(!t)return '';var lv=clamp(career.level,1,t.maxLevel);if(career.track==='corp'){var cid=career.corpId||null;if(!cid){try{var r0=entityRefOf(career);if(r0&&r0.id)cid=r0.id;}catch(e0){}}return rankNameFor('corp',cid||career.entity,lv);}return t.steps[lv-1]||'';}
-/* [B278] 자리 승계 스냅샷 — 승진·파면·퇴사 직전 자리의 실제 기업·기관(실기업명 포함)을 기록 */
-function lsPrevSnap(c){var r=null;try{r=entityRefOf(c);}catch(e){}return {track:c.track,entity:c.entity||null,entityId:r?r.id:null,entityName:r?r.name:null,cat:r?r.cat:null,kind:r?r.kind:null,jobId:(r&&r.jobId!=null?r.jobId:null),level:c.level,rankName:rankNameOf(c)};}
+function rankNameOf(career){var t=TRACKS[career.track];if(!t)return '';var lv=clamp(career.level,1,t.maxLevel);if(career.track==='corp'){var cid=career.corpId||null;if(!cid){try{var r0=entityRefOf(career);if(r0&&r0.id)cid=r0.id;}catch(e0){}}return rankNameFor('corp',cid||career.entity,lv);}if(career.track==='pubcorp')return rankNameFor('pubcorp',null,lv);return t.steps[lv-1]||'';}
+/* [B278] 자리 승계 스냅샷 — 승진·파면·퇴사 직전 자리의 실제 기업·기관(실기업명 포함)을 기록 · [B309] 보직(post) 포함 */
+function lsPrevSnap(c){var r=null;try{r=entityRefOf(c);}catch(e){}return {track:c.track,entity:c.entity||null,entityId:r?r.id:null,entityName:r?r.name:null,cat:r?r.cat:null,kind:r?r.kind:null,jobId:(r&&r.jobId!=null?r.jobId:null),level:c.level,rankName:rankNameOf(c),post:c.post||null,title:titleOf(c)};}
 function careerLabel0(career){
  if(!career)return '';
  var t=TRACKS[career.track];if(!t)return '';
- var rk=rankNameOf(career);
+ var rk=titleOf(career); /* [B309] 직급 + 보직(있으면 ' · 서울본부장') — 보직 없으면 직급만 */
  if(t.id==='diplo')return t.icon+' 외교부 '+rk+' Lv.'+career.level;
  if(t.id==='legal')return t.icon+' '+rk+' Lv.'+career.level;
  var ref=entityRefOf(career);
@@ -295,24 +303,55 @@ function careerLabel0(career){
  var e=entityOf(t,career.entity);var en=e?e.name:(career.entity||t.name);
  return t.icon+' '+en+' '+rk+' Lv.'+career.level;
 }
-/* [B305] 렌더 1회 메모 — 같은 경력의 직위 라벨을 트리·카드·후보가 반복 계산하지 않는다 */
-function careerLabel(career){var m=_pmGet();if(m&&career&&career.track){var k='lc.cl|'+career.track+'|'+career.level+'|'+(career.corpId||career.entity||'')+'|'+(career.corpName||'')+'|'+(career.cat||'');if(Object.prototype.hasOwnProperty.call(m,k))return m[k];return m[k]=careerLabel0(career);}return careerLabel0(career);}
-/* active career: node.career 가 살아있는지(파면·퇴사 시 null 로 비움) */
-function careerOf0(node){var c=node&&node.career;if(!c||!c.track||!TRACKS[c.track])return null;try{ensureCareerEntity(c,node);}catch(e){}return c;}
+/* [B305] 렌더 1회 메모 — 같은 경력의 직위 라벨을 트리·카드·후보가 반복 계산하지 않는다 ([B309] 보직 포함 키) */
+function careerLabel(career){var m=_pmGet();if(m&&career&&career.track){var k='lc.cl|'+career.track+'|'+career.level+'|'+(career.corpId||career.entity||'')+'|'+(career.corpName||'')+'|'+(career.cat||'')+'|'+(career.post||'');if(Object.prototype.hasOwnProperty.call(m,k))return m[k];return m[k]=careerLabel0(career);}return careerLabel0(career);}
+/* [B309] 구세이브 직급 자동 안전 마이그레이션 — 5단계 직급 → 새 직급 사다리(corp 9단계 · pubcorp 8단계), 데이터 무손실
+ *   corp    : 1 신입→사원(1) · 2 대리/과장→대리(2) · 3 팀장→과장(3)+보직 팀장 · 4 임원→상무(6) · 5 대표이사/CEO·행장→최고직급(9)
+ *   pubcorp : 1 사원/대리→사원(1) · 2 과장/차장→과장(3) · 3 부장(지사장)→부장(5)+보직 지사장 · 4 본부장(지역본부장)→상임이사(6)+보직 지역본부장 · 5 사장/기관장→사장/기관장(8)
+ *   · c.v309===309 면 이미 마이그레이션 완료(멱등) · 보직은 새 사다리 기준으로 engine-line-headcount 가 재배정한다. */
+var MIG_CORP_B309={1:1,2:2,3:3,4:6,5:9};
+var MIG_PUB_B309={1:1,2:3,3:5,4:6,5:8};
+/* [B309] 해·검법·외교부 자동 마이그레이션 — 구 5~6단계 → 현실 직급 사다리(외교부 8단계 · 검찰 7단계) */
+var MIG_DIPLO_B309={1:1,2:2,3:3,4:4,5:7,6:8};
+var MIG_LEGAL_B309={1:1,2:2,3:3,4:4,5:5}; /* 구 검찰 4단계 지청장 → 차장검사(4) + 보직 지청장 */
+function migrateCareerB309(c,node){
+ if(!c||!c.track)return c;
+ if(c.v309===309)return c;
+ var old=Math.floor(+c.level||1);
+ if(c.track==='corp'){
+  if(MIG_CORP_B309[old])c.level=MIG_CORP_B309[old];
+  if(old===3)c.post='팀장';else c.post=''; /* 구 팀장 → 과장 + 보직 팀장 · 구 임원 → 상무 + 보직은 자동 배정 */
+ }else if(c.track==='pubcorp'){
+  if(MIG_PUB_B309[old])c.level=MIG_PUB_B309[old];
+  c.post=''; /* 구 부장(지사장)·본부장(지역본부장) → 부장·상임이사 + 보직(지사장·지점장 / 지역본부장) 자동 배정 */
+ }else if(c.track==='diplo'){
+  if(MIG_DIPLO_B309[old])c.level=MIG_DIPLO_B309[old]; /* 구 1차관(5)→1차관(7) · 구 장관(6)→장관(8) */
+ }else if(c.track==='legal'){
+  if(MIG_LEGAL_B309[old])c.level=MIG_LEGAL_B309[old];
+  if(old===4)c.post='지청장'; /* 구 지청장(4) → 차장검사(4) + 보직 지청장 */
+ }
+ c.legacyLevelB309=old;
+ c.v309=309;
+ try{if(root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT.ensureCareerPost)root.RW_LINE_HEADCOUNT.ensureCareerPost(STATE(),node,c);}catch(eP){}
+ return c;
+}
+
+/* active career: node.career 가 살아있는지(파면·퇴사 시 null 로 비움) — [B309] 구세이브 직급 자동 마이그레이션 훅 */
+function careerOf0(node){var c=node&&node.career;if(!c||!c.track||!TRACKS[c.track])return null;try{migrateCareerB309(c,node);}catch(eM){}try{ensureCareerEntity(c,node);}catch(e){}return c;}
 function careerOf(node){var m=_pmGet();if(m&&node&&node.uid){var k='lc.co|'+node.uid;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];return m[k]=careerOf0(node);}return careerOf0(node);}
 
 /* ─────────────────────────── 권한·보너스 (engine-sim / b221 훅이 호출) ─────────────────────────── */
 function hasDiploAuthority(s){
  try{
   var pp=s&&s.proxyPol;if(!pp||!pp.nodes)return false;
-  for(var uid in pp.nodes){var n=pp.nodes[uid];var c=careerOf(n);if(c&&c.track==='diplo'&&c.level>=5)return true;}
+  for(var uid in pp.nodes){var n=pp.nodes[uid];var c=careerOf(n);if(c&&c.track==='diplo'&&c.level>=7)return true; /* [B309] 1차관(7) 이상 — 외교·통상 개방 */}
  }catch(e){}
  return false;
 }
 function diploAuthorityLabel(s){
  try{
   var pp=s&&s.proxyPol;if(pp&&pp.nodes){
-   for(var uid in pp.nodes){var n=pp.nodes[uid];var c=careerOf(n);if(c&&c.track==='diplo'&&c.level>=5){return '내 라인 외교부 '+(c.level>=6?'장관':'1차관')+' — '+n.name;}}
+   for(var uid in pp.nodes){var n=pp.nodes[uid];var c=careerOf(n);if(c&&c.track==='diplo'&&c.level>=7){return '내 라인 외교부 '+(c.level>=8?'장관':'1차관')+' — '+n.name;}}
   }
  }catch(e){}
  return '';
@@ -320,14 +359,14 @@ function diploAuthorityLabel(s){
 function hasProsecutorGeneral(s){
  try{
   var pp=s&&s.proxyPol;if(!pp||!pp.nodes)return false;
-  for(var uid in pp.nodes){var n=pp.nodes[uid];var c=careerOf(n);if(c&&c.track==='legal'&&c.level>=5)return true;}
+  for(var uid in pp.nodes){var n=pp.nodes[uid];var c=careerOf(n);if(c&&c.track==='legal'&&c.level>=7)return true; /* [B309] 검찰총장(7) */}
  }catch(e){}
  return false;
 }
 function prosecutorLabel(s){
  try{
   var pp=s&&s.proxyPol;if(pp&&pp.nodes){
-   for(var uid in pp.nodes){var n=pp.nodes[uid];var c=careerOf(n);if(c&&c.track==='legal'&&c.level>=5)return '검사장 — '+n.name;}
+   for(var uid in pp.nodes){var n=pp.nodes[uid];var c=careerOf(n);if(c&&c.track==='legal'&&c.level>=7)return '검찰총장 — '+n.name;}
   }
  }catch(e){}
  return '';
@@ -335,12 +374,19 @@ function prosecutorLabel(s){
 function legalCostMult(s){return hasProsecutorGeneral(s)?0.6:1;}       /* 221 수사 법무비 −40% */
 function exposureDecayMult(s){return hasProsecutorGeneral(s)?2:1;}     /* 노출도 자연 감쇠 2배 */
 function pubcorpExecCount(s){
- var n=0;try{var pp=s&&s.proxyPol;if(pp&&pp.nodes)for(var uid in pp.nodes){var c=careerOf(pp.nodes[uid]);if(c&&c.track==='pubcorp'&&c.level>=5)n++;}}catch(e){}
+ var n=0;try{var pp=s&&s.proxyPol;if(pp&&pp.nodes)for(var uid in pp.nodes){var c=careerOf(pp.nodes[uid]);if(c&&c.track==='pubcorp'&&c.level>=TRACKS.pubcorp.maxLevel)n++;}}catch(e){}
  return n;
 }
 function corpCeoCount(s){
- var n=0;try{var pp=s&&s.proxyPol;if(pp&&pp.nodes)for(var uid in pp.nodes){var c=careerOf(pp.nodes[uid]);if(c&&c.track==='corp'&&c.level>=5)n++;}}catch(e){}
+ var n=0;try{var pp=s&&s.proxyPol;if(pp&&pp.nodes)for(var uid in pp.nodes){var c=careerOf(pp.nodes[uid]);if(c&&c.track==='corp'&&c.level>=TRACKS.corp.maxLevel)n++;}}catch(e){}
  return n;
+}
+/* [B309] 직급 계산 보정 — corp(9단계)·pubcorp(8단계) 만 1~5 등가 스케일로 환산(비용·확률·가상규모 기존 밸런스 유지) · diplo·legal 은 기존 그대로 */
+function lvForCalc(c){
+ if(!c)return 1;
+ var lv=+c.level||1;var t=TRACKS[c.track];
+ if(!t||(c.track!=='corp'&&c.track!=='pubcorp'))return lv;
+ return Math.round((1+(clamp(lv,1,t.maxLevel)-1)/(t.maxLevel-1)*4)*100)/100;
 }
 function controlContractBonus(s){try{var RC=root.RW_LINE_CONTROL;if(RC&&RC.contractBonus)return RC.contractBonus(s);}catch(eCb282){}return null;} /* [B282] 장악 기관·기업 우대 */
 function pubcorpFavorBonus(s){var _cb282=controlContractBonus(s);return Math.min(PUB_BONUS_CAP, r2(pubcorpExecCount(s)*PUB_BONUS_PER+((_cb282&&_cb282.favor)||0)));}   /* 발주/경영 우호 보너스 (상한 캡) — [B282] 장악 기관 우대 가산 */
@@ -361,16 +407,16 @@ function hireChance(s,node,trackId,prep){
 }
 function supportCost(s,node){
  var c=careerOf(node);if(!c)return 0;var t=TRACKS[c.track];
- return priceOf(s,Math.round(t.supportBase*multOfDepth(node.depth)*c.level));
+ return priceOf(s,Math.round(t.supportBase*multOfDepth(node.depth)*lvForCalc(c)));
 }
 function supportChance(s,node){
  var c=careerOf(node);if(!c)return 0;
  var skill=clamp(node.skill||40,0,100);
- return clamp(0.25+skill*0.006+0.10-0.05*(c.level-1),0.05,0.95);
+ return clamp(0.25+skill*0.006+0.10-0.05*(lvForCalc(c)-1),0.05,0.95);
 }
 function lobbyCost(s,node,risky){
  var c=careerOf(node);if(!c)return 0;var t=TRACKS[c.track];
- return priceOf(s,Math.round(t.lobbyBase*(risky?1.5:1)*multOfDepth(node.depth)*c.level));
+ return priceOf(s,Math.round(t.lobbyBase*(risky?1.5:1)*multOfDepth(node.depth)*lvForCalc(c)));
 }
 function lobbyChance(s,node,risky){
  var base=supportChance(s,node);
@@ -427,7 +473,7 @@ function hire(s,uid,trackId,entityId,opts){
   return ok({hired:false,cost:cost,chance:chance,roll:roll,prep:prep,track:t.id,level:0,cash:p.cash,msg:'📄 '+node.name+' '+t.name+' 취업 탈락 — 합격률 '+Math.round(chance*100)+'% · 준비금 '+fmtWon(cost)+' 소진 (재도전 가능)'});
  }
  /* 항상 Lv.1(맨 밑)으로 입사 — 고위직 직행 불가(opts.level 등은 읽지 않음) */
- node.career={track:t.id,entity:(t.id==='corp'?(ent&&ent.cat?ent.cat:(ent?ent.id:null)):(ent?ent.id:null)),level:1,hiredAt:now,since:now,lastSupportAt:0,lastLobbyAt:0,lobbyCount:0,riskyCount:0,scandals:0,attempts:0,uid:uid};
+ node.career={track:t.id,entity:(t.id==='corp'?(ent&&ent.cat?ent.cat:(ent?ent.id:null)):(ent?ent.id:null)),level:1,hiredAt:now,since:now,lastSupportAt:0,lastLobbyAt:0,lobbyCount:0,riskyCount:0,scandals:0,attempts:0,uid:uid,post:'',v309:309};
  if(ent){node.career.corpId=ent.id;node.career.corpName=ent.name;node.career.corpKind=(t.id==='corp'?'company':'org');if(t.id==='corp')node.career.cat=ent.cat||null;if(t.id==='pubcorp')node.career.jobId=ent.jobId||(ent.ext?null:ent.id);node.career.ev=276;}
  else if(t.entities){ensureCareerEntity(node.career,node);}
  node.careerFiredAt=0;node.careerRehireAt=0;
@@ -492,7 +538,7 @@ function topSeatHolders(s,c,excludeUid,ref){
 }
 function isTopSeatTaken(s,c,excludeUid){var h=topSeatHolders(s,c,excludeUid);return h.length?h[0]:null;}
 function topSeatBlockMsg(s,c,holders){
- var t=TRACKS[c.track];var ref=entityRefOf(c);var seat=t?((t.id==='corp')?rankNameFor('corp',(ref&&ref.id)||c.entity,t.maxLevel):t.steps[t.maxLevel-1]):'최고직급';
+ var t=TRACKS[c.track];var ref=entityRefOf(c);var seat=t?(rankNameFor(t.id,(ref&&ref.id)||c.entity,t.maxLevel)||t.steps[t.maxLevel-1]):'최고직급';
  var h=holders&&holders.length?holders[0]:null;
  var who=h?(h.self?('본체 '+(h.name||'나')):(h.depth+'차 '+h.name)):'';
  return '이미 '+(ref?ref.name+' ':'')+'최고직급('+seat+')에 '+(who?who+' 재직 중':'재직자가 있습니다')+' — 전보 또는 하위 임원(Lv.'+(t.maxLevel-1)+') 대기';
@@ -529,14 +575,15 @@ function applyPromotion(s,pp,node,nextLevel,how){
  if(t&&nextLevel>=t.maxLevel){var _hdA=topSeatHolders(s,c,node.uid);if(_hdA.length){cc.stats.seatBlocks++;return null;}}
  var _hcA=hcBlock(s,c,nextLevel,node.uid,'promo');if(_hcA){cc.stats.seatBlocks++;return null;} /* [B281] 목표 직급 정원(TO) 마감 차단 */
  c.level=nextLevel;c.lastPromotedAt=s.clock||0;
+ try{if(root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT.ensureCareerPost)root.RW_LINE_HEADCOUNT.ensureCareerPost(s,node,c);}catch(ePostP){} /* [B309] 새 직급에 맞는 보직(Post) 재배정 — 직급 TO 와 별도 */
  cc.stats.promotions++;
  var lab=careerLabel(c);
  var extra='';
- if(t.id==='diplo'&&c.level===5)extra=' · 🌐 외교·통상 권한 개방!';
- if(t.id==='diplo'&&c.level===6)extra=' · 🌐 외교부 장관 등극!';
- if(t.id==='legal'&&c.level===5)extra=' · ⚖️ 검사장 — 노출 감쇠 ×2 · 221 법무비 −40%!';
- if(t.id==='pubcorp'&&c.level===5)extra=' · 🏭 사장/기관장 — 발주/경영 우호 보너스(상한 캡)';
- if(t.id==='corp'&&c.level===5)extra=' · 🏢 '+rankNameOf(c)+' — 신용/투자정보 보너스(상한 캡)'; /* [B302] 업종별 Lv.5 직함 */
+ if(t.id==='diplo'&&c.level===7)extra=' · 🌐 외교·통상 권한 개방 (1차관)!';
+ if(t.id==='diplo'&&c.level===8)extra=' · 🌐 외교부 장관 등극!';
+ if(t.id==='legal'&&c.level===7)extra=' · ⚖️ 검찰총장 — 노출 감쇠 ×2 · 221 법무비 −40%!';
+ if(t.id==='pubcorp'&&c.level===t.maxLevel)extra=' · 🏭 사장/기관장 — 발주/경영 우호 보너스(상한 캡)';
+ if(t.id==='corp'&&c.level===t.maxLevel)extra=' · 🏢 '+rankNameOf(c)+' — 신용/투자정보 보너스(상한 캡)'; /* [B309] 최고직급(9단) 업종별 직함 */
  pushFeed(s,'📈 심복 승진('+how+') — '+node.depth+'차 '+node.name+' → '+lab+extra,'good');
  try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.onPromoted)root.RW_LINE_SUCCESSION.onPromoted(s,pp,node,_lsPrev,how);}catch(_eLs278){} /* [B278] 빈 자리 기록·자동 자리 승계 */
  return lab;
@@ -592,7 +639,7 @@ function promoteLobby(s,uid,opts){
  if(sroll<risk){
   /* 부정청탁 적발 → 파면 + 본체 노출도 ↑ + 재취업 금지 30일 */
   var prevLab=careerLabel(c);
-  var expAdd=clamp(10+2*c.level+(risky?2:0),0,30);
+  var expAdd=clamp(10+2*lvForCalc(c)+(risky?2:0),0,30);
   var _lsPrevF=lsPrevSnap(c); /* [B278] 파면 전 자리 스냅샷 */
   node.career=null;node.careerFiredAt=now;node.careerRehireAt=now+REHIRE_CD_DAYS*DAY_MIN;
   pp.exposure=clamp(r1((pp.exposure||0)+expAdd),0,100);
@@ -854,7 +901,7 @@ function agAutoHire275(s,pp,node,now,day){
   agCLog275(pp,now,'agHireFail',node.uid,'📄 자동 취업 탈락 — '+(node.depth||1)+'차 '+node.name+' · '+t.name+' (합격률 '+Math.round(chance*100)+'% · 자체 자금 −'+cost+')');
   return {hired:false};
  }
- node.career={track:t.id,entity:ent?ent.id:null,level:1,hiredAt:now,since:now,lastSupportAt:0,lastLobbyAt:0,lobbyCount:0,riskyCount:0,scandals:0,attempts:0,perf:0};
+ node.career={track:t.id,entity:ent?ent.id:null,level:1,hiredAt:now,since:now,lastSupportAt:0,lastLobbyAt:0,lobbyCount:0,riskyCount:0,scandals:0,attempts:0,perf:0,post:'',v309:309};
  node.careerFiredAt=0;node.careerRehireAt=0;
  node.agCareerMonth=Math.floor(day/AG275_C.MONTH_DAYS);
  stt.agHire++;
@@ -876,7 +923,7 @@ function agCareerMonth275(s,pp,node,now,day,st){
  c.perf=Math.round((c.perf+gain)*100)/100;
  c.perfMonth=m;
  if(c.level>=t.maxLevel)return {perf:c.perf,gain:gain,promoted:false};
- var need=AG275_C.PERF_NEED_BASE+AG275_C.PERF_NEED_PER_LV*c.level;
+ var need=AG275_C.PERF_NEED_BASE+AG275_C.PERF_NEED_PER_LV*lvForCalc(c);
  if(c.perf<need)return {perf:c.perf,gain:gain,promoted:false};
  if(st.p>=AG275_C.DAILY_PROMO_CAP)return {perf:c.perf,gain:gain,promoted:false};
  var _hcAP=hcBlock(s,c,c.level+1,node.uid,'promo');if(_hcAP){agCLog275(pp,now,'agPromoBlocked',node.uid,'🚫 자동 승진 정원 마감 — '+(node.depth||1)+'차 '+node.name+' '+careerLabel(c)+' · '+_hcAP);return {perf:c.perf,gain:gain,promoted:false,seatBlocked:true,toBlocked:true};} /* [B281] 자동 승진 정원(TO) 마감 보류 */
@@ -939,10 +986,10 @@ function careerView(s,node){
  var c=careerOf(node);if(!c)return null;
  var t=TRACKS[c.track];var e=c.entity?entityOf(t,c.entity):null;var now=s.clock||0;
  var ref=entityRefOf(c);
- return {track:c.track,trackName:t.name,entity:c.entity||null,entityName:(ref&&ref.name)?ref.name:(e?e.name:null),entityId:(ref&&ref.id)||null,entityKind:(ref&&ref.kind)||null,cat:c.cat||null,entityCategory:(e?e.name:null),level:c.level,maxLevel:t.maxLevel,rank:rankNameOf(c),label:careerLabel(c),hiredAt:c.hiredAt||0,maxed:c.level>=t.maxLevel,seatAdjusted:c.seatNote||null,
+ return {track:c.track,trackName:t.name,entity:c.entity||null,entityName:(ref&&ref.name)?ref.name:(e?e.name:null),entityId:(ref&&ref.id)||null,entityKind:(ref&&ref.kind)||null,cat:c.cat||null,entityCategory:(e?e.name:null),level:c.level,maxLevel:t.maxLevel,rank:rankNameOf(c),post:postOf(c),title:titleOf(c),label:careerLabel(c),hiredAt:c.hiredAt||0,maxed:c.level>=t.maxLevel,seatAdjusted:c.seatNote||null,
   supportCdDays:Math.max(0,Math.ceil((((c.lastSupportAt||0)+SUPPORT_CD_DAYS*DAY_MIN)-now)/DAY_MIN)),
   lobbyCdDays:Math.max(0,Math.ceil((((c.lastLobbyAt||0)+LOBBY_CD_DAYS*DAY_MIN)-now)/DAY_MIN)),
-  diploAuthority:!!(c.track==='diplo'&&c.level>=5), prosecutor:!!(c.track==='legal'&&c.level>=5)};
+  diploAuthority:!!(c.track==='diplo'&&c.level>=7), prosecutor:!!(c.track==='legal'&&c.level>=7)};
 }
 function powers0(s){
  return {diploAuthority:hasDiploAuthority(s),diploLabel:diploAuthorityLabel(s),prosecutor:hasProsecutorGeneral(s),prosecutorLabel:prosecutorLabel(s),
@@ -1024,8 +1071,8 @@ function nodeBadgeHtml(s,node){
   var c=careerOf(node);
   if(c){
    h+=' <span class="tag good lc-chip-badge" data-lc-badge="1">'+esc(careerLabel(c))+'</span>';
-   if(c.track==='diplo'&&c.level>=5)h+=' <span class="tag good lc-chip-badge" data-lc-power="diplo">🌐 외교 개방</span>';
-   if(c.track==='legal'&&c.level>=5)h+=' <span class="tag good lc-chip-badge" data-lc-power="legal">⚖️ 감쇠×2·법무−40%</span>';
+   if(c.track==='diplo'&&c.level>=7)h+=' <span class="tag good lc-chip-badge" data-lc-power="diplo">🌐 외교 개방</span>';
+   if(c.track==='legal'&&c.level>=7)h+=' <span class="tag good lc-chip-badge" data-lc-power="legal">⚖️ 감쇠×2·법무−40%</span>';
    try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.badgeHtml)h+=root.RW_LINE_SUCCESSION.badgeHtml(s,node);}catch(_eLsB278){} /* [B278] 👑 승계(전임 ○○○) 배지 */
    try{if(root.RW_LINE_SPECIALHIRE&&root.RW_LINE_SPECIALHIRE.badgeHtml)h+=root.RW_LINE_SPECIALHIRE.badgeHtml(s,node);}catch(_eLspB280){} /* [B280] 🪂 낙하산 배지 */
   }
@@ -1109,7 +1156,7 @@ function summaryHtml(s){
   var pw=powers(s);
   var h='<div class="lc-banner" data-lc-banner="1">';
   h+='<div class="lc-banner-h">💼 심복 취업 · 관료/재계 라인 <span class="tag good">1차 절대충성 100% 고정</span></div>';
-  h+='<div class="lc-banner-i">'+(pw.diploAuthority?('🌐 외교·통상 개방 — '+esc(pw.diploLabel)):'🌐 외교·통상 권한: 외교부 1차관(Lv.5) 미보유')+' · '+(pw.prosecutor?('⚖️ '+esc(pw.prosecutorLabel)+' — 노출 감쇠 ×2 · 221 법무비 −40%'):'⚖️ 검사장(Lv.5) 미보유')+'</div>';
+  h+='<div class="lc-banner-i">'+(pw.diploAuthority?('🌐 외교·통상 개방 — '+esc(pw.diploLabel)):'🌐 외교·통상 권한: 외교부 1차관(Lv.7) 미보유')+' · '+(pw.prosecutor?('⚖️ '+esc(pw.prosecutorLabel)+' — 노출 감쇠 ×2 · 221 법무비 −40%'):'⚖️ 검찰총장(Lv.7) 미보유')+'</div>';
   h+='<div class="lc-banner-i">🏭 공공기관 사장/기관장 '+pw.pubcorpExecs+'명 — 발주·경영 우호 +'+Math.round(pw.pubcorpFavorBonus*100)+'%p (상한 +'+Math.round(pw.pubcorpFavorCap*100)+'%p) · 🏢 대기업·금융 CEO '+pw.corpCeos+'명 — 신용 +'+pw.corpCreditBonus+' (상한 +'+pw.corpCreditCap+') · 금융·투자정보 +'+Math.round(pw.corpInfoBonus*100)+'%p (상한 +'+Math.round(pw.corpInfoCap*100)+'%p)</div>';
   var _ctl282='';try{if(root.RW_LINE_CONTROL&&root.RW_LINE_CONTROL.bannerSummaryHtml)_ctl282=root.RW_LINE_CONTROL.bannerSummaryHtml(s)||'';}catch(_eCtlB282){} /* [B282] 장악 기관·기업 요약 */
   if(_ctl282)h+='<div class="lc-banner-i" data-lc282-banner="1">'+esc(_ctl282)+'</div>';
@@ -1131,7 +1178,7 @@ function virtualOf(s,node){
  var d=node.depth||1;
  var tier=[0,1.6,1.0,0.6,0.4][d]||0.4;
  var lv=clamp(node.level||1,1,5);
- var c=careerOf(node);var cl=c?c.level:0;
+ var c=careerOf(node);var cl=c?lvForCalc(c):0;
  var off=(node.office&&(s.clock||0)<(node.office.until||0))?1.6:1;
  var areas=0;try{var pp=s&&s.proxyPol;if(pp&&pp.areas){for(var gid in pp.areas){var a=pp.areas[gid];if(a&&(a.ownerUid===node.uid||a.officeUid===node.uid))areas++;}}}catch(e){}
  var v=VIRTUAL_BASE*tier*(1+0.35*(lv-1))*(1+0.5*cl)*off*(1+0.15*Math.min(areas,10))*(1+clamp(node.skill||40,0,100)/200);
@@ -1435,7 +1482,7 @@ var API={
  virtualOf:function(uid,s0){var s=s0||STATE();var n=s&&s.proxyPol&&s.proxyPol.nodes[uid];return virtualOf(s,n);},
  virtualSubCount:virtualSubCount,VIRTUAL_TOTAL_CAP:VIRTUAL_TOTAL_CAP,VIRTUAL_BASE:VIRTUAL_BASE,
  _ui:{treeHtml:treeHtml,tableHtml:tableHtml,modesHtml:modesHtml,replaceTreeHtml:replaceTreeHtml},
- powers:powers,careerOf:careerOf,careerView:careerView,careerLabel:careerLabel,rankNameOf:rankNameOf,rankNameFor:rankNameFor,corpGroupOfId:corpGroupOfId,corpRankTable:corpRankTable,CORP_RANK_TABLES:CORP_RANK_TABLES,
+ powers:powers,careerOf:careerOf,careerView:careerView,careerLabel:careerLabel,rankNameOf:rankNameOf,rankNameFor:rankNameFor,corpGroupOfId:corpGroupOfId,corpRankTable:corpRankTable,CORP_RANK_TABLES:CORP_RANK_TABLES,PUB_RANK_TABLE:PUB_RANK_TABLE,postOf:postOf,titleOf:titleOf,lvForCalc:lvForCalc,MIG_CORP_B309:MIG_CORP_B309,MIG_PUB_B309:MIG_PUB_B309,
  nodes:function(s0){var s=s0||STATE();var pp=s&&s.proxyPol;var o=[];if(pp&&pp.nodes)for(var uid in pp.nodes){var n=pp.nodes[uid];if(!n)continue;o.push({uid:n.uid,depth:n.depth,parentUid:n.parentUid||null,name:n.name,loyalty:(n.depth===1?100:n.loyalty),career:careerView(s,n),office:n.office?{label:n.office.label,until:n.office.until}:null});}return o;},
  nodeBadgeHtml:nodeBadgeHtml,nodeChipsHtml:nodeChipsHtml,summaryHtml:summaryHtml,panelHtml:function(s,p){return CORE&&CORE.panelHtml?CORE.panelHtml(s,p):'';},
  /* [B276] 실제 기업·기관 연결 */

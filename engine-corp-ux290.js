@@ -243,7 +243,8 @@
       var um2 = use[selfId] || (use[selfId] = {}); um2[slv] = (um2[slv] || 0) + 1;
     }
 
-    var topMin = (rc && rc.TOP_MIN_LEVEL) || 4, midMap = (rc && rc.MID_LEVELS) || { 2: 1, 3: 1 };
+    /* [B309] 수뇌부·중간간부 분류는 RC.roleOf(prof, Lv) 단일 소스 — 기업: 수뇌부=상무·전무·부사장·사장(Lv.6+) · 중간간부=부장·차장·과장(3~5) */
+    var _roleOf = function (L) { try { if (rc && rc.roleOf && co.prof) return rc.roleOf(co.prof, L); } catch (eR) { } return (L >= ((rc && rc.TOP_MIN_LEVEL) || 4)) ? 'top' : (((rc && rc.MID_LEVELS) || { 2: 1, 3: 1 })[L] ? 'mid' : 'low'); };
     for (var i = 0; i < COS.length; i++) {
       var co = COS[i], caps = (hc && hc.capsOf && co.prof) ? hc.capsOf(s, co.prof) : co.caps, maxLv = co.maxLevel; /* [B302] 매출 연동 동적 정원 */
       var um3 = use[co.id];
@@ -252,8 +253,9 @@
         var cap = num(caps[L], 0); if (cap <= 0) continue;
         var u = (um3 && num(um3[L], 0)) || 0;
         all.used += u; all.cap += cap;
-        if (L >= topMin) { top.used += u; top.cap += cap; }
-        else if (midMap[L]) { mid.used += u; mid.cap += cap; }
+        var _rl = _roleOf(L);
+        if (_rl === 'top') { top.used += u; top.cap += cap; }
+        else if (_rl === 'mid') { mid.used += u; mid.cap += cap; }
         else { low.used += u; low.cap += cap; }
       }
       top.pct = top.cap > 0 ? Math.round(top.used * 100 / top.cap) : 0;
@@ -342,7 +344,9 @@
     return { all: COS.length, star: starCount(), ctrl: snap.counts.ctrl, free: snap.counts.free, finance: snap.counts.finance };
   }
   function lvLabel(lv) {
-    var nm = { 1: '신입(Lv.1)', 2: '대리/과장(Lv.2)', 3: '팀장(Lv.3)', 4: '임원(Lv.4)', 5: 'CEO(Lv.5)' };
+    /* [B309] 9단계 직급명 라벨 — 업종 그룹별(일반·은행·금융) */
+    var g = 'general'; try { if (hc && hc.profileOf) g = (hc.profileOf('corp', '') || {}).x || g; } catch (e0) { }
+    var nm = { 1: '사원(Lv.1)', 2: '대리(Lv.2)', 3: '과장(Lv.3)', 4: '차장(Lv.4)', 5: '부장(Lv.5)', 6: '상무(Lv.6)', 7: '전무(Lv.7)', 8: '부사장(Lv.8)', 9: '대표이사/CEO(Lv.9)' };
     return nm[lv] || ('Lv.' + lv);
   }
 

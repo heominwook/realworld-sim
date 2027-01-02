@@ -86,20 +86,27 @@ function ctrlMod(s,sp){try{var RC=root.RW_LINE_CONTROL;if(RC&&RC.referralMod){va
 function ctrlNoteHtml(s,sp){try{var RC=root.RW_LINE_CONTROL;if(RC&&RC.specialNoteHtml)return RC.specialNoteHtml(s,sp&&sp.track,sp&&sp.entityId,(sp&&sp.cat)?{cat:sp.cat}:null)||'';}catch(e){}return '';}
 
 /* ─────────────────────────── 직급·비용·확률 ─────────────────────────── */
-/* Lv.4~5(사장·임원)일수록 비용 효율↑ — Lv.3 1.00 · Lv.4 0.85 · Lv.5 0.70 */
+/* [B309] 후원자 직급 등급(0~2) — 구 5단계 Lv.3→0 · Lv.4→1 · Lv.5→2 를 새 사다리(기업 9 · 공공기관 8)에 비례 환산 */
+function seniorityOf(sp){
+ var lv=+((sp&&sp.level)||3);var t=tracks()[sp&&sp.track];
+ if(t&&(t.id==='corp'||t.id==='pubcorp'))return clamp((lv-3)/((t.maxLevel||5)-3)*2,0,2);
+ return Math.max(0,Math.min(3,lv-3));
+}
+/* Lv.4~5(사장·임원)일수록 비용 효율↑ — Lv.3 1.00 · Lv.4 0.85 · Lv.5 0.70 (새 사다리는 등급으로 환산) */
 function sponsorCostMult(level){var d=clamp(Math.floor(+level||3)-3,0,2);return [1.00,0.85,0.70][d];}
-function referralCost(s,sp,node){return priceOf(s,Math.round(REF_BASE*multOfDepth(depthOf(node))*sponsorCostMult(sp.level)*ctrlMod(s,sp).costMult));} /* [B282] 장악률 보정 — 실질 ×0.75 · 완전 ×0.50 */
-function parachuteCost(s,sp,node,level){return priceOf(s,Math.round(PARA_BASE*multOfDepth(depthOf(node))*(level>=2?PARA_LV2_MULT:1)*sponsorCostMult(sp.level)));}
+function sponsorCostMultSp(sp){var d=clamp(seniorityOf(sp),0,2);return 1.00-0.15*d;}
+function referralCost(s,sp,node){return priceOf(s,Math.round(REF_BASE*multOfDepth(depthOf(node))*sponsorCostMultSp(sp)*ctrlMod(s,sp).costMult));} /* [B282] 장악률 보정 — 실질 ×0.75 · 완전 ×0.50 */
+function parachuteCost(s,sp,node,level){return priceOf(s,Math.round(PARA_BASE*multOfDepth(depthOf(node))*(level>=2?PARA_LV2_MULT:1)*sponsorCostMultSp(sp)));}
 /* 합격 확률: 상급자 Lv + 후보 능력(skill) 반영 — 실패 가능 */
 function referralChance(s,sp,node){
  var skill=clamp(+node.skill||0,0,100);
  var _cadd=ctrlMod(s,sp).chanceAdd;
- return clamp(0.40+0.12*((sp.level||3)-3)+skill*0.004+_cadd,0.10,_cadd>0?0.98:0.95); /* [B282] 실질 +15%p · 완전 +30%p (장악 보정 없으면 기존 상한 0.95 그대로) */
+ return clamp(0.40+0.12*seniorityOf(sp)+skill*0.004+_cadd,0.10,_cadd>0?0.98:0.95); /* [B282] 실질 +15%p · 완전 +30%p (장악 보정 없으면 기존 상한 0.95 그대로) */
 }
 /* 비리 특채: 스펙 컷 우회 높은 성공률 (경력직 Lv.2 는 조금 낮음) */
 function parachuteChance(s,sp,node,level){
  var skill=clamp(+node.skill||0,0,100);
- return clamp(0.72+0.07*((sp.level||3)-3)-(level>=2?0.12:0)+skill*0.001,0.30,0.97);
+ return clamp(0.72+0.07*seniorityOf(sp)-(level>=2?0.12:0)+skill*0.001,0.30,0.97);
 }
 /* 적발률: 발동 직후 노출도가 높을수록 ↑ · 경력직 Lv.2 +5%p */
 function detectChance(s,pp,sp,level){
@@ -108,7 +115,7 @@ function detectChance(s,pp,sp,level){
 }
 /* 비리 특채 발동 즉시 노출도 상승분 — Lv.1 +6 · Lv.2 +10 · 후원자 Lv.4~5 +1~2 */
 function paraExposureAdd(sp,level){
- return EXP_PARA_BASE+((level>=2)?EXP_PARA_PER_LEVEL:0)+Math.max(0,(+sp.level||3)-3);
+ return EXP_PARA_BASE+((level>=2)?EXP_PARA_PER_LEVEL:0)+Math.max(0,Math.min(2,seniorityOf(sp)));
 }
 /* 직급 인덱스 → 라인 커리어 Lv(1..maxLv) 비례 환산 (상단=최고직급 기준) */
 function levelFromRank(rankIdx,topIdx,maxLv){
@@ -158,7 +165,8 @@ function playerSponsor(s){
    var rt=null;try{var L0=root.RW_LIFE;var rts=(L0&&L0.COMPANY_RANK_TRACKS)||{};rt=rts[j.rankTrackId||co.rankTrackId]||rts.standard||null;}catch(eRt){}
    var ranks=(rt&&rt.ranks)||[];
    var topIdx=(co.ceoRankIdx!=null?co.ceoRankIdx:(ranks.length?ranks.length-1:0));
-   var lv=levelFromRank(j.rankIdx||0,topIdx,(ts.corp&&ts.corp.maxLevel)||5);
+   var lv=levelFromRank(j.rankIdx||0,topIdx,(ts.corp&&ts.corp.maxLevel)||9);
+   try{var _hcT0=root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT._t;if(_hcT0&&_hcT0.corpSeatLevel&&ranks.length){var _cl=_hcT0.corpSeatLevel(j.rankIdx||0,ranks,(ts.corp&&ts.corp.maxLevel)||9);if(_cl)lv=_cl;}}catch(eHcLvC){} /* [B309] 본체 기업 직급명 → 9단계 좌석 매핑(상무·전무·부사장·사장) */
    if(lv<SPONSOR_MIN_LEVEL)return {ok:false,reason:'본체 직급이 Lv.'+lv+' — 후원자는 Lv.'+SPONSOR_MIN_LEVEL+' 이상(부장·과장급↑)만 가능'};
    var cat=null;try{var lc=LC();var cats=(lc&&lc.CORP_ENTS)||[];for(var i=0;i<cats.length&&!cat;i++){var pl=cats[i].pool||[];for(var k=0;k<pl.length;k++)if(pl[k].id===co.id){cat=cats[i].id;break;}}}catch(eCat){}
    var rk=(ranks[j.rankIdx]&&ranks[j.rankIdx].name)||('Lv.'+lv);
@@ -169,8 +177,8 @@ function playerSponsor(s){
   if(org){
    var ranks2=jobRanksOf(j.id);
    var lv2=null;/* [B286] 공공기관 본체 직급 → TO 좌석과 같은 명칭 기준 매핑(HC.pubSeatLevel) — 후원자 Lv가 TO 좌석과 일치 */
-   try{var _hcT=root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT._t;if(_hcT&&_hcT.pubSeatLevel&&ranks2.length)lv2=_hcT.pubSeatLevel(j.rankIdx||0,ranks2,(ts.pubcorp&&ts.pubcorp.maxLevel)||5);}catch(eHcLv286){}
-   if(lv2==null)lv2=levelFromRank(j.rankIdx||0,ranks2.length?ranks2.length-1:0,(ts.pubcorp&&ts.pubcorp.maxLevel)||5);
+   try{var _hcT=root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT._t;if(_hcT&&_hcT.pubSeatLevel&&ranks2.length)lv2=_hcT.pubSeatLevel(j.rankIdx||0,ranks2,(ts.pubcorp&&ts.pubcorp.maxLevel)||8);}catch(eHcLv286){}
+   if(lv2==null)lv2=levelFromRank(j.rankIdx||0,ranks2.length?ranks2.length-1:0,(ts.pubcorp&&ts.pubcorp.maxLevel)||8);
    if(lv2<SPONSOR_MIN_LEVEL)return {ok:false,reason:'본체 직급이 Lv.'+lv2+' — 후원자는 Lv.'+SPONSOR_MIN_LEVEL+' 이상(부장·과장급↑)만 가능'};
    var jid=(org.jobId!=null?org.jobId:(org.ext?null:org.id));
    var rk2=(ranks2[j.rankIdx]&&ranks2[j.rankIdx].name)||('Lv.'+lv2);
@@ -179,7 +187,7 @@ function playerSponsor(s){
   }
   if(j.id==='prosecution'){
    var ranks3=jobRanksOf('prosecution');
-   var lv3=levelFromRank(j.rankIdx||0,ranks3.length?ranks3.length-1:0,(ts.legal&&ts.legal.maxLevel)||5);
+   var lv3=levelFromRank(j.rankIdx||0,ranks3.length?ranks3.length-1:0,(ts.legal&&ts.legal.maxLevel)||7);
    if(lv3<SPONSOR_MIN_LEVEL)return {ok:false,reason:'본체 직급이 Lv.'+lv3+' — 후원자는 Lv.'+SPONSOR_MIN_LEVEL+' 이상만 가능'};
    var rk3=(ranks3[j.rankIdx]&&ranks3[j.rankIdx].name)||('Lv.'+lv3);
    return {ok:true,kind:'player',uid:'me',name:(p.name||'본체'),depth:0,level:lv3,track:'legal',entityId:null,entityName:'검찰',cat:null,kindOf:null,jobId:null,key:'p',rankName:rk3,
@@ -187,7 +195,7 @@ function playerSponsor(s){
   }
   if(j.id==='civil'&&(j.series==='foreign'||j.seriesId==='foreign')){
    var ranks4=jobRanksOf('civil');
-   var lv4=levelFromRank(j.rankIdx||0,ranks4.length?ranks4.length-1:0,(ts.diplo&&ts.diplo.maxLevel)||6);
+   var lv4=levelFromRank(j.rankIdx||0,ranks4.length?ranks4.length-1:0,(ts.diplo&&ts.diplo.maxLevel)||8);
    if(lv4<SPONSOR_MIN_LEVEL)return {ok:false,reason:'본체 직급이 Lv.'+lv4+' — 후원자는 Lv.'+SPONSOR_MIN_LEVEL+' 이상만 가능'};
    var rk4=(ranks4[j.rankIdx]&&ranks4[j.rankIdx].name)||('Lv.'+lv4);
    return {ok:true,kind:'player',uid:'me',name:(p.name||'본체'),depth:0,level:lv4,track:'diplo',entityId:null,entityName:'외교부',cat:null,kindOf:null,jobId:null,key:'p',rankName:rk4,
@@ -245,7 +253,7 @@ function listCandidates(s,pp,sp,kind){var m=_pmGet();if(m&&sp){var k='lsp.lc|'+(
 /* ─────────────────────────── 입사 처리 ─────────────────────────── */
 function mkCareer(sp,node,level,now,hireKind){
  var ts=tracks();var t=ts[sp.track];
- var c={track:sp.track,entity:null,level:level,hiredAt:now,since:now,lastSupportAt:0,lastLobbyAt:0,lobbyCount:0,riskyCount:0,scandals:0,attempts:0,perf:0,uid:node.uid,hireKind:hireKind,
+ var c={track:sp.track,entity:null,level:level,hiredAt:now,since:now,lastSupportAt:0,lastLobbyAt:0,lobbyCount:0,riskyCount:0,scandals:0,attempts:0,perf:0,uid:node.uid,hireKind:hireKind,post:'',v309:309,
   sponsoredBy:{kind:sp.kind,uid:sp.uid,name:sp.name,level:sp.level},sponsoredAt:now};
  if(t&&t.entities){
   if(t.id==='corp'){
@@ -280,8 +288,8 @@ function specialHire(s,opts){
  var level=1;
  if(kind==='parachute'){
   level=Math.floor(+opts.level||1);if(level<1)level=1;
-  if(level>MAX_SPEC_LEVEL)return fail('비리 특채는 Lv.1 신입·Lv.'+MAX_SPEC_LEVEL+' 경력직까지만 — Lv.'+ABSOLUTE_TOP_LEVEL+' 최고직급 특채는 불가합니다');
-  if(level>=ABSOLUTE_TOP_LEVEL||level>=((t.maxLevel||5)))return fail('Lv.'+ABSOLUTE_TOP_LEVEL+' 최고직급 자리는 특채로 채울 수 없습니다');
+  if(level>MAX_SPEC_LEVEL)return fail('비리 특채는 Lv.1 신입·Lv.'+MAX_SPEC_LEVEL+' 경력직까지만 — 최고직급 특채는 불가합니다');
+  if(level>=((t.maxLevel||5)))return fail('최고직급 자리는 특채로 채울 수 없습니다'); /* [B309] 최고직급 = 트랙 maxLevel(기업 9 · 공공기관 8) */
   if(level>=(sp.level||1))return fail('비리 특채 Lv.'+level+'은(는) 후원자 직급(Lv.'+sp.level+') 미만일 때만 가능합니다');
  }
  var block=candBlockReason(s,pp,sp,node,kind);

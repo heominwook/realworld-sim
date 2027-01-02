@@ -51,6 +51,7 @@ function ensureSucc(pp){
  if(!c.stats||typeof c.stats!=='object')c.stats={};
  var ks=['vacancies','filled','auto','manual','blockedTop','blockedDemote','expired'];
  for(var i=0;i<ks.length;i++)if(typeof c.stats[ks[i]]!=='number'||!isFinite(c.stats[ks[i]]))c.stats[ks[i]]=0;
+ try{migrateSeatsB309(null,pp);}catch(eMs0){} /* [B309] 빈 자리도 새 직급 사다리로 자동 마이그레이션(멱등) */
  return c;
 }
 function ensure(s){
@@ -85,11 +86,12 @@ function entityNameOf(seat){
 function seatLabel(seat){
  var t=trackOf(seat&&seat.track);if(!t)return '';
  var rk=seat.rankName||rankNameAt(seat.track,seat.level,seat.entityId);
- /* [B302] corp — 기업 id 가 있으면 저장된 구 직함(부행장/CEO)보다 업종별 직함을 우선 */
+ /* [B302] corp — 기업 id 가 있으면 저장된 구 직함(부행장/CEO)보다 업종별 직함을 우선 · [B309] 보직(post) 있으면 '직급 · 보직' */
  if(t.id==='corp'&&seat.entityId){rk=rankNameAt(seat.track,seat.level,seat.entityId)||rk;}
+ var pst=(seat&&seat.post)?(' · '+seat.post):'';
  if(t.id==='diplo')return t.icon+' 외교부 '+rk+' Lv.'+seat.level;
  if(t.id==='legal')return t.icon+' '+rk+' Lv.'+seat.level;
- return t.icon+' '+entityNameOf(seat)+' '+rk+' Lv.'+seat.level;
+ return t.icon+' '+entityNameOf(seat)+' '+rk+pst+' Lv.'+seat.level;
 }
 function careerLabelOf(node){
  try{var lc=LC();if(lc&&lc.careerLabel&&node&&node.career)return lc.careerLabel(node.career)||'';}catch(e){}
@@ -123,7 +125,7 @@ function seatOfCareer(c){
  }
  rk=(lvl>=1&&lvl<=t.maxLevel)?rankNameAt(t.id,lvl,o.entityId||null):'';
  if(!rk&&lvl>=1&&lvl<=t.maxLevel)rk=t.steps[lvl-1]||'';
- o.rankName=rk;
+ o.rankName=rk;o.post=(c.post||null);
  return o;
 }
 /* 훅으로 들어온 스냅샷(신·구 형식 모두) 정규화 */
@@ -140,14 +142,16 @@ function prevSeat(prev){
   if(!en&&eid){var e=entityOfTrack(t,eid);en=e?(e.name||eid):eid;}
   out.entityName=en||t.org||t.name;
  }else{out.entityId=null;out.entityName=null;}
- /* [B302] corp 트랙은 저장된 구 직함(부행장/CEO) 대신 업종별 직함을 다시 계산 */
- out.rankName=(t.id==='corp')?(rankNameAt(t.id,lvl,out.entityId||null)||prev.rankName||''):(prev.rankName||rankNameAt(t.id,lvl,out.entityId||null)||'');
+ /* [B302] corp 트랙은 저장된 구 직함(부행장/CEO) 대신 업종별 직함을 다시 계산 — [B309] pubcorp 도 새 8단계 직급명으로 재계산 */
+ out.rankName=(t.id==='corp'||t.id==='pubcorp')?(rankNameAt(t.id,lvl,out.entityId||null)||prev.rankName||''):(prev.rankName||rankNameAt(t.id,lvl,out.entityId||null)||'');
+ out.post=prev.post||null;
  return out;
 }
 /* 승계 실행 시 career 에 빈 자리의 실제 기업·기관을 반영 ([B277] corp=분야 cat+실제 기업 corpId / pubcorp=실제 기관 jobId) */
 function applySeatToCareer(c,node,seat,now){
  var t=trackOf(seat&&seat.track);if(!t||!c)return;
  c.track=seat.track;c.level=seat.level;c.lastPromotedAt=now;
+ c.v309=309;c.post=''; /* [B309] 승계자 — 새 직급 사다리 기준으로 보직 재배정 */
  if(node&&node.uid&&!c.uid)c.uid=node.uid;
  if(!t.entities){c.entity=null;return;}
  if(t.id==='corp'){
@@ -183,9 +187,28 @@ function findSeat(pp,seatId){
  return null;
 }
 
+/* [B309] 구세이브 빈 자리(5단계 직급) → 새 직급 사다리(corp 9단계 · pubcorp 8단계) 안전 마이그레이션 */
+function migrateSeatsB309(s,pp){
+ if(!pp||!Array.isArray(pp.vacantSeats))return 0;
+ var lc=null;try{lc=LC();}catch(e){}
+ var MC=(lc&&lc.MIG_CORP_B309)||{1:1,2:2,3:3,4:6,5:9};
+ var MP=(lc&&lc.MIG_PUB_B309)||{1:1,2:3,3:5,4:6,5:8};
+ var n=0;
+ for(var i=0;i<pp.vacantSeats.length;i++){
+  var v=pp.vacantSeats[i];if(!v||typeof v!=='object')continue;
+  if(v.v309===309)continue;
+  var lvl=Math.floor(+v.level||0);
+  if(v.track==='corp'&&MC[lvl]){v.level=MC[lvl];}
+  else if(v.track==='pubcorp'&&MP[lvl]){v.level=MP[lvl];}
+  if(v.track==='corp'||v.track==='pubcorp'){var rk=rankNameAt(v.track,v.level,v.entityId||null);if(rk)v.rankName=rk;}
+  v.legacyLevelB309=lvl;v.v309=309;n++;
+ }
+ return n;
+}
 /* ─────────────────────────── 빈 자리 정리 (유효기간 90일 · 중복/유령 방지 · 최근 20건) ─────────────────────────── */
 function prune0(s,pp){
  if(!pp||!Array.isArray(pp.vacantSeats))return;
+ try{migrateSeatsB309(s,pp);}catch(eMs){} /* [B309] 구세이브 빈 자리 직급 마이그레이션 */
  var now=(s&&s.clock)||0;var ts=TRACKS();var st=ensureSucc(pp);
  var seen={};var out=[];
  for(var i=0;i<pp.vacantSeats.length;i++){
@@ -238,7 +261,7 @@ function vacate(s,pp,node,prev,reason,extra){
  }
  st.seq++;
  var seat={id:'vs'+st.seq,track:t.id,entityId:entId,entityName:ename,cat:(t.entities?(ps.cat||null):null),kind:(t.entities?(ps.kind||null):null),jobId:(t.entities&&ps.jobId!=null?ps.jobId:null),
-  level:lvl,rankName:(t.id==='corp'?rankNameAt(t.id,lvl,entId||null):(ps.rankName||rankNameAt(t.id,lvl,entId||null))),
+  level:lvl,rankName:(t.id==='corp'||t.id==='pubcorp'?rankNameAt(t.id,lvl,entId||null):(ps.rankName||rankNameAt(t.id,lvl,entId||null))),post:(ps.post||null),v309:309,
   vacatedByUid:vid,vacatedByName:(node&&node.name)||prev.vacatedByName||'전임',
   vacatedAt:now,reason:reason||'promotion',
   rootUid:node?rootUidOf(pp,node):(prev.rootUid||null),
@@ -251,10 +274,11 @@ function vacate(s,pp,node,prev,reason,extra){
 }
 
 /* ─────────────────────────── 승계 자격·후보 ─────────────────────────── */
-/* 최고직급 1인 자리 대상인가 — Lv.5+ (트랙 최고직급이 5 미만이면 그 이하) */
+/* 최고직급 1인 자리 대상인가 — 트랙 최고직급(기업 Lv.9 대표이사·CEO / 공공기관 Lv.8 사장·기관장 / 검찰 Lv.7 검찰총장 / 외교부 Lv.8 장관, 외교부 1차관 Lv.7 포함) */
 function isTopSeatLevel(seat){
  var t=trackOf(seat&&seat.track);if(!t)return false;
- return seat.level>=TOP_SEAT_LEVEL||seat.level>=t.maxLevel;
+ if(t.id==='diplo')return seat.level>=7; /* [B309] 외교부 1차관(7)·장관(8) */
+ return seat.level>=t.maxLevel;
 }
 /* [B277] 최고직급 자리 점유자 — 실제 기업·기관 단위. engine-line-career 의 topSeatHolders(본체 재직 포함)를 그대로 존중하고,
  *  같은 자리에 같은 직급(예: 외교부 Lv.5 1차관) 재직자가 있으면 함께 차단한다. */
@@ -396,6 +420,7 @@ function giveSeat(s,uid,seatId,opts){
  }
  seat.status='filled';seat.filledByUid=node.uid;seat.filledByName=node.name;seat.filledAt=now;seat.fillMode=mode;
  st.stats.filled++;if(mode==='auto')st.stats.auto++;else st.stats.manual++;
+ try{if(node.career&&root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT.ensureCareerPost)root.RW_LINE_HEADCOUNT.ensureCareerPost(s,node,node.career);}catch(ePost309){} /* [B309] 승계 직급에 맞는 보직 1개 배정 */
  var lab=careerLabelOf(node);
  var msg='👑 자리 승계'+(mode==='auto'?'(자동)':'')+' — '+depthOf(node)+'차 '+node.name+' → '+lab+(prevLevel?(' (Lv.'+prevLevel+' → Lv.'+seat.level+')'):'')+' · 전임 '+seat.vacatedByName+'의 '+(seat.rankName||'')+' 자리';
  pushFeed(s,msg,'good');

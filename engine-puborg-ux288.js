@@ -226,8 +226,10 @@
         var cap = num(caps[L], 0); if (cap <= 0) continue;
         var used = (um3 && num(um3[L], 0)) || 0;
         all.used += used; all.cap += cap;
-        if (L >= topMin) { top.used += used; top.cap += cap; }
-        else if (midMap[L]) { mid.used += used; mid.cap += cap; }
+        /* [B309] 공공기관: 수뇌부 = 상임이사·부사장·사장(Lv.6+) · 중간간부 = 부장·차장·과장(Lv.3~5) — RC.roleOf 단일 소스 */
+        var _rl = (rc && rc.roleOf && stt.prof) ? rc.roleOf(stt.prof, L) : ((L >= topMin) ? 'top' : (midMap[L] ? 'mid' : 'low'));
+        if (_rl === 'top') { top.used += used; top.cap += cap; }
+        else if (_rl === 'mid') { mid.used += used; mid.cap += cap; }
         else { low.used += used; low.cap += cap; }
       }
       top.pct = top.cap > 0 ? Math.round(top.used * 100 / top.cap) : 0;
@@ -385,7 +387,7 @@
   /* ─────────────────────────── HTML (서버사이드 문자열 주입) ─────────────────────────── */
   function lvLabel(lv) {
     try { var hc = HC(); if (hc && hc.shortName) { var p = P(); var org0 = p && p.byId ? p.byId(p.ORGS[0].id) : null; } } catch (e) { }
-    var nm = { 1: 'Lv.1 신입사원', 2: 'Lv.2 대리', 3: 'Lv.3 과장', 4: 'Lv.4 차장·부장', 5: 'Lv.5 본부장·기관장' };
+    var nm = { 1: 'Lv.1 사원', 2: 'Lv.2 대리', 3: 'Lv.3 과장', 4: 'Lv.4 차장', 5: 'Lv.5 부장', 6: 'Lv.6 상임이사', 7: 'Lv.7 부사장', 8: 'Lv.8 사장/기관장' }; /* [B309] 8단계 직급 */
     return nm[lv] || ('Lv.' + lv);
   }
   function toolbarHtml(s) {

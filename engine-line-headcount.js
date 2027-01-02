@@ -42,11 +42,18 @@ function _koCmpB305(a,b){try{if(typeof Intl!=='undefined'&&Intl.Collator){if(!_k
 /* ─────────────────────────── 직급 표기 (TO 배지 · 정원 마감 사유) ─────────────────────────── */
 /* B281 직급 명칭 교정: 공공기관(pubcorp) 사다리 = 사원/대리 → 과장/차장 → 부장(지사장) → 본부장(지역본부장) → 사장/기관장
  *   (처장 명칭 제거 · 한국 공공기관 현실 순서) — 나머지 트랙은 기존 표기 유지, 짧은 TO 배지 이름만 별도. */
+/* [B309] 직급별 TO 짧은 이름 — 임원 직급 세분화(상무·전무·부사장·사장) · 공공기관 상임이사·부사장 · 보직(본부장·지사장)은 여기에 없다(별도 보직 TO) */
 var RANK_SHORT={
- pubcorp:{5:'사장',4:'본부장',3:'부장',2:'과장/차장',1:'사원/대리'},
- corp:{5:'CEO',4:'임원',3:'팀장',2:'대리/과장',1:'신입'},
- diplo:{6:'장관',5:'1차관',4:'국장',3:'과장',2:'사무관',1:'주무관'},
- legal:{5:'검사장',4:'지청장',3:'부장',2:'팀장',1:'수습'}
+ pubcorp:{8:'사장',7:'부사장',6:'상임이사',5:'부장',4:'차장',3:'과장',2:'대리',1:'사원'},
+ corp:{9:'CEO',8:'부사장',7:'전무',6:'상무',5:'부장',4:'차장',3:'과장',2:'대리',1:'사원'},
+ diplo:{8:'장관',7:'1차관',6:'2차관',5:'대사',4:'공사',3:'공사참사관',2:'참사관',1:'서기관'},
+ legal:{7:'검찰총장',6:'고검장',5:'검사장',4:'차장검사',3:'부장검사',2:'부부장검사',1:'평검사'}
+};
+/* [B309] 기업(corp) 업종 그룹별 직급 TO 이름 — general·bank·finance (B302 업종별 직함 교정 유지: 부행장은 은행·금융 전용) */
+var CORP_RANK_SHORT={
+ general:{1:'사원',2:'대리',3:'과장',4:'차장',5:'부장',6:'상무',7:'전무',8:'부사장',9:'CEO'},
+ bank:{1:'행원',2:'대리',3:'과장',4:'차장',5:'부장',6:'상무',7:'전무',8:'부행장',9:'행장'},
+ finance:{1:'사원',2:'대리',3:'과장',4:'차장',5:'부장',6:'상무',7:'전무',8:'부사장',9:'부행장'}
 };
 
 /* ─────────────────────────── 정원(TO) 산출 — 현실 조직 계층 기반 ─────────────────────────── */
@@ -79,16 +86,27 @@ var PUB_HQ={
 };
 /* 기업(corp) — 게임 내 실제 기업 35곳의 분야(cat)별 규모 등급 */
 var CORP_TIER={chaebol:'large',semicon:'large',auto:'large',chem:'large',bank:'large',sec:'mid',ins:'mid',amc:'small'};
+/* [B309] 기업(corp) 9단계 정원(TO) — 피라미드형: 사원→대리→과장→차장→부장→상무→전무→부사장→사장(1명 고정)
+ *   구 B281/B302 5단계 정원(100/40/20/6/1 · 60/24/12/4/1 · 30/12/8/2/1)을 그대로 계승해 임원 직급을 세분화했다:
+ *   old 팀장(20) → 과장 24 · 차장 16 · 부장 12 로 분할 (모든 하위 직급이 구 정원 이상 → 구세이브 강등 0) · old 임원(6) → 상무 6 + 전무 3 + 부사장 2 · old CEO(1) → 최고직급 1 */
 var CORP_CAPS={
- large:{5:1,4:6,3:20,2:40,1:100},
- mid:{5:1,4:4,3:12,2:24,1:60},
- small:{5:1,4:2,3:8,2:12,1:30}
+ large:{9:1,8:2,7:3,6:6,5:12,4:16,3:24,2:40,1:100},
+ mid:{9:1,8:1,7:2,6:4,5:8,4:10,3:14,2:24,1:60},
+ small:{9:1,8:1,7:1,6:2,5:4,4:6,3:8,2:12,1:30}
 };
+var CORP_HQ={large:6,mid:4,small:2};   /* 기업 본부 수(지역본부장 보직 수 = hq) */
 var CORP_TIER_LABEL={large:'대기업',mid:'중견기업',small:'중소기업'};
-/* 외교부 · 검찰 — 조직 고정 정원 */
+/* 외교부 · 검찰 — [B309] 현실 조직 고정 정원(실제 직제·정원표 기반)
+ *   · 외교부(8단계): 외교부와 그 소속기관 직제 [별표5] 대한민국재외공관 공무원 정원표(2026.3.24 개정) 등급별 정원
+ *        서기관(3~6등급) 889 = 3·4등급 332(266+46+20) + 5·6등급 557(222+274+25+36) · 참사관(7~8등급) 221 = 44+177 · 공사참사관(9등급) 126
+ *        · 공사(10~11등급) 24 = 7+17 · 대사(12~14등급) 19 = 4+2+13 · 2차관 1 · 1차관 1 · 장관 1(외교부 직제: 장관 1·차관 2)
+ *        ※ 고위공무원단 232명은 직무등급이 아닌 보직 임용(실/국장·심의관·실장급 대사) → 보직 TO(국장·실장·본부장·재외공관장)로 집계
+ *   · 검찰(7단계): 검찰청법 — 대검찰청·고등검찰청 6곳·지방검찰청 18곳·지청 42곳(대검찰청 외 각급 검찰청 명칭·위치 규정 별표 2021) · 검사정원법 시행령 별표(2019.8.13) 검찰청별 검사정원표
+ *        검찰총장 1 · 고검장 6(고등검찰청 6곳) · 검사장 18(지방검찰청 18곳) · 차장검사 24(서울중앙 3·부산/대구/인천/수원 각 2·나머지 13곳 각 1)
+ *        · 부장검사 331(별표 부장검사 합계) · 부부장검사 331(법정 직급이 아닌 2급 상당 직위 — 부장검사 정원과 같은 331석) · 평검사 1,789(별표 검사 정원 합계) */
 var FIXED_TRACK_CAPS={
- diplo:{6:1,5:1,4:4,3:12,2:24,1:48},
- legal:{5:1,4:4,3:8,2:16,1:32}
+ diplo:{8:1,7:1,6:1,5:19,4:24,3:126,2:221,1:889},
+ legal:{7:1,6:6,5:18,4:24,3:331,2:331,1:1789}
 };
 var DEFAULT_CAPS={5:1,4:4,3:12,2:24,1:60};
 var PUB_TYPE_LABEL={'공기업':'공기업','준정부기관':'준정부기관','기타공공기관':'기타공공기관'};
@@ -241,13 +259,14 @@ function revInfoOf0(s,prof){
  }catch(e){return null;}
 }
 function revMultOf(s,prof){var i=revInfoOf(s,prof);return i?i.mult:1;}
-/* 동적 정원 — corp Lv.1~Lv.4 만 매출 배율 반영 · Lv.5(최고직급)=항상 기준값(1명) · 좌석 최소 1명 */
+/* 동적 정원 — corp Lv.1~(maxLevel-1) 만 매출 배율 반영 · 최고직급(사장·대표이사·행장, Lv.9)=항상 1명 고정 · 좌석 최소 1명 */
 function capOf(s,prof,lv){
  var b=+((prof&&prof.caps)||{})[lv]||0;
  if(!b||!prof)return b;
  if(prof.track!=='corp')return b;
  lv=Math.floor(+lv||0);
- if(lv>=5||lv<=0)return b;
+ var topLv=+prof.maxLevel||9;
+ if(lv>=topLv||lv<=0)return b;
  var m=revMultOf(s,prof);
  if(m===1)return b;
  return Math.max(1,Math.round(b*m));
@@ -256,7 +275,8 @@ function baseCapOf(prof,lv){return +((prof&&prof.caps)||{})[lv]||0;}
 function capsOf0(s,prof){
  var out={};var c=(prof&&prof.caps)||{};
  var m=(prof&&prof.track==='corp')?revMultOf(s,prof):1;
- for(var k in c)if(Object.prototype.hasOwnProperty.call(c,k))out[k]=((m!==1)&&+k<5&&+k>=1)?Math.max(1,Math.round((+c[k]||0)*m)):(+c[k]||0);
+ var topLv=+((prof&&prof.maxLevel)||9);
+ for(var k in c)if(Object.prototype.hasOwnProperty.call(c,k))out[k]=((m!==1)&&+k<topLv&&+k>=1)?Math.max(1,Math.round((+c[k]||0)*m)):(+c[k]||0);
  return out;
 }
 function totalCapOf(s,prof){
@@ -267,8 +287,11 @@ function totalCapOf(s,prof){
 
 
 function capsFromHq(hq){
+ /* [B309] 공공기관 8단계 — 구 5단계(1 사장 1 · 4 본부장 hq · 3 부장 hq×2 · 2 과장/차장 hq×4 · 1 사원/대리 hq×8)를 그대로 계승:
+  *   사장 1 · 부사장 (hq≥10?2:1) · 상임이사 hq(=지역본부 수) · 부장 hq×2 · 차장 hq×3 · 과장 hq×4 · 대리 hq×6 · 사원 hq×8 */
  var h=Math.max(1,Math.floor(+hq||1));
- return {5:1,4:h,3:h*2,2:h*4,1:h*8};
+ var vice=(h>=10)?2:1;
+ return {8:1,7:vice,6:h,5:h*2,4:h*3,3:h*4,2:h*6,1:h*8};
 }
 function isRegionalAgency(org){
  try{
@@ -330,9 +353,9 @@ function profileOfIds(trackId,id,extra){
  var t=trackOf(trackId);
  if(t&&t.maxLevel)p.maxLevel=t.maxLevel;else p.maxLevel=MAXLV_DEFAULT;
  if(trackId==='diplo'){
-  var c1=FIXED_TRACK_CAPS.diplo;p.caps=copyCaps(c1);p.total=sumCaps(c1);p.name='외교부';p.kind='diplo';p.type='정부부처';p.cls='fixed';p.clsLabel='외교부 조직';p.hq=4;p.basis='외교부 본부 4국 기준';p.maxLevel=6;p.aliases=[''];p.ranks=RANK_SHORT.diplo;
+  var c1=FIXED_TRACK_CAPS.diplo;p.caps=copyCaps(c1);p.total=sumCaps(c1);p.name='외교부';p.kind='diplo';p.type='정부부처';p.cls='fixed';p.clsLabel='외교부 조직';p.hq=21;p.basis='외교부 직제(실 1·국 19·외교전략정보본부) + 재외공관 174곳 + 재외공관 공무원 정원표(2026.3.24)';p.maxLevel=8;p.aliases=[''];p.ranks=RANK_SHORT.diplo;
  }else if(trackId==='legal'){
-  var c2=FIXED_TRACK_CAPS.legal;p.caps=copyCaps(c2);p.total=sumCaps(c2);p.name='검찰';p.kind='legal';p.type='법조';p.cls='fixed';p.clsLabel='검찰 조직';p.hq=4;p.basis='지청 4곳 기준';p.aliases=[''];p.maxLevel=5;p.ranks=RANK_SHORT.legal;
+  var c2=FIXED_TRACK_CAPS.legal;p.caps=copyCaps(c2);p.total=sumCaps(c2);p.name='검찰';p.kind='legal';p.type='법조';p.cls='fixed';p.clsLabel='검찰 조직';p.hq=42;p.basis='검찰청법(고등검찰청 6곳·지방검찰청 18곳·지청 42곳) + 검사정원법 시행령 별표(2019.8.13)';p.aliases=[''];p.maxLevel=7;p.ranks=RANK_SHORT.legal;
  }else if(trackId==='pubcorp'){
   var org=pubOrgOfId(id);
   if(org){
@@ -351,10 +374,11 @@ function profileOfIds(trackId,id,extra){
   var cat=(extra&&extra.cat)||(hit&&hit.cat)||null;
   var tier=CORP_TIER[cat]||'mid';
   if(extra&&extra.cat&&CORP_TIER[extra.cat])tier=CORP_TIER[extra.cat];
-  p.kind='company';p.name=(extra&&extra.name)||(hit&&hit.name)||id;p.cls=tier;p.clsLabel=CORP_TIER_LABEL[tier]||'기업';p.hq=p.caps[4]||CORP_CAPS[tier][4];
-  p.caps=copyCaps(CORP_CAPS[tier]);p.total=sumCaps(p.caps);p.basis=(CORP_CAPS[tier][4]+'개 본부 기준');p.aliases=[id];
+  p.kind='company';p.name=(extra&&extra.name)||(hit&&hit.name)||id;p.cls=tier;p.clsLabel=CORP_TIER_LABEL[tier]||'기업';p.hq=CORP_HQ[tier]||4;
+  p.caps=copyCaps(CORP_CAPS[tier]);p.total=sumCaps(p.caps);p.basis=((CORP_HQ[tier]||4)+'개 본부 기준');p.aliases=[id];
   if(id){try{var co=(SIM()&&SIM.companyOf)?SIM.companyOf(s0State(),id):null;if(co){if(co.companyId&&p.aliases.indexOf(String(co.companyId))<0)p.aliases.push(String(co.companyId));if(co.stockId&&p.aliases.indexOf(String(co.stockId))<0)p.aliases.push(String(co.stockId));if(co.id&&p.aliases.indexOf(String(co.id))<0)p.aliases.push(String(co.id));}}catch(eA){}}
-  p.ranks=RANK_SHORT.corp;
+  var _cg='general';try{if(LC()&&LC().corpGroupOfId)_cg=LC().corpGroupOfId(id)||'general';}catch(eCg){}
+  p.ranks=CORP_RANK_SHORT[_cg]||RANK_SHORT.corp; /* [B309] 업종 그룹별 9단계 직급명 */
  }else{
   p.kind='custom';p.name=(extra&&extra.name)||id||(t?t.name:trackId);p.cls='mid';p.caps=copyCaps(DEFAULT_CAPS);p.total=sumCaps(p.caps);p.clsLabel=(t&&t.name)||trackId;p.basis='기본 4개 본부 기준';p.aliases=[id];
   p.ranks=RANK_SHORT[trackId]||null;
@@ -424,14 +448,31 @@ function levelFromRank(rankIdx,topIdx,maxLv){
  *     Lv.1 사원/대리 = 신입사원·사원·주임·대리 · Lv.2 과장/차장 = 과장·차장 · Lv.3 부장(지사장) = 부장·팀장·지사장
  *     · Lv.4 본부장(지역본부장) = 본부장·상임이사·부사장·부행장 · Lv.5 사장/기관장 = 래더 최고 직급(항상 Lv.max · 1인 자리)
  *   괄호 부가설명(예: '부장 (지사장)')은 떼고 본명으로 판정, 이름을 알 수 없으면 기존 비례 환산으로 폴백. */
+/* [B309] 공공기관 8단계 좌석 — 직급명 기준 매핑(본부장은 직급이 아닌 보직 → 상임이사(6) 좌석 + 지역본부장 보직)
+ *   최고 직급(마지막 rankIdx) = 사장/기관장(8) · 부사장(7) · 상임이사·본부장·부기관장·전무·상무(6) · 부장·팀장·지사장·실장(5) · 차장(4) · 과장(3) · 대리·주임(2) · 사원·신입·수습(1) */
 var PUB_SEAT_RULES=[
- {lv:4,re:/본부장|상임이사|부사장|부행장|부기관장|임원|전무|상무/},
- {lv:2,re:/과장|차장/},
- {lv:3,re:/부장|팀장|지사장/},
- {lv:1,re:/신입|사원|주임|수습|대리/}
+ {lv:7,re:/부사장/},
+ {lv:6,re:/상임이사|본부장|부기관장|전무|상무|이사/},
+ {lv:5,re:/부장|팀장|지사장|실장/},
+ {lv:4,re:/차장/},
+ {lv:3,re:/과장/},
+ {lv:2,re:/대리|주임/},
+ {lv:1,re:/신입|사원|수습/}
+];
+/* [B309] 기업(corp) 9단계 좌석 — 본체 직업 rank 이름 → 직급 좌석(사원1 … 상무6 전무7 부사장8 사장/대표9) */
+var CORP_SEAT_RULES=[
+ {lv:8,re:/부사장|부행장/}, /* '부사장' 이 '사장' 보다 먼저 — 부사장(8) → 사장·대표(9) */
+ {lv:9,re:/사장|대표|CEO|C-Level|회장/},
+ {lv:7,re:/전무/},
+ {lv:6,re:/상무|이사|VP/},
+ {lv:5,re:/부장|리드|매니저|디렉터|본부장|지사장|실장|파트너/},
+ {lv:4,re:/차장/},
+ {lv:3,re:/과장|시니어/},
+ {lv:2,re:/대리|어소시에이트/},
+ {lv:1,re:/인턴|주니어|스태프|주임|신입|사원|행원/}
 ];
 function pubSeatLevel(rankIdx,ranks,maxLv){
- maxLv=Math.max(1,Math.floor(+maxLv||5));
+ maxLv=Math.max(1,Math.floor(+maxLv||8));
  rankIdx=Math.max(0,Math.floor(+rankIdx||0));
  var arr=(ranks&&ranks.length)?ranks:null;
  if(arr){
@@ -441,6 +482,18 @@ function pubSeatLevel(rankIdx,ranks,maxLv){
   return levelFromRank(rankIdx,arr.length-1,maxLv);
  }
  return levelFromRank(rankIdx,0,maxLv);
+}
+function corpSeatLevel(rankIdx,ranks,maxLv){
+ maxLv=Math.max(1,Math.floor(+maxLv||9));
+ rankIdx=Math.max(0,Math.floor(+rankIdx||0));
+ var arr=(ranks&&ranks.length)?ranks:null;
+ if(arr){
+  if(rankIdx>=arr.length-1)return maxLv;
+  var nm=String((arr[rankIdx]&&arr[rankIdx].name)||'').split('(')[0].trim();
+  if(nm){for(var i=0;i<CORP_SEAT_RULES.length;i++){if(CORP_SEAT_RULES[i].re.test(nm))return Math.min(maxLv,CORP_SEAT_RULES[i].lv);}}
+  return levelFromRank(rankIdx,arr.length-1,maxLv);
+ }
+ return 1;
 }
 function jobRanksOfId(jobId){
  try{
@@ -461,7 +514,8 @@ function playerSeat0(s){
    var rt=null;try{var rts=(L.COMPANY_RANK_TRACKS)||{};rt=rts[j.rankTrackId||(co&&co.rankTrackId)]||rts.standard||null;}catch(eRt){}
    var ranks=(rt&&rt.ranks)||[];
    var topIdx=(co&&co.ceoRankIdx!=null)?co.ceoRankIdx:(ranks.length?ranks.length-1:0);
-   var lv=levelFromRank(j.rankIdx||0,topIdx,5);
+   var lv=corpSeatLevel(j.rankIdx||0,ranks,9); /* [B309] 9단계 직급명 매핑 — 상무·전무·부사장·사장(대표) */
+   if(lv<1)lv=levelFromRank(j.rankIdx||0,topIdx,9);
    var keys=[String(j.companyId)];
    if(co){['id','companyId','stockId'].forEach(function(k){if(co[k]&&keys.indexOf(String(co[k]))<0)keys.push(String(co[k]));});}
    return {track:'corp',id:String(j.companyId),level:lv,keys:keys};
@@ -469,7 +523,7 @@ function playerSeat0(s){
   var org=null;try{var lc=LC();if(lc&&lc.pubOrgOf)org=lc.pubOrgOf(j.id,true)||null;}catch(eOrg){}
   if(org){
    var ranks2=jobRanksOfId(j.id);
-   var lv2=pubSeatLevel(j.rankIdx||0,ranks2,5); /* [B286] 직급명 기준 좌석 매핑 */
+   var lv2=pubSeatLevel(j.rankIdx||0,ranks2,8); /* [B309] 8단계 직급명 기준 좌석 매핑 — 구 본부장 직급은 상임이사(6) 좌석 */
    var keys2=[String(org.id)];if(org.jobId)keys2.push(String(org.jobId));
    return {track:'pubcorp',id:String(org.id),level:lv2,keys:keys2};
   }
@@ -573,6 +627,163 @@ function shortName(prof,lv){
  var t=trackOf(prof&&prof.track);if(t&&t.steps)return t.steps[clamp(lv,1,t.maxLevel)-1]||('Lv.'+lv);
  return 'Lv.'+lv;
 }
+
+/* ═════════════════════════ [B309] 보직(Post) 별도 TO — 직급 TO 와 완전 분리(겸직 1인 1보직 · 이중 집계 0) ═════════════════════════
+ *  · 직급(Rank) = career.level (사원→…→상무→전무→부사장→사장) — 직급 TO 는 위 CORP_CAPS / capsFromHq 가 단일 소스.
+ *  · 보직(Post) = career.post (문자열 라벨 · 예: '서울본부장' · '사업부장' · '지사장' · '팀장') — 한 사람은 보직을 최대 1개(겸직)만 가진다.
+ *  · 보직 TO 는 직급 TO 와 별도 카운터다: 직급 TO 합산에 포함되지 않고, 보직이 비어 있어도 해당 직급자는 그대로 직급 TO 를 쓰고,
+ *      보직 TO 를 다 쓴 사람도 직급 TO 와는 무관하다(충돌·이중 집계 0).
+ *  · 보직 정원(단위: 기관·기업의 본부 수 hq — 공공기관 = 시·도 지역본부 수 · 기업 = 본부 N곳):
+ *      지역본부장  hq      (본부·지역본부마다 1명씩 각 1명 — 서울본부장·부산본부장 …)  [공기업 대형 hq=17 → 17개 시·도]
+ *      사업부장    기업 hq / 공공기관 max(1,ceil(hq/2))
+ *      실장        hq
+ *      지사장·지점장   각 hq        (본부당 지사·지점 2곳 — 지사장 hq + 지점장 hq = hq×2)
+ *      팀장        기업 hq×2      (공공기관은 팀장 보직 없음)
+ *  · 보직 자격(직급 → 보직 우선순위): 기업 Lv8·7 → 지역본부장·사업부장·실장 / Lv6 상무 → 사업부장·지역본부장·실장 / Lv5 부장 → 지사장·지점장·팀장 / Lv4·3 → 팀장
+ *      공공기관 Lv7 부사장 → 사업부장·실장·지역본부장 / Lv6 상임이사 → 지역본부장·사업부장·실장 / Lv5 부장 → 지사장·지점장
+ *      최고직급(기업 Lv9 CEO · 공공기관 Lv8 사장/기관장)은 직급만(보직 없음). */
+var POST_REGION_CORP=['서울','경기','인천','부산','대구','광주'];
+var POST_REGION_PUB=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+var POST_TYPES_ORDER=['지역본부장','사업부장','실장','지사장','지점장','팀장'];
+var POST_ELIG={
+ corp:{8:['지역본부장','사업부장','실장'],7:['지역본부장','사업부장','실장'],6:['사업부장','지역본부장','실장'],5:['지사장','지점장','팀장'],4:['팀장'],3:['팀장']},
+ pubcorp:{7:['사업부장','실장','지역본부장'],6:['지역본부장','사업부장','실장'],5:['지사장','지점장']},
+ /* [B309] 외교부 — 공사(4)·대사(5) 가 본부 국장·실장·본부장·재외공관장 보직 겸직 (외교부 직제 2025: 실 1·국 19·외교전략정보본부 1 / 재외공관 174곳) */
+ diplo:{5:['재외공관장','실장','국장'],4:['국장','본부장','재외공관장']},
+ /* 검찰 — 차장검사(4)·부장검사(3) 가 지청장 보직 겸직 (지청 42곳) */
+ legal:{4:['지청장'],3:['지청장']}
+};
+var POST_NAMED={'사업부장':1,'실장':1,'지사장':1,'지점장':1,'팀장':1,'국장':1,'본부장':1,'지청장':1,'재외공관장':1};
+function postTypeOfLabel(label){
+ var s=String(label==null?'':label);if(!s)return '';
+ if(POST_NAMED[s])return s;
+ if(/본부장$/.test(s))return '지역본부장';
+ return '';
+}
+var _pplan_c={};
+function postPlanOf(prof){
+ try{
+  if(!prof)return null;
+  var key=prof.key+'|'+(prof.hq||0);
+  if(_pplan_c[key])return _pplan_c[key];
+  var h=Math.max(1,Math.floor(+prof.hq||1));
+  var defs=[];
+  if(prof.track==='diplo'){
+   /* [B309] 외교부 보직 TO — 실장 1(기획조정실) · 국장 19 · 본부장 1(외교전략정보본부) · 재외공관장 174(대사관 122·총영사관 46·대표부 5) */
+   defs.push({type:'실장',cap:1,labels:['실장']});
+   defs.push({type:'국장',cap:19,labels:['국장']});
+   defs.push({type:'본부장',cap:1,labels:['본부장']});
+   defs.push({type:'재외공관장',cap:174,labels:['재외공관장']});
+  }else if(prof.track==='legal'){
+   /* [B309] 검찰 보직 TO — 지청장 42곳(대검찰청 외 각급 검찰청 명칭·위치 규정 별표 2021: 지청 42개) */
+   defs.push({type:'지청장',cap:42,labels:['지청장']});
+  }else if(prof.track==='corp'){
+   var labels=[];for(var i=0;i<h&&i<POST_REGION_CORP.length;i++)labels.push(POST_REGION_CORP[i]+'본부장');
+   defs.push({type:'지역본부장',cap:labels.length,labels:labels});
+   defs.push({type:'사업부장',cap:h,labels:['사업부장']});
+   defs.push({type:'실장',cap:h,labels:['실장']});
+   defs.push({type:'지사장',cap:h,labels:['지사장']});
+   defs.push({type:'지점장',cap:h,labels:['지점장']});
+   defs.push({type:'팀장',cap:h*2,labels:['팀장']});
+  }else if(prof.track==='pubcorp'){
+   var labels2=[];for(var j=0;j<h&&j<POST_REGION_PUB.length;j++)labels2.push(POST_REGION_PUB[j]+'본부장');
+   defs.push({type:'지역본부장',cap:labels2.length,labels:labels2});
+   defs.push({type:'사업부장',cap:Math.max(1,Math.ceil(h/2)),labels:['사업부장']});
+   defs.push({type:'실장',cap:h,labels:['실장']});
+   defs.push({type:'지사장',cap:h,labels:['지사장']});
+   defs.push({type:'지점장',cap:h,labels:['지점장']});
+  }else{return null;}
+  var plan={key:key,track:prof.track,hq:h,defs:defs,byType:{},elig:POST_ELIG[prof.track]||{}};
+  for(var d=0;d<defs.length;d++)plan.byType[defs[d].type]=defs[d];
+  _pplan_c[key]=plan;return plan;
+ }catch(e){return null;}
+}
+function _postCounts(s,prof,excludeUid){
+ var counts={};var pp=s&&s.proxyPol;
+ if(!pp||!pp.nodes||!prof)return counts;
+ for(var uid in pp.nodes){
+  if(uid===excludeUid)continue;
+  var nd=pp.nodes[uid];var c=nd&&nd.career;if(!c||!c.post||c.track!==prof.track)continue;
+  if(!careerMatchesProfile(c,prof))continue;
+  var lb=String(c.post);counts[lb]=(counts[lb]||0)+1;
+ }
+ return counts;
+}
+/* 보직 하나(라벨) 사용 현원 — excludeUid 제외 */
+function postLabelUsed(s,prof,label,excludeUid){var ct=_postCounts(s,prof,excludeUid);return +ct[String(label)]||0;}
+/* 보직 종류별 TO 사용량 {used,cap} */
+function postTypeUsage(s,prof,type,excludeUid){
+ var plan=postPlanOf(prof);if(!plan)return {used:0,cap:0};
+ var def=plan.byType[type];if(!def)return {used:0,cap:0};
+ var ct=_postCounts(s,prof,excludeUid);var used=0;
+ for(var i=0;i<def.labels.length;i++)used+=(+ct[def.labels[i]]||0);
+ return {used:used,cap:def.cap};
+}
+/* 보직 TO 전체 줄 데이터 — [{type,used,cap,labels?,taken?}] */
+function postUsageOf(s,prof,excludeUid){
+ var plan=postPlanOf(prof);if(!plan)return [];
+ var ct=_postCounts(s,prof,excludeUid);var out=[];
+ for(var i=0;i<plan.defs.length;i++){
+  var def=plan.defs[i];var used=0;var taken={};
+  for(var j=0;j<def.labels.length;j++){var u=(+ct[def.labels[j]]||0);used+=u;if(u>0)taken[def.labels[j]]=u;}
+  out.push({type:def.type,used:used,cap:def.cap,multi:def.labels.length>1,labels:def.labels,taken:taken});
+ }
+ return out;
+}
+function postTotalOf(s,prof,excludeUid){var a=postUsageOf(s,prof,excludeUid);var u=0,c=0;for(var i=0;i<a.length;i++){u+=a[i].used;c+=a[i].cap;}return {used:u,cap:c};}
+/* 보직 배정/재배정 — 직급(level)에 맞는 보직 1개를 빈 보직 TO 안에서 결정적으로 배정. 직급 TO 와 무관. */
+function ensureCareerPost(s,node,c){
+ try{
+  if(!c||!c.track)return '';
+  var prof=refFromCareer(s,c);if(!prof)return '';
+  var plan=postPlanOf(prof);if(!plan)return '';
+  var lv=Math.floor(+c.level||1);
+  var pref=plan.elig[lv]||[];
+  var cur=String(c.post||'');
+  if(cur){
+   var ct=postTypeOfLabel(cur);
+   if(pref.indexOf(ct)>=0&&plan.byType[ct]){
+    /* 현 보직이 이 직급에서 허용 → 다른 사람과 중복만 아니면 유지(자기 자신은 제외하고 카운트) */
+    var def0=plan.byType[ct];var cnt0=_postCounts(s,prof,node?node.uid:null);var u0=+cnt0[cur]||0;
+    var capL=(def0.labels.length>1)?1:def0.cap;
+    if(u0<capL)return cur;
+   }
+   c.post='';
+  }
+  if(!pref.length)return '';
+  var counts=_postCounts(s,prof,node?node.uid:null);
+  for(var i=0;i<pref.length;i++){
+   var ty=pref[i];var def=plan.byType[ty];if(!def||def.cap<=0)continue;
+   if(def.labels.length>1){for(var j=0;j<def.labels.length;j++){var lb=def.labels[j];if(!(+counts[lb]||0)){c.post=lb;return lb;}}}
+   else{var lb2=def.labels[0];if((+counts[lb2]||0)<def.cap){c.post=lb2;return lb2;}}
+  }
+  return '';
+ }catch(e){return '';}
+}
+/* 전 노드 보직 정합 1회 패스 — 이미 보직이 있으면 유지(변경 0), 없는 자격자만 채운다 */
+function reconcilePosts(s,pp){
+ var out={assigned:0,checked:0};
+ try{
+  if(!s||!pp||!pp.nodes)return out;
+  var us=[];for(var uid in pp.nodes){var nd=pp.nodes[uid];if(nd&&nd.career&&nd.career.track)us.push(uid);}
+  us.sort(function(a,b){var A=pp.nodes[a],B=pp.nodes[b];return ((A.depth||1)-(B.depth||1))||(String(a)<String(b)?-1:(String(a)>String(b)?1:0));});
+  for(var i=0;i<us.length;i++){var n2=pp.nodes[us[i]];out.checked++;var had=n2.career.post||'';var got=ensureCareerPost(s,n2,n2.career);if(got&&got!==had)out.assigned++;}
+ }catch(e){}
+ return out;
+}
+/* 보직 TO 줄 HTML — 예: 🧑‍💼 보직 TO — 지역본부장 1/6 · 사업부장 1/6 · 실장 0/6 · 지사장 2/6 · 지점장 1/6 · 팀장 3/12 (보직 8/42) */
+function postLineHtml(s,prof,opts){
+ try{
+  if(!prof)return '';
+  var arr=postUsageOf(s,prof);if(!arr.length)return '';
+  var u=0,c=0,parts=[];
+  for(var i=0;i<arr.length;i++){var a=arr[i];u+=a.used;c+=a.cap;
+   parts.push('<span class="hc-pb'+(a.used>=a.cap&&a.cap>0?' hc-pb-full':'')+'" data-hc-post-type="'+esc(a.type)+'" data-hc-post-used="'+a.used+'" data-hc-post-cap="'+a.cap+'">'+esc(a.type)+' '+a.used+'/'+a.cap+'</span>');
+  }
+  return '<div class="hc-post" data-hc-post="1" data-hc-post-total-used="'+u+'" data-hc-post-total-cap="'+c+'"><span class="hc-post-t">🧑‍💼 보직 TO</span> <span data-hc-post-sum="1">보직 '+u+'/'+c+'</span> · '+parts.join(' · ')+'<span class="hc-post-note">직급 TO 와 별도 · 1인 1보직 겸직</span></div>';
+ }catch(e){return '';}
+}
+
 /* 정원 마감 사유 — 예: '정원 마감 (본부장 17/17명)' */
 function blockReason(s,c,lv,excludeUid){
  try{
@@ -701,6 +912,13 @@ function injectCss(){
    '.px-card .hc-rev{display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:10px;line-height:1.4;font-weight:700;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere;word-break:break-word;margin:2px 0 0 0}'+
    '.px-card .hc-rev.hc-rev-up{color:#4ade80}'+
    '.px-card .hc-rev.hc-rev-down{color:#fbbf24}'+
+   '.px-card .hc-post{display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:10px;line-height:1.45;font-weight:700;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere;word-break:break-word;margin:3px 0 0 0;padding:3px 5px;border:1px dashed var(--fill,#2a2f3a);border-radius:7px}'+
+   '.px-card .hc-post-t{font-weight:800;color:var(--fg,#e5e7eb)}'+
+   '.px-card .hc-pb{display:inline-block;max-width:100%;white-space:nowrap;font-size:9.5px;padding:0 4px;border-radius:5px;background:rgba(255,255,255,.04);border:1px solid var(--fill,#2a2f3a);margin:1px 0}'+
+   '.px-card .hc-pb.hc-pb-full{color:#ff8a8a;border-color:#7a3030;font-weight:800}'+
+   '.px-card .hc-post-note{display:block;font-size:9.5px;font-weight:600;color:var(--quiet,#9aa3b2);margin-top:1px}'+
+   '.pbo-row .hc-post{display:block;font-size:10px;line-height:1.45;font-weight:700;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere;word-break:break-word;margin:2px 0 0 0}'+
+   '.pbo-row .hc-pb{display:inline-block;font-size:9.5px;padding:0 4px;border-radius:5px;background:rgba(255,255,255,.04);border:1px solid var(--fill,#2a2f3a);margin:1px 0}'+
    '.px-card .hc-over-note{display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:10px;line-height:1.4;font-weight:800;color:#fbbf24;overflow-wrap:anywhere;word-break:break-word;margin:2px 0 0 0}'+
    '.pbo-row .hc-b.hc-over{color:#1a1200;background:#fbbf24;border-color:#b8860b;font-weight:800}'+
    '.pbo-row .hc-rev{display:block;font-size:10px;line-height:1.4;font-weight:700;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere;word-break:break-word;margin:2px 0 0 0}'+
@@ -745,7 +963,7 @@ function lineHtml(s,prof,opts){
  var mult=rv?rv.mult:1;
  for(var lv=maxLv;lv>=1;lv--){
   var bcap=+prof.caps[lv]||0;if(bcap<=0)continue;
-  var cap=(mult!==1&&lv<5)?Math.max(1,Math.round(bcap*mult)):bcap;
+  var cap=(mult!==1&&lv<maxLv)?Math.max(1,Math.round(bcap*mult)):bcap;
   var u=usageOf(s,prof,lv,opts.excludeUid||null,cap);
   totU+=u.used;totC+=cap;
   var over=u.used>cap;var full=u.used>=cap;
@@ -757,13 +975,14 @@ function lineHtml(s,prof,opts){
  if(anyOver)h+='<span class="hc-over-note" data-hc-over-note="1">⚠️ 정원 초과 — 신규 충원 중단 (기존 심복 유지)</span>'; /* [B302] 매출 감소로 정원 축소돼도 해고 없음 */
  if(opts.basis!==false)h+='<span class="hc-basis">'+esc(basisText(prof))+'</span>';
  if(rv)h+=revLineOf(rv); /* [B302] 매출 연동 배율/증감 표시 — 예: 📈 매출 기준 ×1.38 · 정원 확대 (정원 ×1.15) */
+ if(opts.post!==false)h+=postLineHtml(s,prof); /* [B309] 보직(Post) 별도 TO — 직급 TO 와 분리된 별도 줄 */
  h+='</div>';
  return h;
 }
 function basisText(prof){
  if(!prof)return '';
- if(prof.track==='pubcorp')return '🏢 '+prof.name+' · '+(prof.clsLabel||'공공기관')+' · '+prof.basis+' — 본사 1 + 본부당 지사·지점 2 + 지사당 과장/차장 2 + 팀당 사원/대리 2';
- if(prof.track==='corp')return '🏢 '+prof.name+' · '+(prof.clsLabel||'기업')+' · 본부 '+prof.hq+'곳 기준';
+ if(prof.track==='pubcorp')return '🏢 '+prof.name+' · '+(prof.clsLabel||'공공기관')+' · '+prof.basis+' — 본사 1 + 지역본부마다 지역본부장 1 + 본부당 지사·지점 2곳 · 출처: 기획재정부 공공기관 지정현황(2026)·기관별 지역본부 구조';
+ if(prof.track==='corp')return '🏢 '+prof.name+' · '+(prof.clsLabel||'기업')+' · 지역본부 '+prof.hq+'곳 기준(대기업 6·중견 4·중소 2) — 본부마다 지역본부장 1 + 본부당 지사·지점 2곳';
  if(prof.track==='diplo')return '🌐 외교부 · '+prof.basis;
  if(prof.track==='legal')return '⚖️ 검찰 · '+prof.basis;
  return (prof.clsLabel||prof.track)+' · '+prof.basis;
@@ -846,8 +1065,9 @@ function panelSectionHtml(s){
   var st=ensureHC(pp);
   var h='<details class="hc-sec" id="hc281-sec" data-hc-sec="1" open><summary class="hc-sum"><span>🧮 기관·기업별 직급 정원(TO)</span><span class="tag" data-hc-org-n="'+arr.length+'">'+arr.length+'곳</span><span class="tag" data-hc-stats="1">승진·취업·특채 차단 '+(st.stats.blocked||0)+'</span></summary><div class="hc-body">';
   h+='<div class="hc-note">모든 기업·공공기관은 직급마다 고정 정원(TO)이 있습니다 — 공공기관은 <b>본사 1곳(사장 1)</b> + <b>시·도 지역본부</b>(본부당 본부장 1) + <b>산하 지사·지점</b>(부장/지사장) 구조로 산출. 정원이 차면 승진·취업·특채가 <b>정원 마감</b>으로 차단됩니다(본체 재직자 포함).</div>';
-  h+='<div class="hc-note" data-hc-map286="1">🧭 좌석 5단계 ↔ 직급: <b>Lv.1</b> 사원/대리(신입사원·사원·대리) · <b>Lv.2</b> 과장/차장(과장·차장) · <b>Lv.3</b> 부장(지사장) · <b>Lv.4</b> 본부장(지역본부장)·상임이사 · <b>Lv.5</b> 사장(기관장) — 본체 재직 직급도 같은 이름의 좌석으로 집계됩니다.</div>';
-  h+='<div class="hc-note" data-hc-rev-note="1">📈 기업(corp) 정원은 <b>기업 연매출</b>에 연동됩니다 — 기준 매출 대비 실질 배율에 따라 Lv.1~Lv.4 가 자동 스케일(×0.70~×2.00) · <b>Lv.5 대표/행장·대표는 항상 1명 고정</b> · 매출이 줄어 정원이 줄어도 기존 심복은 해고하지 않고 <b>초과(신규 충원 중단)</b>으로 표시합니다.</div>';
+  h+='<div class="hc-note" data-hc-map286="1">🧭 [B309] 직급 사다리 — <b>기업</b>: 사원→대리→과장→차장→부장→<b>상무→전무→부사장</b>→대표이사/CEO (은행: 행원→…→부행장→행장 · 금융: …→부사장→부행장/대표) · <b>공공기관</b>: 사원→대리→과장→차장→부장→<b>상임이사→부사장</b>→사장/기관장. <b>본부장·지사장·지점장·사업부장·실장·팀장은 직급이 아닌 보직(겸직)</b> — 본체 재직 직급도 같은 이름의 좌석으로 집계됩니다.</div>';
+  h+='<div class="hc-note" data-hc-post-note="1">🧑‍💼 <b>보직(Post) TO</b> 는 직급 TO 와 <b>별도</b>입니다 — <b>지역본부장</b>(시·도 본부 수만큼 각 1명: 서울본부장·부산본부장 …) · <b>사업부장·실장</b> · <b>지사장·지점장</b>(본부당 지사·지점 2곳, 각 1명) · <b>팀장</b> — 해당 직급자가 <b>1인 1보직 겸직</b>하며, 보직 TO 는 직급 TO 합계에 포함되지 않습니다(이중 집계 0).</div>';
+  h+='<div class="hc-note" data-hc-rev-note="1">📈 기업(corp) 정원은 <b>기업 연매출</b>에 연동됩니다 — 기준 매출 대비 실질 배율에 따라 최고직급(Lv.9 대표이사/CEO·행장)을 뺀 <b>Lv.1~Lv.8</b> 이 자동 스케일(×0.70~×2.00) · <b>최고직급 사장·대표이사·행장은 항상 1명 고정</b> · 매출이 줄어 정원이 줄어도 기존 심복은 해고하지 않고 <b>초과(신규 충원 중단)</b>으로 표시합니다.</div>';
   if(st.stats.demoted||st.stats.overflow)h+='<div class="hc-note" data-hc-reconcile="1">🧮 구세이브 정원 정합 — 하위 직급 안전 조정 '+st.stats.demoted+'건'+(st.stats.overflow?(' · 정원 외(toOverflow) '+st.stats.overflow+'명'):'')+' · 삭제 0명</div>';
   for(var i=0;i<arr.length;i++){
    var g=arr[i];var prof=g.prof;
@@ -939,7 +1159,8 @@ function wrapPubOrgs(){
 /* ─────────────────────────── API ─────────────────────────── */
 var API={
  v:VERSION,VERSION:VERSION,DAY_MIN:DAY_MIN,
- RANK_SHORT:RANK_SHORT,PUB_HQ:PUB_HQ,CORP_TIER:CORP_TIER,CORP_CAPS:CORP_CAPS,FIXED_TRACK_CAPS:FIXED_TRACK_CAPS,DEFAULT_CAPS:DEFAULT_CAPS,
+ RANK_SHORT:RANK_SHORT,CORP_RANK_SHORT:CORP_RANK_SHORT,PUB_HQ:PUB_HQ,CORP_TIER:CORP_TIER,CORP_CAPS:CORP_CAPS,CORP_HQ:CORP_HQ,FIXED_TRACK_CAPS:FIXED_TRACK_CAPS,DEFAULT_CAPS:DEFAULT_CAPS,
+ /* [B309] 보직(Post) 별도 TO */ POST_REGION_CORP:POST_REGION_CORP,POST_REGION_PUB:POST_REGION_PUB,POST_ELIG:POST_ELIG,postTypeOfLabel:postTypeOfLabel,postPlanOf:postPlanOf,postLabelUsed:postLabelUsed,postTypeUsage:postTypeUsage,postUsageOf:postUsageOf,postTotalOf:postTotalOf,ensureCareerPost:ensureCareerPost,reconcilePosts:reconcilePosts,postLineHtml:postLineHtml,
  entityKey:entityKey,profileOf:function(trackId,id,extra){return profileOfIds(trackId,id,extra);},
  profileOfCareer:function(s,c){if(!c)return null;var m=_pmGet();if(m&&c.uid){var k='hc.pfc|'+c.uid;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];var r=refFromCareer(s,c);m[k]=r;return r;}return refFromCareer(s,c);},
  seatCapOf:seatCapOf,totalSeatCap:totalSeatCap,shortName:shortName,
@@ -950,7 +1171,7 @@ var API={
  /* [B302] 매출 연동 동적 정원 */
  REV_BANDS:REV_BANDS,REV_PERCAP:REV_PERCAP,REV_SCALE_FLOOR:REV_SCALE_FLOOR,REV_SCALE_CAP:REV_SCALE_CAP,
  corpRevOf:corpRevOf,revInfoOf:revInfoOf,revMultOf:revMultOf,capOf:capOf,baseCapOf:baseCapOf,capsOf:capsOf,totalCapOf:totalCapOf,revStateOf:revStateOf,
- _t:{revPriceIndex:_revPriceIndex,revPhaseMult:_revPhaseMult,revSectorFactor:_revSectorFactor,revPerCap:_revPerCap,revLineHtml:revLineHtml,capsFromHq:capsFromHq,hqOfPubOrg:hqOfPubOrg,isRegionalAgency:isRegionalAgency,levelFromRank:levelFromRank,pubSeatLevel:pubSeatLevel,careerMatchesProfile:careerMatchesProfile,injectPubDir:injectPubDir,injectPickModal:injectPickModal}
+ _t:{revPriceIndex:_revPriceIndex,revPhaseMult:_revPhaseMult,revSectorFactor:_revSectorFactor,revPerCap:_revPerCap,revLineHtml:revLineHtml,capsFromHq:capsFromHq,hqOfPubOrg:hqOfPubOrg,isRegionalAgency:isRegionalAgency,levelFromRank:levelFromRank,pubSeatLevel:pubSeatLevel,corpSeatLevel:corpSeatLevel,careerMatchesProfile:careerMatchesProfile,injectPubDir:injectPubDir,injectPickModal:injectPickModal}
 };
 root.RW_LINE_HEADCOUNT=API;
 try{wrapPubOrgs();}catch(eW){}

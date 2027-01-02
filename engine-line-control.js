@@ -29,8 +29,25 @@
 var VERSION='b282-1.0.0';
 var DAY_MIN=1440;
 var CYCLE_DAYS=30;              /* 월간 점검 주기(30일) */
-var TOP_MIN_LEVEL=4;            /* 수뇌부 = Lv.5 + Lv.4 (Lv.6 이상도 수뇌부 합산) */
+var TOP_MIN_LEVEL=4;            /* 수뇌부 = Lv.5 + Lv.4 (Lv.6 이상도 수뇌부 합산) — 외교부·검찰 */
 var MID_LEVELS={2:1,3:1};       /* 중간간부 = Lv.3 + Lv.2 */
+/* [B309] 기업·공공기관 장악률 분모 — 직급별 TO(새 사다리) 기준:
+ *   수뇌부 = 임원 직급(기업 상무·전무·부사장·사장 / 공공기관 상임이사·부사장·사장) → Lv.6 이상
+ *   중간간부 = 부장·차장·과장 (Lv.5·4·3) · 말단 = 대리·사원(행원) (Lv.2·1) */
+var CORP_TOP_MIN_LEVEL=6, CORP_MID_LEVELS={3:1,4:1,5:1};
+var PUB_TOP_MIN_LEVEL=6, PUB_MID_LEVELS={3:1,4:1,5:1};
+/* [B309] 외교부 8단계: 수뇌부 = 대사(5)·2차관(6)·1차관(7)·장관(8) · 중간간부 = 참사관(2)·공사참사관(3)·공사(4) · 말단 = 서기관(1) */
+var DIPLO_TOP_MIN_LEVEL=5, DIPLO_MID_LEVELS={2:1,3:1,4:1};
+/* [B309] 검찰 7단계: 수뇌부 = 차장검사(4)·검사장(5)·고검장(6)·검찰총장(7) · 중간간부 = 부부장검사(2)·부장검사(3) · 말단 = 평검사(1) */
+var LEGAL_TOP_MIN_LEVEL=4, LEGAL_MID_LEVELS={2:1,3:1};
+function roleOf(prof,lv){
+ var tr=prof&&prof.track;lv=Math.floor(+lv||0);
+ if(tr==='corp'){if(lv>=CORP_TOP_MIN_LEVEL)return 'top';if(CORP_MID_LEVELS[lv])return 'mid';return 'low';}
+ if(tr==='pubcorp'){if(lv>=PUB_TOP_MIN_LEVEL)return 'top';if(PUB_MID_LEVELS[lv])return 'mid';return 'low';}
+ if(tr==='diplo'){if(lv>=DIPLO_TOP_MIN_LEVEL)return 'top';if(DIPLO_MID_LEVELS[lv])return 'mid';return 'low';}
+ if(tr==='legal'){if(lv>=LEGAL_TOP_MIN_LEVEL)return 'top';if(LEGAL_MID_LEVELS[lv])return 'mid';return 'low';}
+ if(lv>=TOP_MIN_LEVEL)return 'top';if(MID_LEVELS[lv])return 'mid';return 'low';
+}
 var MID_PCT_MIN=70;             /* 완전 장악 — 중간간부 70%↑ */
 var ALL_PCT_MIN=30;             /* 영향력 — 전체 30%↑ */
 
@@ -124,9 +141,9 @@ function ratesOf(s,prof){
   var u=hc.usageOf(s,prof,lv,null,cap)||{used:0};
   var used=+u.used||0;
   all.used+=used;all.cap+=cap;
-  if(lv>=TOP_MIN_LEVEL){top.used+=used;top.cap+=cap;}
-  else if(MID_LEVELS[lv]){mid.used+=used;mid.cap+=cap;}
-  else{low.used+=used;low.cap+=cap;}
+   if(roleOf(prof,lv)==='top'){top.used+=used;top.cap+=cap;}
+  else if(roleOf(prof,lv)==='mid'){mid.used+=used;mid.cap+=cap;}
+  else if(roleOf(prof,lv)==='low'){low.used+=used;low.cap+=cap;}
  }
  top.pct=pctOf(top.used,top.cap);mid.pct=pctOf(mid.used,mid.cap);all.pct=pctOf(all.used,all.cap);low.pct=pctOf(low.used,low.cap);
  return {top:top,mid:mid,low:low,all:all,maxLevel:maxLv};
@@ -324,8 +341,8 @@ function gaugeRowHtml(key,label,part,thr,stage){
 function effectText(ctl){
  if(ctl.stage==='full')return '👑 효과: 🤝 추천 특채 비용 −50% · 성공률 +30%p · 🕵️ 비리 특채 적발 ×0.55 · 내부 감사·징계 방어↑ · 발주·수의계약 +12%p · B278 승계 최우선권';
  if(ctl.stage==='substantial')return '🔑 효과: 🤝 추천 특채 비용 −25% · 성공률 +15%p · 발주·수의계약 우대 +5%p · B278 빈 자리 우선 노출';
- if(ctl.stage==='influence')return '🟡 영향력 — 수뇌부(Lv.5·4) 과반을 넘으면 실질 장악 (현재 효과 없음)';
- return '미장악 — 수뇌부(Lv.5·4) 과반 → 실질 장악 · 중간간부(Lv.3·2) 70%↑ → 완전 장악';
+ if(ctl.stage==='influence')return '🟡 영향력 — 수뇌부(임원: 상무·전무·부사장·사장 / 상임이사·부사장·사장) 과반을 넘으면 실질 장악 (현재 효과 없음)';
+ return '미장악 — 수뇌부(임원) 과반 → 실질 장악 · 중간간부(부장·차장·과장) 70%↑ → 완전 장악';
 }
 function riskText(ctl){
  if(ctl.stage==='full')return '⚠️ 리스크: 노출도 월 +1.0 · 외부 압박(국정감사·검찰·공정위) 적발 시 노출 +10 · 연쇄 수사';
@@ -379,6 +396,7 @@ function bannerSummaryHtml(s){
 var API={
  v:VERSION,VERSION:VERSION,DAY_MIN:DAY_MIN,CYCLE_DAYS:CYCLE_DAYS,
  TOP_MIN_LEVEL:TOP_MIN_LEVEL,MID_PCT_MIN:MID_PCT_MIN,ALL_PCT_MIN:ALL_PCT_MIN,MID_LEVELS:MID_LEVELS,
+ CORP_TOP_MIN_LEVEL:CORP_TOP_MIN_LEVEL,CORP_MID_LEVELS:CORP_MID_LEVELS,PUB_TOP_MIN_LEVEL:PUB_TOP_MIN_LEVEL,PUB_MID_LEVELS:PUB_MID_LEVELS,DIPLO_TOP_MIN_LEVEL:DIPLO_TOP_MIN_LEVEL,DIPLO_MID_LEVELS:DIPLO_MID_LEVELS,LEGAL_TOP_MIN_LEVEL:LEGAL_TOP_MIN_LEVEL,LEGAL_MID_LEVELS:LEGAL_MID_LEVELS,roleOf:roleOf,
  STAGES:STAGES,EFFECTS:EFFECTS,
  REF_COST_SUB:EFFECTS.substantial.refCostMult,REF_COST_FULL:EFFECTS.full.refCostMult,
  REF_CHANCE_SUB:EFFECTS.substantial.refChanceAdd,REF_CHANCE_FULL:EFFECTS.full.refChanceAdd,
