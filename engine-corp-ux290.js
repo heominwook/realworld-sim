@@ -245,7 +245,7 @@
 
     var topMin = (rc && rc.TOP_MIN_LEVEL) || 4, midMap = (rc && rc.MID_LEVELS) || { 2: 1, 3: 1 };
     for (var i = 0; i < COS.length; i++) {
-      var co = COS[i], caps = co.caps, maxLv = co.maxLevel;
+      var co = COS[i], caps = (hc && hc.capsOf && co.prof) ? hc.capsOf(s, co.prof) : co.caps, maxLv = co.maxLevel; /* [B302] 매출 연동 동적 정원 */
       var um3 = use[co.id];
       var top = { used: 0, cap: 0 }, mid = { used: 0, cap: 0 }, low = { used: 0, cap: 0 }, all = { used: 0, cap: 0 };
       for (var L = 1; L <= maxLv; L++) {
@@ -426,6 +426,7 @@
     var lv = snap.targetLv; var nm = rankOf(co, lv);
     var l1;
     if (rec.free) l1 = '<div class="ux290-l1" data-ux290-head="1"><b>🟢 ' + esc(nm) + ' ' + rec.used + '/' + rec.cap + '</b> · 여유 ' + rec.open + '석</div>';
+    else if (rec.cap > 0 && rec.used > rec.cap) l1 = '<div class="ux290-l1" data-ux290-head="1" data-ux290-over="1"><b class="ux290-closed">🔴 정원 초과 — ' + esc(nm) + ' ' + rec.used + '/' + rec.cap + ' · 신규 충원 중단</b></div>'; /* [B302] 매출 감소로 정원 축소 — 기존 인원 유지 */
     else l1 = '<div class="ux290-l1" data-ux290-head="1"><b class="ux290-closed">🔴 정원 마감 — ' + esc(nm) + ' ' + rec.used + '/' + rec.cap + '</b></div>';
     var l2 = '<div class="ux290-l2" data-ux290-ctl="1">' + controlText(rec, rc) + '</div>';
     var l3;

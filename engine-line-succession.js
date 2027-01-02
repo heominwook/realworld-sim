@@ -65,7 +65,7 @@ function autoEnabled(pp){
 /* ─────────────────────────── 트랙·기업·직위 라벨 ([B277] 실제 기업·기관 단위) ─────────────────────────── */
 function trackOf(id){var ts=TRACKS();return ts[id]||null;}
 function entityOfTrack(t,id){var es=t&&t.entities;if(!es||!id)return null;for(var i=0;i<es.length;i++)if(es[i].id===id)return es[i];return null;}
-function rankNameAt(trackId,level){var t=trackOf(trackId);if(!t)return '';return t.steps[clamp(level,1,t.maxLevel)-1]||'';}
+function rankNameAt(trackId,level,entityId){var t=trackOf(trackId);if(!t)return '';/* [B302] corp 트랙은 업종별 직함(대표이사/CEO · 행장/대표 · 부행장/대표) */try{var lc=LC();if(lc&&lc.rankNameFor)return lc.rankNameFor(trackId,entityId==null?null:entityId,level)||'';}catch(e){}return t.steps[clamp(level,1,t.maxLevel)-1]||'';}
 function entityRefOfCareer(c){
  try{var lc=LC();if(lc&&lc.entityRef&&c)return lc.entityRef(c)||null;}catch(e){}
  return null;
@@ -80,7 +80,9 @@ function entityNameOf(seat){
 }
 function seatLabel(seat){
  var t=trackOf(seat&&seat.track);if(!t)return '';
- var rk=seat.rankName||rankNameAt(seat.track,seat.level);
+ var rk=seat.rankName||rankNameAt(seat.track,seat.level,seat.entityId);
+ /* [B302] corp — 기업 id 가 있으면 저장된 구 직함(부행장/CEO)보다 업종별 직함을 우선 */
+ if(t.id==='corp'&&seat.entityId){rk=rankNameAt(seat.track,seat.level,seat.entityId)||rk;}
  if(t.id==='diplo')return t.icon+' 외교부 '+rk+' Lv.'+seat.level;
  if(t.id==='legal')return t.icon+' '+rk+' Lv.'+seat.level;
  return t.icon+' '+entityNameOf(seat)+' '+rk+' Lv.'+seat.level;
@@ -109,13 +111,16 @@ function seatOfCareer(c){
  if(!c||!c.track)return null;
  var t=trackOf(c.track);if(!t)return null;
  var lvl=Math.floor(+c.level||0);
- var rk=(lvl>=1&&lvl<=t.maxLevel)?(t.steps[lvl-1]||''):'';
- var o={track:t.id,level:c.level,rankName:rk,entity:c.entity||null,entityId:null,entityName:null,cat:c.cat||null,kind:c.corpKind||null,jobId:(c.jobId!=null?c.jobId:null)};
+ var rk='';
+ var o={track:t.id,level:c.level,rankName:'',entity:c.entity||null,entityId:null,entityName:null,cat:c.cat||null,kind:c.corpKind||null,jobId:(c.jobId!=null?c.jobId:null)};
  if(t.entities){
   var ref=entityRefOfCareer(c);
   if(ref&&ref.id){o.entityId=ref.id;o.entityName=ref.name||null;o.cat=ref.cat||o.cat;o.kind=ref.kind||o.kind;if(ref.jobId!=null)o.jobId=ref.jobId;}
   else{o.entityId=c.corpId||c.entity||null;o.entityName=c.corpName||null;}
  }
+ rk=(lvl>=1&&lvl<=t.maxLevel)?rankNameAt(t.id,lvl,o.entityId||null):'';
+ if(!rk&&lvl>=1&&lvl<=t.maxLevel)rk=t.steps[lvl-1]||'';
+ o.rankName=rk;
  return o;
 }
 /* 훅으로 들어온 스냅샷(신·구 형식 모두) 정규화 */
@@ -123,7 +128,7 @@ function prevSeat(prev){
  if(!prev||!prev.track)return null;
  var t=trackOf(prev.track);if(!t)return null;
  var lvl=Math.floor(+prev.level||0);if(lvl<1||lvl>t.maxLevel)return null;
- var out={track:t.id,level:lvl,rankName:prev.rankName||rankNameAt(t.id,lvl)||'',entityId:null,entityName:null,cat:prev.cat||null,kind:prev.kind||null,jobId:(prev.jobId!=null?prev.jobId:null),entity:prev.entity||null};
+ var out={track:t.id,level:lvl,rankName:'',entityId:null,entityName:null,cat:prev.cat||null,kind:prev.kind||null,jobId:(prev.jobId!=null?prev.jobId:null),entity:prev.entity||null};
  if(t.entities){
   var eid=prev.entityId||prev.corpId||prev.entity||null;
   out.entityId=eid;
@@ -132,6 +137,8 @@ function prevSeat(prev){
   if(!en&&eid){var e=entityOfTrack(t,eid);en=e?(e.name||eid):eid;}
   out.entityName=en||t.org||t.name;
  }else{out.entityId=null;out.entityName=null;}
+ /* [B302] corp 트랙은 저장된 구 직함(부행장/CEO) 대신 업종별 직함을 다시 계산 */
+ out.rankName=(t.id==='corp')?(rankNameAt(t.id,lvl,out.entityId||null)||prev.rankName||''):(prev.rankName||rankNameAt(t.id,lvl,out.entityId||null)||'');
  return out;
 }
 /* 승계 실행 시 career 에 빈 자리의 실제 기업·기관을 반영 ([B277] corp=분야 cat+실제 기업 corpId / pubcorp=실제 기관 jobId) */
@@ -223,7 +230,7 @@ function vacate(s,pp,node,prev,reason,extra){
  }
  st.seq++;
  var seat={id:'vs'+st.seq,track:t.id,entityId:entId,entityName:ename,cat:(t.entities?(ps.cat||null):null),kind:(t.entities?(ps.kind||null):null),jobId:(t.entities&&ps.jobId!=null?ps.jobId:null),
-  level:lvl,rankName:ps.rankName||rankNameAt(t.id,lvl),
+  level:lvl,rankName:(t.id==='corp'?rankNameAt(t.id,lvl,entId||null):(ps.rankName||rankNameAt(t.id,lvl,entId||null))),
   vacatedByUid:vid,vacatedByName:(node&&node.name)||prev.vacatedByName||'전임',
   vacatedAt:now,reason:reason||'promotion',
   rootUid:node?rootUidOf(pp,node):(prev.rootUid||null),

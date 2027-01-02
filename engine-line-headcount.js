@@ -89,6 +89,179 @@ var FIXED_TRACK_CAPS={
 var DEFAULT_CAPS={5:1,4:4,3:12,2:24,1:60};
 var PUB_TYPE_LABEL={'공기업':'공기업','준정부기관':'준정부기관','기타공공기관':'기타공공기관'};
 
+/* ─────────────────────────── [B302] 매출 연동 동적 정원(TO) — corp 트랙 전용 ───────────────────────────
+ * 기존 고정 정원(CORP_CAPS)은 '기준 정원(base TO)'으로 그대로 두고, 기업의 연매출이 기준 매출 대비 얼마인지에 따라
+ * Lv.1~Lv.4 정원을 계단식 배율로 스케일한다. Lv.5(CEO·행장/대표·부행장/대표·사장/기관장)는 항상 1명 고정.
+ *   · 상장 기업: financialsOf(s, stockId).revenue — 게임 내 연매출(시총·실적 사이클·CEO·영토 효과로 변동)
+ *   · 비상장 기업: 직원수 × 업종 1인당 매출 × 물가 × 경기국면 × 업종 기울기 × 업종 매출 지수(상장 동종사 실질 매출 배율 중위값) — 게임 내 상장사 1인당 매출 분포로 보정한 추정
+ *   · 기준 매출 = 그 기업을 처음 관측한 시점의 연매출 — 세이브 s.lc302.base[key] 에 1회 기록(구세이브는 자동 초기화 = ×1.00)
+ *   · 배율(ratio) = 실질·국면중립 매출 배율 = (현재÷기준) × (기준÷현재 물가) × (기준÷현재 국면계수) × (기준÷현재 업종기울기)
+ *        → 물가·호횣/불황 국면·업종 틸트만으로 정원이 넓리거나 줄지 않는다. 기업·업종의 실제 성장/위축만 반영.
+ *   · 배율 구간표 REV_BANDS (하한 ×0.70 ~ 상한 ×2.00) — 밖으로는 안 나감(폭주·0명 방지 · 모든 좌석 최소 1명)
+ *   · 매출이 줄어 정원이 줄어도 기존 심복은 해고·강등하지 않는다(정원 초과 표시 + 신규 충원/승진만 차단).
+ *   · 이 모듈은 어떤 현금도 만들거나 쓰지 않는다(Δcash 0 · 원장 0). */
+var REV_BANDS=[
+ {min:3.00,mult:2.00,dir:'up',label:'정원 대폭 확대'},
+ {min:2.00,mult:1.50,dir:'up',label:'정원 확대'},
+ {min:1.50,mult:1.30,dir:'up',label:'정원 확대'},
+ {min:1.20,mult:1.15,dir:'up',label:'정원 확대'},
+ {min:0.80,mult:1.00,dir:'same',label:'기준 정원'},
+ {min:0.60,mult:0.90,dir:'down',label:'정원 축소'},
+ {min:0.40,mult:0.80,dir:'down',label:'정원 축소'},
+ {min:0.00,mult:0.70,dir:'down',label:'정원 대폭 축소'}
+];
+var REV_SCALE_FLOOR=0.70, REV_SCALE_CAP=2.00;
+/* 비상장 기업 추정 연매출 1인당 매출(원) — 게임 내 상장사 연매출÷직원수 분포(반도체 0.28~0.48억 · IT 0.56억 · 자동차 0.68억 · 금융지주 0.99~2.10억)에 맞춘 값 */
+var REV_PERCAP={
+ semi:45000000, it:55000000, auto:65000000, battery:60000000, energy:90000000,
+ bank:100000000, ibank:120000000, holding:120000000, securities:90000000, life:130000000, nonlife:110000000, am:150000000
+};
+var REV_PERCAP_DEFAULT=60000000;
+var REV_SECTOR_ALIAS={finance:'금융',semi:'반도체',auto:'자동차',it:'인터넷',energy:'에너지'};
+function _revPriceIndex(s){try{var sim=SIM();return (sim&&sim.priceIndexOf)?(sim.priceIndexOf(s)||1):1;}catch(e){return 1;}}
+function _revPhaseMult(s){try{var sim=SIM();var ph=(sim&&sim.macroPhaseDef)?sim.macroPhaseDef(s):null;return 1+(((ph&&ph.revMult)||1)-1)*0.9;}catch(e){return 1;}}
+function _revSectorFactor(s,co){
+ try{
+  var key=(co&&REV_SECTOR_ALIAS[co.industryId||''])||null;if(!key)return 1;
+  var sim=SIM();var ph=(sim&&sim.macroPhaseDef)?sim.macroPhaseDef(s):null;var id=ph&&ph.id;
+  var tilt=((root.RW_LIFE||{}).MACRO_SECTOR_TILT||{})[id];tilt=(tilt&&tilt[key])||0;
+  return 1+tilt*90;
+ }catch(e){return 1;}
+}
+function _revPerCap(co){
+ if(!co)return REV_PERCAP_DEFAULT;
+ var fs=co.finSub||'';if(fs&&REV_PERCAP[fs])return REV_PERCAP[fs];
+ if(co.industryId==='finance')return REV_PERCAP.holding;
+ var ind=co.industryId||'';if(ind&&REV_PERCAP[ind])return REV_PERCAP[ind];
+ return REV_PERCAP_DEFAULT;
+}
+/* 업종 상장 동종사 id 목록(정적 캐시 — companyIndex 기반) · 업종에 상장사가 없으면 상장 기업 전체로 폴백 */
+var _peerMap302=null;
+function _corpPeerIds(s,indId){
+ try{
+  if(!_peerMap302){
+   var m={},lc=LC(),sim=SIM();
+   if(lc&&lc.CORP_ENTS&&sim&&sim.companyOf&&s){
+    for(var i=0;i<lc.CORP_ENTS.length;i++){var pl=lc.CORP_ENTS[i].pool||[];for(var j=0;j<pl.length;j++){var co=null;try{co=sim.companyOf(s,pl[j].id);}catch(e){}if(!co)continue;var ind=String(co.industryId||'');(m[ind]=m[ind]||[]).push(pl[j].id);}}
+   }
+   _peerMap302=m;
+  }
+  if(indId&&_peerMap302[indId]&&_peerMap302[indId].length)return _peerMap302[indId];
+  var all=[];for(var k in _peerMap302)all=all.concat(_peerMap302[k]);
+  return all;
+ }catch(e){return [];}
+}
+/* 업종 매출 지수 — 같은 업종의 상장 기업들의 실질(물가·국면 중립) 매출 배율 중위값 → 비상장 기업 추정 매출에 연동
+ *   성능: 같은 상태·같은 시각(clock) 안에서는 업종별 결과를 메모(재계산 0) — 렌더 1회에 수십 번 불려도 반복 연산 0 */
+var _peerBusy302=false;
+var _peerMemo302=(typeof WeakMap!=='undefined')?new WeakMap():null;
+function _peerIdxOf(s,indId){
+ if(_peerBusy302)return 1;
+ try{
+  var sim=SIM();if(!sim||!s)return 1;
+  var memo=null;var ck=indId||'*';
+  if(_peerMemo302){memo=_peerMemo302.get(s)||null;if(memo&&memo.clock===(s.clock||0)&&memo.by&&memo.by[ck]!=null)return memo.by[ck];}
+  _peerBusy302=true;
+  var ids=_corpPeerIds(s,indId);if(!ids||!ids.length)return 1;
+  var ratioOf=function(id){try{var listed=false;var co=null;try{co=sim.companyOf?sim.companyOf(s,id):null;}catch(eC){}if(co&&co.isListed&&co.stockId)listed=true;else if(s.stocks&&s.stocks[id]&&!s.stocks[id].delisted)listed=true;if(!listed)return null;var p=profileOfIds('corp',id);var rv=revInfoOf(s,p);return (rv&&isFinite(rv.ratio)&&rv.ratio>0)?rv.ratio:null;}catch(e){return null;}};
+  var arr=[],i,r;
+  for(i=0;i<ids.length;i++){r=ratioOf(ids[i]);if(r!=null)arr.push(r);}
+  if(!arr.length){var all=[];for(var k in _peerMap302)all=all.concat(_peerMap302[k]);for(i=0;i<all.length;i++){r=ratioOf(all[i]);if(r!=null)arr.push(r);}}
+  if(!arr.length)return 1;
+  arr.sort(function(a,b){return a-b;});
+  var mid=Math.floor(arr.length/2);var med=(arr.length%2)?arr[mid]:(arr[mid-1]+arr[mid])/2;
+  var out=(isFinite(med)&&med>0)?Math.round(med*10000)/10000:1;
+  if(_peerMemo302){if(!memo||memo.clock!==(s.clock||0)){memo={clock:(s.clock||0),by:{}};_peerMemo302.set(s,memo);}memo.by[ck]=out;}
+  return out;
+ }catch(e){return 1;}
+ finally{_peerBusy302=false;}
+}
+/* 기업 연매출(원) — 상장 기업은 게임 재무 수치, 비상장 기업은 추정 */
+function corpRevOf(s,prof){
+ try{
+  if(!s||!prof||prof.track!=='corp')return null;
+  var sim=SIM();if(!sim)return null;
+  var id=String(prof.id||'');if(!id)return null;
+  var co=null;try{if(sim.companyOf)co=sim.companyOf(s,id);}catch(eCo){}
+  var stockId=null;
+  if(co&&co.isListed&&co.stockId)stockId=String(co.stockId);
+  else if(!co&&s.stocks&&s.stocks[id]&&!s.stocks[id].delisted)stockId=id;
+  if(stockId&&sim.financialsOf){
+   try{var f=sim.financialsOf(s,stockId);if(f&&f.revenue>0)return {rev:+f.revenue,src:'listed',stockId:stockId,sectorFactor:1+(+f.sectorTilt||0)*90,quarter:(f.quarter&&f.quarter.revenue)||Math.round(f.revenue/4)};}catch(eF){}
+  }
+  var emp=(co&&+co.employees)||0;
+  if(emp>0){
+   var per=_revPerCap(co);var pi=_revPriceIndex(s);var pr=_revPhaseMult(s);var sf=_revSectorFactor(s,co);
+   var peer=_peerIdxOf(s,co.industryId);   /* [B302] 비상장 기업 — 업종 상장사 매출 지수 연동 */
+   var rev=Math.max(1,Math.round(emp*per*pi*pr*sf*peer));
+   return {rev:rev,src:'est',employees:emp,perCap:per,phaseRev:pr,sectorFactor:sf,peerIdx:peer,quarter:Math.round(rev/4)};
+  }
+ }catch(e){}
+ return null;
+}
+/* 세이브 상태 — 기준 매출(기업별 1회 기록) · 구세이브 호환 */
+function revStateOf(s){
+ try{
+  if(!s||typeof s!=='object')return null;
+  if(!s.lc302||typeof s.lc302!=='object')s.lc302={v:302,base:{}};
+  var st=s.lc302;st.v=302;
+  if(!st.base||typeof st.base!=='object')st.base={};
+  return st;
+ }catch(e){return null;}
+}
+/* 매출 연동 배율 정보 — {ratio(실질 매출 배율), mult(정원 배율), dir, label, text, rev, baseRev, src ...} — corp 전용(그 외 null)
+ *   ratio = (현재 연매출 ÷ 기준 연매출) ÷ (현재 물가 ÷ 기준 물가) × (기준 국면계수 ÷ 현재 국면계수) × (기준 업종기울기 ÷ 현재 업종기울기)
+ *   → 물가·호횣/불황 국면·업종 틸트만으로 정원이 넓리거나 줄지 않는다(실질·국면중립). 기업·업종의 실제 성장/위축만 반영. */
+function revInfoOf(s,prof){
+ try{
+  if(!s||!prof||prof.track!=='corp')return null;
+  var cur=corpRevOf(s,prof);if(!cur||!(cur.rev>0))return null;
+  var pi=_revPriceIndex(s)||1;
+  var phase=_revPhaseMult(s)||1;
+  var sf=+cur.sectorFactor||1;
+  var st=revStateOf(s);
+  var b=(st&&st.base)?st.base[prof.key]:null;
+  if(!b||!(b.rev>0)||!(b.pi>0)){b={rev:cur.rev,pi:pi,ph:phase,sf:sf,at:(s.clock||0)};if(st)st.base[prof.key]=b;}
+  var ratio=((cur.rev/b.rev)*(b.pi/pi)*((b.ph||phase)/phase)*((b.sf||sf)/sf));
+  if(!isFinite(ratio)||ratio<=0)ratio=1;
+  ratio=Math.round(ratio*100)/100;
+  var band=REV_BANDS[REV_BANDS.length-1];
+  for(var i=0;i<REV_BANDS.length;i++){if(ratio>=REV_BANDS[i].min-1e-9){band=REV_BANDS[i];break;}}
+  var mult=clamp(band.mult,REV_SCALE_FLOOR,REV_SCALE_CAP);
+  var dir=band.dir||(mult>1?'up':(mult<1?'down':'same'));
+  var ratioTxt=ratio.toFixed(2);
+  var label=(dir==='up'?'정원 확대':(dir==='down'?'정원 축소':'기준 정원'));
+  var bandLabel=band.label||label;
+  var text='매출 기준 ×'+ratioTxt+' · '+bandLabel+' (정원 ×'+mult.toFixed(2)+')';
+  return {key:prof.key,rev:cur.rev,src:cur.src,quarter:cur.quarter||0,baseRev:b.rev,basePi:b.pi,phase:phase,basePhase:(b.ph||phase),pi:pi,ratio:ratio,ratioTxt:ratioTxt,mult:mult,dir:dir,label:bandLabel,text:text,bandMin:band.min};
+ }catch(e){return null;}
+}
+function revMultOf(s,prof){var i=revInfoOf(s,prof);return i?i.mult:1;}
+/* 동적 정원 — corp Lv.1~Lv.4 만 매출 배율 반영 · Lv.5(최고직급)=항상 기준값(1명) · 좌석 최소 1명 */
+function capOf(s,prof,lv){
+ var b=+((prof&&prof.caps)||{})[lv]||0;
+ if(!b||!prof)return b;
+ if(prof.track!=='corp')return b;
+ lv=Math.floor(+lv||0);
+ if(lv>=5||lv<=0)return b;
+ var m=revMultOf(s,prof);
+ if(m===1)return b;
+ return Math.max(1,Math.round(b*m));
+}
+function baseCapOf(prof,lv){return +((prof&&prof.caps)||{})[lv]||0;}
+function capsOf(s,prof){
+ var out={};var c=(prof&&prof.caps)||{};
+ var m=(prof&&prof.track==='corp')?revMultOf(s,prof):1;
+ for(var k in c)if(Object.prototype.hasOwnProperty.call(c,k))out[k]=((m!==1)&&+k<5&&+k>=1)?Math.max(1,Math.round((+c[k]||0)*m)):(+c[k]||0);
+ return out;
+}
+function totalCapOf(s,prof){
+ var t=0;var c=capsOf(s,prof);
+ for(var k in c)if(Object.prototype.hasOwnProperty.call(c,k))t+=c[k];
+ return t;
+}
+
+
 function capsFromHq(hq){
  var h=Math.max(1,Math.floor(+hq||1));
  return {5:1,4:h,3:h*2,2:h*4,1:h*8};
@@ -319,10 +492,10 @@ function careerMatchesProfile(c,prof){
  if(id===prof.id)return true;
  return prof.aliases.indexOf(id)>=0;
 }
-function usageOf(s,prof,lv,excludeUid){
- var out={used:0,self:false,nodes:[],cap:0,closed:false};
+function usageOf(s,prof,lv,excludeUid,capOverride){
+ var out={used:0,self:false,nodes:[],cap:0,baseCap:0,closed:false,over:false,overBy:0};
  if(!prof)return out;
- var cap=+prof.caps[lv]||0;out.cap=cap;
+ var cap=(capOverride!=null)?(+capOverride||0):capOf(s,prof,lv);out.cap=cap;out.baseCap=+prof.caps[lv]||0; /* [B302] 동적 정원(매출 연동) */
  var pp=s&&s.proxyPol;
  if(pp&&pp.nodes){
   for(var uid in pp.nodes){
@@ -343,6 +516,8 @@ function usageOf(s,prof,lv,excludeUid){
   }
   if(hit){out.self=true;out.used++;}
  }
+ out.over=cap>0&&out.used>cap;      /* [B302] 매출 감소로 정원이 줄어 기존 인원이 초과 — 강제 해고 없음(표시만) */
+ out.overBy=out.over?(out.used-cap):0;
  out.closed=out.used>=cap&&cap>0;
  return out;
 }
@@ -358,8 +533,9 @@ function blockReason(s,c,lv,excludeUid){
   var t=trackOf(c.track);if(!t)return '';
   lv=Math.floor(+lv||0);if(lv<1||lv>(t.maxLevel||5))return '';
   var prof=refFromCareer(s,c);if(!prof)return '';
-  var cap=+prof.caps[lv]||0;if(cap<=0)return '';
+  var cap=capOf(s,prof,lv);if(cap<=0)return '';
   var u=usageOf(s,prof,lv,excludeUid);
+  if(u.used>cap)return '정원 초과 ('+shortName(prof,lv)+' '+u.used+'/'+cap+'명 · 신규 충원 중단)';
   if(u.used>=cap)return '정원 마감 ('+shortName(prof,lv)+' '+u.used+'/'+cap+'명)';
   return '';
  }catch(e){return '';}
@@ -380,7 +556,7 @@ function probeForEntity(trackId,entityId,name,cat,jobId){
 function blockReasonFor(s,trackId,entityId,lv,excludeUid){
  return blockReason(s,probeForEntity(trackId,entityId),lv,excludeUid);
 }
-function capOf(prof,lv){return +prof.caps[lv]||0;}
+/* [B302] 구세이브 정합(reconcile)은 기준 정원(base TO)으로만 판정 — 매출 감소로 동적 정원이 줄어도 기존 심복을 강등/해고하지 않는다(초과 표시만) */
 
 /* ─────────────────────────── 상태(구세이브 호환) ─────────────────────────── */
 function ensureHC(pp){
@@ -423,7 +599,7 @@ function reconcileAllLineSeats(s,pp){
    /* 최고직급(Lv.max)은 기존 B277 normalizeTopSeats 가 이미 처리 — 여기선 Lv.4~1 만 정합 */
    for(var lv=maxLv-1;lv>=1;lv--){
     var arr=gr.byLv[lv];if(!arr||!arr.length)continue;
-    var cap=capOf(prof2,lv);if(cap<=0)continue;
+    var cap=baseCapOf(prof2,lv);if(cap<=0)continue;
     var room=cap-(pLv===lv?1:0);if(room<0)room=0;
     if(arr.length<=room)continue;
     arr.sort(function(a,b){
@@ -437,7 +613,7 @@ function reconcileAllLineSeats(s,pp){
      var x=excess[i];out.excess++;
      var target=0;
      for(var lv2=lv-1;lv2>=1;lv2--){
-      var cap2=capOf(prof2,lv2);if(cap2<=0)continue;
+      var cap2=baseCapOf(prof2,lv2);if(cap2<=0)continue;
       var used2=(gr.byLv[lv2]?gr.byLv[lv2].length:0)+(pLv===lv2?1:0);
       if(used2<cap2){target=lv2;break;}
      }
@@ -474,6 +650,14 @@ function injectCss(){
    '.px-card .px-chips .hc-line{flex:1 1 100%;order:99;padding:4px 6px;border:1px dashed var(--fill,#2a2f3a);border-radius:8px;background:rgba(255,255,255,.02)}'+
    '.px-card .hc-b{display:inline-block;max-width:100%;white-space:nowrap;font-size:10px;padding:0 4px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid var(--fill,#2a2f3a);margin:1px 0}'+
    '.px-card .hc-b.hc-full{color:#ff8a8a;border-color:#7a3030;font-weight:800}'+
+   '.px-card .hc-b.hc-over{color:#1a1200;background:#fbbf24;border-color:#b8860b;font-weight:800}'+
+   '.px-card .hc-rev{display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:10px;line-height:1.4;font-weight:700;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere;word-break:break-word;margin:2px 0 0 0}'+
+   '.px-card .hc-rev.hc-rev-up{color:#4ade80}'+
+   '.px-card .hc-rev.hc-rev-down{color:#fbbf24}'+
+   '.px-card .hc-over-note{display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:10px;line-height:1.4;font-weight:800;color:#fbbf24;overflow-wrap:anywhere;word-break:break-word;margin:2px 0 0 0}'+
+   '.pbo-row .hc-b.hc-over{color:#1a1200;background:#fbbf24;border-color:#b8860b;font-weight:800}'+
+   '.pbo-row .hc-rev{display:block;font-size:10px;line-height:1.4;font-weight:700;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere;word-break:break-word;margin:2px 0 0 0}'+
+   '.pbo-row .hc-over-note{display:block;font-size:10px;line-height:1.4;font-weight:800;color:#fbbf24;overflow-wrap:anywhere;word-break:break-word;margin:2px 0 0 0}'+
    '.px-card .hc-tot{font-weight:800;color:var(--fg,#e5e7eb)}'+
    '.px-card .hc-basis{display:block;font-size:10px;line-height:1.35;color:var(--quiet,#9aa3b2);overflow-wrap:anywhere;margin:2px 0 0 0}'+
    '.px-card .hc-sec{display:block;width:100%;max-width:100%;box-sizing:border-box;border:1px solid var(--fill,#2a2f3a);border-radius:10px;padding:5px 7px;margin:5px 0 6px;font-size:11px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word}'+
@@ -491,21 +675,41 @@ function injectCss(){
   document.head.appendChild(st);
  }catch(e){}
 }
+function revLineOf(rv){
+ try{
+  if(!rv)return '';
+  var icon=(rv.dir==='up'?'📈':(rv.dir==='down'?'📉':'📊'));
+  return '<span class="hc-rev hc-rev-'+esc(rv.dir)+'" data-hc-rev="1" data-hc-rev-src="'+esc(rv.src)+'" data-hc-rev-ratio="'+rv.ratioTxt+'" data-hc-rev-mult="'+rv.mult.toFixed(2)+'" data-hc-rev-dir="'+esc(rv.dir)+'">'+icon+' '+esc(rv.text)+'</span>';
+ }catch(e){return '';}
+}
+function revLineHtml(s,prof){
+ try{
+  if(!prof||prof.track!=='corp')return '';
+  return revLineOf(revInfoOf(s,prof));
+ }catch(e){return '';}
+}
 function lineHtml(s,prof,opts){
  opts=opts||{};
  if(!prof)return '';
  var maxLv=prof.maxLevel||5;
- var parts=[],totU=0,totC=0;
+ var parts=[],totU=0,totC=0,anyOver=false;
+ /* [B302] 매출 배율 1회 계산 후 모든 직급에 재사용(렌더 성능) */
+ var rv=(prof.track==='corp')?revInfoOf(s,prof):null;
+ var mult=rv?rv.mult:1;
  for(var lv=maxLv;lv>=1;lv--){
-  var cap=capOf(prof,lv);if(cap<=0)continue;
-  var u=usageOf(s,prof,lv,opts.excludeUid||null);
+  var bcap=+prof.caps[lv]||0;if(bcap<=0)continue;
+  var cap=(mult!==1&&lv<5)?Math.max(1,Math.round(bcap*mult)):bcap;
+  var u=usageOf(s,prof,lv,opts.excludeUid||null,cap);
   totU+=u.used;totC+=cap;
-  var full=u.used>=cap;
-  parts.push('<span class="hc-b'+(full?' hc-full':'')+'" data-hc-lv="'+lv+'" data-hc-used="'+u.used+'" data-hc-cap="'+cap+'"'+(full?' title="정원 마감"':'')+'>'+esc(shortName(prof,lv))+' '+u.used+'/'+cap+'</span>');
+  var over=u.used>cap;var full=u.used>=cap;
+  if(over)anyOver=true;
+  parts.push('<span class="hc-b'+(over?' hc-over':(full?' hc-full':''))+'" data-hc-lv="'+lv+'" data-hc-used="'+u.used+'" data-hc-cap="'+cap+'"'+(over?' data-hc-over="1"':'')+(full?(over?' title="정원 초과 — 신규 충원 중단"':' title="정원 마감"'):'')+'>'+esc(shortName(prof,lv))+' '+u.used+'/'+cap+(over?' 초과':'')+'</span>');
  }
  var h='<div class="hc-line" data-hc-line="'+esc(prof.key)+'"'+(opts.attr||'')+'>';
  h+='<span class="hc-tot" data-hc-total="1" data-hc-used="'+totU+'" data-hc-cap="'+totC+'">총원 '+totU+'/'+totC+'명</span> · '+parts.join(' · ');
+ if(anyOver)h+='<span class="hc-over-note" data-hc-over-note="1">⚠️ 정원 초과 — 신규 충원 중단 (기존 심복 유지)</span>'; /* [B302] 매출 감소로 정원 축소돼도 해고 없음 */
  if(opts.basis!==false)h+='<span class="hc-basis">'+esc(basisText(prof))+'</span>';
+ if(rv)h+=revLineOf(rv); /* [B302] 매출 연동 배율/증감 표시 — 예: 📈 매출 기준 ×1.38 · 정원 확대 (정원 ×1.15) */
  h+='</div>';
  return h;
 }
@@ -592,6 +796,7 @@ function panelSectionHtml(s){
   var h='<details class="hc-sec" id="hc281-sec" data-hc-sec="1" open><summary class="hc-sum"><span>🧮 기관·기업별 직급 정원(TO)</span><span class="tag" data-hc-org-n="'+arr.length+'">'+arr.length+'곳</span><span class="tag" data-hc-stats="1">승진·취업·특채 차단 '+(st.stats.blocked||0)+'</span></summary><div class="hc-body">';
   h+='<div class="hc-note">모든 기업·공공기관은 직급마다 고정 정원(TO)이 있습니다 — 공공기관은 <b>본사 1곳(사장 1)</b> + <b>시·도 지역본부</b>(본부당 본부장 1) + <b>산하 지사·지점</b>(부장/지사장) 구조로 산출. 정원이 차면 승진·취업·특채가 <b>정원 마감</b>으로 차단됩니다(본체 재직자 포함).</div>';
   h+='<div class="hc-note" data-hc-map286="1">🧭 좌석 5단계 ↔ 직급: <b>Lv.1</b> 사원/대리(신입사원·사원·대리) · <b>Lv.2</b> 과장/차장(과장·차장) · <b>Lv.3</b> 부장(지사장) · <b>Lv.4</b> 본부장(지역본부장)·상임이사 · <b>Lv.5</b> 사장(기관장) — 본체 재직 직급도 같은 이름의 좌석으로 집계됩니다.</div>';
+  h+='<div class="hc-note" data-hc-rev-note="1">📈 기업(corp) 정원은 <b>기업 연매출</b>에 연동됩니다 — 기준 매출 대비 실질 배율에 따라 Lv.1~Lv.4 가 자동 스케일(×0.70~×2.00) · <b>Lv.5 대표/행장·대표는 항상 1명 고정</b> · 매출이 줄어 정원이 줄어도 기존 심복은 해고하지 않고 <b>초과(신규 충원 중단)</b>으로 표시합니다.</div>';
   if(st.stats.demoted||st.stats.overflow)h+='<div class="hc-note" data-hc-reconcile="1">🧮 구세이브 정원 정합 — 하위 직급 안전 조정 '+st.stats.demoted+'건'+(st.stats.overflow?(' · 정원 외(toOverflow) '+st.stats.overflow+'명'):'')+' · 삭제 0명</div>';
   for(var i=0;i<arr.length;i++){
    var g=arr[i];var prof=g.prof;
@@ -615,6 +820,7 @@ function nodeBlockHtml(s,pp,node,nextLv){
   if(lv<1)return '';
   var u=usageOf(s,prof,lv,node.uid);
   if(!(u.cap>0)||u.used<u.cap)return '';
+  if(u.used>u.cap)return '🚫 정원 초과 ('+shortName(prof,lv)+' '+u.used+'/'+u.cap+'명 · 신규 충원 중단)'; /* [B302] 매출 감소로 정원 축소 */
   return '🚫 정원 마감 ('+shortName(prof,lv)+' '+u.used+'/'+u.cap+'명)';
  }catch(e){return '';}
 }
@@ -690,7 +896,10 @@ var API={
  ensureHC:ensureHC,bumpStat:bumpStat,reconcileAllLineSeats:reconcileAllLineSeats,
  lineHtml:lineHtml,nodeLineHtml:nodeLineHtml,lineFor:lineFor,revBadgeHtml:revBadgeHtml,panelSectionHtml:panelSectionHtml,panelHtml:panelSectionHtml,nodeBlockHtml:nodeBlockHtml,
  injectCss:injectCss,basisText:basisText,collectProfiles:collectProfiles,
- _t:{capsFromHq:capsFromHq,hqOfPubOrg:hqOfPubOrg,isRegionalAgency:isRegionalAgency,levelFromRank:levelFromRank,pubSeatLevel:pubSeatLevel,careerMatchesProfile:careerMatchesProfile,injectPubDir:injectPubDir,injectPickModal:injectPickModal}
+ /* [B302] 매출 연동 동적 정원 */
+ REV_BANDS:REV_BANDS,REV_PERCAP:REV_PERCAP,REV_SCALE_FLOOR:REV_SCALE_FLOOR,REV_SCALE_CAP:REV_SCALE_CAP,
+ corpRevOf:corpRevOf,revInfoOf:revInfoOf,revMultOf:revMultOf,capOf:capOf,baseCapOf:baseCapOf,capsOf:capsOf,totalCapOf:totalCapOf,revStateOf:revStateOf,
+ _t:{revPriceIndex:_revPriceIndex,revPhaseMult:_revPhaseMult,revSectorFactor:_revSectorFactor,revPerCap:_revPerCap,revLineHtml:revLineHtml,capsFromHq:capsFromHq,hqOfPubOrg:hqOfPubOrg,isRegionalAgency:isRegionalAgency,levelFromRank:levelFromRank,pubSeatLevel:pubSeatLevel,careerMatchesProfile:careerMatchesProfile,injectPubDir:injectPubDir,injectPickModal:injectPickModal}
 };
 root.RW_LINE_HEADCOUNT=API;
 try{wrapPubOrgs();}catch(eW){}

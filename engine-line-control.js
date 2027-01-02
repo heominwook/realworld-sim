@@ -116,9 +116,10 @@ function ratesOf(s,prof){
  var hc=HC();if(!hc||!prof||!hc.usageOf)return null;
  var maxLv=prof.maxLevel||5;
  var top={used:0,cap:0},mid={used:0,cap:0},low={used:0,cap:0},all={used:0,cap:0};
+ var dynCaps=(hc.capsOf)?hc.capsOf(s,prof):null; /* [B302] 매출 연동 동적 정원 반영 — 실질/완전 장악 분모 최신화 */
  for(var lv=1;lv<=maxLv;lv++){
-  var cap=+((prof.caps||{})[lv])||0;if(cap<=0)continue;
-  var u=hc.usageOf(s,prof,lv,null)||{used:0};
+  var cap=dynCaps?(+dynCaps[lv]||0):(+((prof.caps||{})[lv])||0);if(cap<=0)continue;
+  var u=hc.usageOf(s,prof,lv,null,cap)||{used:0};
   var used=+u.used||0;
   all.used+=used;all.cap+=cap;
   if(lv>=TOP_MIN_LEVEL){top.used+=used;top.cap+=cap;}

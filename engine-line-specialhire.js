@@ -66,7 +66,7 @@ function bumpHires(pp){var cc=careerPP(pp);if(cc&&cc.stats&&typeof cc.stats.hire
 function tracks(){var lc=LC();return (lc&&lc.TRACKS)||{};}
 function depthOf(node){return (node&&node.depth)||1;}
 function multOfDepth(d){return DEPTH_COST[clamp(d||1,1,5)-1];}
-function rankNameAt(t,lv){if(!t||!t.steps)return '';return t.steps[clamp(lv,1,t.maxLevel||t.steps.length)-1]||'';}
+function rankNameAt(t,lv,entityId){if(!t||!t.steps)return '';/* [B302] corp 트랙은 업종별 직함(대표이사/CEO · 행장/대표 · 부행장/대표) */try{var lc=LC();if(lc&&lc.rankNameFor)return lc.rankNameFor(t.id,entityId,lv)||'';}catch(e){}return t.steps[clamp(lv,1,t.maxLevel||t.steps.length)-1]||'';}
 function collectSubtree(pp,uid){try{var lc=LC();if(lc&&lc._t&&lc._t.collectSubtree)return lc._t.collectSubtree(pp,uid);}catch(e){}return [];}
 function careerLabelOf(c){try{var lc=LC();if(lc&&lc.careerLabel)return lc.careerLabel(c)||'';}catch(e){}return '';}
 function careerOf(node){try{var lc=LC();if(lc&&lc.careerOf)return lc.careerOf(node);}catch(e){}return null;}
@@ -139,7 +139,7 @@ function nodeSponsor(s,pp,uid){
   var entName=(ref&&ref.name)?ref.name:(t.org||t.name);
   var lab=careerLabelOf(c);
   return {ok:true,kind:'node',uid:n.uid,name:n.name,depth:depthOf(n),level:lv,track:t.id,entityId:ref?ref.id:null,entityName:entName,cat:ref?ref.cat:null,kindOf:ref?ref.kind:null,jobId:(ref&&ref.jobId!=null)?ref.jobId:null,
-   key:'n:'+n.uid,rankName:rankNameAt(t,lv),label:lab||((t.icon||'')+' '+entName+' Lv.'+lv)};
+   key:'n:'+n.uid,rankName:rankNameAt(t,lv,(ref&&ref.id)||null),label:lab||((t.icon||'')+' '+entName+' Lv.'+lv)};
  }catch(e){return {ok:false,reason:'후원자 확인 오류'};}
 }
 /* 본체 유저(p.job) — 해당 기업·기관에 Lv.3 이상 상당 직급 재직 중 */

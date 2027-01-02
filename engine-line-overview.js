@@ -120,8 +120,8 @@ function summarize(s){
     if(hc&&hc.usageOf){
      var maxLv=prof.maxLevel||5;
      for(var lv=maxLv;lv>=1;lv--){
-      var cap=+((prof.caps||{})[lv])||0;if(cap<=0)continue;
-      var u=hc.usageOf(s,prof,lv,null);
+      var cap=(hc.capOf)?(+hc.capOf(s,prof,lv)||0):(+((prof.caps||{})[lv])||0);if(cap<=0)continue; /* [B302] 매출 연동 동적 정원 */
+      var u=hc.usageOf(s,prof,lv,null,cap);
       if((+u.used||0)>=cap){closed=true;break;}
      }
     }
@@ -151,8 +151,8 @@ function summarize(s){
      var maxLv2=prof2.maxLevel||5;
      if(lvNow>=maxLv2)continue;
      var nextLv=lvNow+1;
-     var cap2=+((prof2.caps||{})[nextLv])||0;if(cap2<=0)continue;
-     var u2=hc.usageOf(s,prof2,nextLv,uid);
+     var cap2=(hc.capOf)?(+hc.capOf(s,prof2,nextLv)||0):(+((prof2.caps||{})[nextLv])||0);if(cap2<=0)continue; /* [B302] 매출 연동 동적 정원 */
+     var u2=hc.usageOf(s,prof2,nextLv,uid,cap2);
      if((+u2.used||0)<cap2)out.promotable++;
     }
    }
