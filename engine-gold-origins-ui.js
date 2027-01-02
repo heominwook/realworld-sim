@@ -815,7 +815,11 @@
     try {
       if (typeof setTimeout !== 'function') { apply(); return; }
       if (_applyTimer != null) return;
-      _applyTimer = setTimeout(function () { _applyTimer = null; try { apply(); } catch (e) { } }, 0);
+      /* [B312] setTimeout(0) → 마이크로태스크 — DOM 변이와 같은 태스크(같은 페인트 프레임) 안에서 주입해 1프레임 늦은 2차 페인트(깜빡임) 제거 */
+      var run = function () { _applyTimer = null; try { apply(); } catch (e) { } };
+      if (typeof queueMicrotask === 'function') { _applyTimer = 1; queueMicrotask(run); }
+      else if (typeof Promise === 'function') { _applyTimer = 1; Promise.resolve().then(run); }
+      else { _applyTimer = setTimeout(run, 0); }
     } catch (e) { }
   }
 
@@ -964,7 +968,7 @@
     try {
       if (typeof root.MutationObserver === 'function' || typeof MutationObserver === 'function') {
         var MO = root.MutationObserver || MutationObserver;
-        _obs = new MO(function () { scheduleApply(); });
+        _obs = new MO(function () { if (root.__RW_UX_SYNC_B312) return; scheduleApply(); });
         var scr = DOC.getElementById('screen'); if (scr) { try { _obs.observe(scr, { childList: true, subtree: true }); } catch (e0) { } }
       }
     } catch (e1) { }
