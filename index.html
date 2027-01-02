@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리얼월드">
-<meta name="app-version" content="B300">
+<meta name="app-version" content="B301">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-180.png">
@@ -188,7 +188,8 @@
   /* 펼침 패널 버튼 — 시각 34px 슬림 + ::after 로 44px 터치 히트 */
   .hud-full .slot-btn, .hud-full .hud-toggle { position: relative; min-height: 34px; height: 34px; padding: 0 9px; font-size: 11px; border-radius: 10px; margin-left: 0; white-space: nowrap; }
   .hud-full .slot-btn::after, .hud-full .hud-toggle::after { content: ''; position: absolute; inset: -5px -2px; }
-  .hud-full .hud-ticker { height: 26px; padding: 0 8px; border-radius: 8px; gap: 6px; background: rgba(255,255,255,.06); }
+  /* [B301] RW NEWS 바 32px 터치 타깃 — role=button · cursor:pointer · min-height:32px (26→32px) */
+  .hud-full .hud-ticker { height: 32px; min-height: 32px; padding: 0 8px; border-radius: 8px; gap: 6px; background: rgba(255,255,255,.06); }
   .hud-full .hud-ticker .tk-label { font-size: 11px; }
   .hud-full .hud-ticker .tk-track { font-size: 11px; }
   .hud-full .hud-money-btn { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; min-height: 46px; padding: 3px 6px; margin: 0 -6px; border-radius: 10px; }
@@ -1194,6 +1195,32 @@
   .news-eff-row.down .ne-v { color: var(--blue); }
   .nd-meta { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 
+  /* ── [B301] RW NEWS 전체 뉴스 시트 — 오늘 동네·날씨 소식 + 최근 게임 뉴스(최신순) ── */
+  .b301-news-sub { font-size: 11.5px; color: var(--quiet); margin: 0 0 4px; line-height: 1.4; }
+  .b301-news-sec { display: flex; align-items: center; gap: 6px; margin: 12px 0 6px; min-width: 0; }
+  .b301-news-sec-h { font-size: 12.5px; font-weight: 800; color: var(--text); white-space: nowrap; flex: 0 0 auto; }
+  .b301-news-sec-n { font-size: 11px; font-weight: 700; color: var(--quiet); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b301-now { margin-left: auto; flex: 0 0 auto; font-size: 10.5px; font-weight: 800; color: #D6EAFF; background: rgba(126,192,242,.2); border: 1px solid rgba(126,192,242,.4); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+  .b301-live { background: var(--fill); border-radius: 14px; padding: 10px 11px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .b301-live-k { font-size: 10.5px; font-weight: 800; color: var(--quiet); letter-spacing: .01em; }
+  .b301-live-t { font-size: 13.5px; font-weight: 800; line-height: 1.42; color: var(--text); overflow-wrap: anywhere; word-break: keep-all; }
+  .b301-live-d { font-size: 11px; color: var(--quiet); line-height: 1.35; overflow-wrap: anywhere; }
+  .b301-live-env { font-size: 11.5px; font-weight: 700; color: var(--text); line-height: 1.4; padding-top: 5px; border-top: 1px solid var(--fill2); overflow-wrap: anywhere; word-break: keep-all; }
+  .b301-live-row { display: flex; align-items: baseline; gap: 6px; padding-top: 5px; border-top: 1px solid var(--fill2); min-width: 0; }
+  .b301-live-row .k { flex: 0 0 62px; font-size: 11px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+  .b301-live-row .v { flex: 0 0 auto; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: rgba(127,211,255,.15); border: 1px solid rgba(127,211,255,.35); color: #BFE3FF; white-space: nowrap; }
+  .b301-live-row .v.hot { background: rgba(110,231,183,.15); border-color: rgba(110,231,183,.4); color: #A7F3D0; }
+  .b301-live-row .v.mid { background: rgba(253,224,71,.12); border-color: rgba(253,224,71,.36); color: #FDE68A; }
+  .b301-live-row .v.low { background: rgba(248,113,113,.12); border-color: rgba(248,113,113,.36); color: #FECACA; }
+  .b301-live-row .d { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--quiet); line-height: 1.35; overflow-wrap: anywhere; }
+  .b301-reco { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--fill2); }
+  .b301-reco-t { flex: 1 1 100%; font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; word-break: keep-all; }
+  .b301-reco-go { min-height: 32px; padding: 0 10px; font-size: 11.5px; }
+  .b301-news-list { display: flex; flex-direction: column; gap: 6px; }
+  .b301-news-empty { font-size: 12px; color: var(--quiet); line-height: 1.45; padding: 6px 2px 2px; }
+  .b301-news-foot { display: flex; gap: 6px; margin-top: 12px; }
+  .b301-news-foot .btn { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 8px; font-size: 13px; }
+
   /* 🎮 첫 시작 가이드 — 첫 세션 1회만 뜨는 콤팩트 3줄 루프 카드 (모달·오버레이와 분리) */
   #first-guide { position: fixed; left: 50%; bottom: calc(68px + var(--sab)); transform: translateX(-50%);
     width: min(94vw, 460px); z-index: 45; background: var(--card); color: var(--text);
@@ -1211,7 +1238,7 @@
 
   /* 펼침 상세 HUD 슬림 높이 확정 (오버레이 패널 · 다른 규칙보다 우선) — 합계 약 238px (~30%) */
   #hud.hud-open .hud-full .hud-top { height: 38px; }
-  #hud.hud-open .hud-full .hud-ticker { height: 26px; }
+  #hud.hud-open .hud-full .hud-ticker { height: 32px; min-height: 32px; }
   #hud.hud-open .hud-full .hud-money-btn { height: 46px; min-height: 46px; }
   #hud.hud-open .hud-full .hud-stats { height: 28px; }
   #hud.hud-open .hud-full .hud-speed { height: 32px; }
@@ -3014,9 +3041,8 @@
   <!-- 2026-12-26 상단 HUD 압축 — #first-goal-line·#reco-chip 은 mountHUD 의 ▼ 상세 패널(#hud-full) 안으로 이동 -->
   <main id="screen"></main>
   <div id="chip-dock" class="hidden">
+    <!-- [B301] 오늘의 5분(#daily-chip)·이번 주 챌린지(#season-chip) 칩 제거 — 상세 패널 하단 정리(기능·데이터는 유지) -->
     <button type="button" id="recap-badge" class="hidden" data-a="openRecapNotice" aria-label="연말 결산 도착 — 누르면 결산 카드 열기"></button>
-    <button type="button" id="daily-chip" class="hidden" data-a="openDailyBrief" aria-label="오늘의 5분 — 출석·미션·오늘의 시드"></button>
-    <button type="button" id="season-chip" class="hidden" data-a="openSeason" aria-label="주간 시즌 랭킹 — 이번 주 챌린지"></button>
   </div>
 </div>
 <div id="hud-dim" class="hidden" data-a="toggleHudDetail" aria-hidden="true"></div>

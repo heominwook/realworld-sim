@@ -22095,14 +22095,20 @@ feelPush(s,{kind:'bad',icon:'⚔️',title:'아깝다! 수비 '+rs.troops+'명 �
 advanceMinutes(120);
 return ok({win:false,remain:survive,defLoss:battle.defLoss,overwhelming:!!battle.overwhelming,near:{defLeft:rs.troops}});
 }
+function buyRegionPrice(s,regionId){
+const reg=W.REGIONS[regionId];if(!reg)return 0;
+const rs=s.regions[regionId]||{owner:'neutral'};
+const mult=rs.owner==='neutral'?1.0:1.35;
+return Math.round(priceOf(s,reg.priceEok*1e8)*mult*regionPriceMult(s,reg)*(sim.natB154&&sim.natB154.buyCostMult?sim.natB154.buyCostMult(s,reg):1));
+}
+sim.buyRegionPrice=buyRegionPrice;
 function buyRegion(regionId){
 const s=S(),p=s.player;const reg=W.REGIONS[regionId];
 if(!reg)return fail('구역 없음');const rs=s.regions[regionId];
 if(rs.owner==='me')return fail('이미 내 구역입니다');
 {const _napB=tc2NapBlocked(s,regionId);if(_napB)return fail('단위 불가침 협약 중 — '+tc2FactionName(_napB.fid)+' ('+Math.max(1,Math.ceil((_napB.until-s.clock)/DAY_MIN))+'일 남음)');}
 const dgBuy=dlcGuardRegion(s,regionId);if(dgBuy)return fail(dgBuy);
-const mult=rs.owner==='neutral'?1.0:1.35;
-const price=Math.round(priceOf(s,reg.priceEok*1e8)*mult*regionPriceMult(s,reg)*(sim.natB154&&sim.natB154.buyCostMult?sim.natB154.buyCostMult(s,reg):1));                                                           
+const price=buyRegionPrice(s,regionId);
 if(p.cash<price)return fail('현금 부족 (필요 '+fmtWonX(price)+')');
 cashDelta(p,-(price));p.lifetime.spent+=price;
 ledgerAdd(s,'부동산','구역 매입 — '+reg.fullName,-price,false,[{k:'부동산',t:reg.fullName+' 자본 매입 대금 (구역 매도·정산)',a:-price}]);

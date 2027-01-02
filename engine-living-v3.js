@@ -1,4 +1,5 @@
-/* [LIVING-V3→B298] 살아 숨 쉬는 세상 v3 — 시간대·계절·날씨 연동 동네 소식·분위기 미니 레이어(독립 모듈·읽기 전용·자체 타이머 0)
+/* [LIVING-V3→B298→B301] 살아 숨 쉬는 세상 v3 — 시간대·계절·날씨 연동 동네 소식·분위기 미니 레이어(독립 모듈·읽기 전용·자체 타이머 0)
+   [B301] 맵 정리 — #ow-lv3-news 티커·#ow-lv3-card 제거(wire() 미호출) · 소식·분위기·추천 계산 API는 RW NEWS 전체 뉴스 시트에서 계속 사용.
    [B298] (1) 터치 타깃 32px: 티커 #ow-lv3-news min-height:32px(padding 7px 10px) · 카드 .f(접기)/.tg(생동감) min-height:32px.
    (2) 생동감 OFF 시 카드가 사라지므로, 카드 [🌆 생동감 ON] 탭으로 끌 때 앱 토스트로 복구 경로(가문/심복 › 설정 › 버전 설정)를 안내한다.
    [LIVING-V3] v2 engine-living.js·app.js·share-card.js·engine-line-headcount.js 무수정 / RW_LIVING 공개 함수 래핑 + #ow-env-badge 앵커 + MutationObserver / 생동감 ON·OFF 완전 연동(OFF 시 DOM 제거·옵저버 해제) */
@@ -379,5 +380,6 @@ var V3={
  }
 };
 root.RW_LIVING_V3=V3;
-if(LW&&D)wire();
+/* [B301] 오픈월드 맵의 동네 소식 티커(#ow-lv3-news)·카드(#ow-lv3-card) 제거 — wire()를 호출하지 않아 DOM 레이어를 비활성화한다.
+   공개 API(newsOf·moodOf·recoOf·ctxOf·ctxFromS·SLOT·corpus)는 그대로 남아 RW NEWS 전체 뉴스 시트(b301LivingInfo)에서 사용. */
 })(typeof window!=='undefined'?window:this);
