@@ -1296,13 +1296,14 @@ function wrapCore(){
     if(html&&typeof s==='object'&&s&&s.player){
      injectCss();
      var b=summaryHtml(s);
+     var _ov285='';try{if(root.RW_LINE_OVERVIEW&&root.RW_LINE_OVERVIEW.overviewHtml)_ov285=root.RW_LINE_OVERVIEW.overviewHtml(s)||'';}catch(_eOv285){} /* [B285] 🗺️ 내 세력 현황판 — 세력 요약 스트립·필터 칩·액션 요약 (패널 상단) */
      var _lbPress='';try{if(root.RW_LINE_BID&&root.RW_LINE_BID.pressureHtml)_lbPress=root.RW_LINE_BID.pressureHtml(s)||'';}catch(_eLbP284){} /* [B284] 외부 압박 활성 시에만 상단 경고 대응 카드 */
      var _lsH='';try{if(root.RW_LINE_SUCCESSION&&root.RW_LINE_SUCCESSION.panelHtml)_lsH=root.RW_LINE_SUCCESSION.panelHtml(s)||'';}catch(_eLsP278){} /* [B278] 빈 자리(승계 대기) 섹션 */
      var _lspH='';try{if(root.RW_LINE_SPECIALHIRE&&root.RW_LINE_SPECIALHIRE.panelHtml)_lspH=root.RW_LINE_SPECIALHIRE.panelHtml(s)||'';}catch(_eLspP280){} /* [B280] 본체 추천 특채 섹션 */
      var _hcH2='';try{if(root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT.panelHtml)_hcH2=root.RW_LINE_HEADCOUNT.panelHtml(s)||'';}catch(_eHcP281){} /* [B281] 기관·기업별 직급 정원(TO) 섹션 */
      var _lbBoard='';try{if(root.RW_LINE_BID&&root.RW_LINE_BID.boardHtml)_lbBoard=root.RW_LINE_BID.boardHtml(s)||'';}catch(_eLbB284){} /* [B284] 📋 공공입찰 · 발주 보드 (RW_LINE_CONTROL 아래 접힘 카드) */
      var idx=html.indexOf('</h3>');
-     if(idx>=0)html=html.slice(0,idx+5)+b+_lbPress+_lsH+_lspH+_hcH2+_lbBoard+html.slice(idx+5);
+     if(idx>=0)html=html.slice(0,idx+5)+b+_ov285+_lbPress+_lsH+_lspH+_hcH2+_lbBoard+html.slice(idx+5);
      html=replaceTreeHtml(s,html);
     }
    }catch(e2){}
