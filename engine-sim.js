@@ -2487,6 +2487,18 @@ if(!f.yearByType||typeof f.yearByType!=='object')f.yearByType={};
 if(f.pressure>1)f.pressure=1;if(f.pressure<0)f.pressure=0;
 return f;
 }
+/* [B299] 국가 국고(stateTreasury) — 관세 수입 등 국가 재정 수입 적립처. 대통령 개인 p.cash와 분리(돈 복사 0원) */
+function ensureStateTreasury(s){
+if(!s||typeof s!=='object')return{balance:0,customs:0,months:0,lastAt:0,lastAmt:0};
+if(!s.stateTreasury||typeof s.stateTreasury!=='object')s.stateTreasury={balance:0,customs:0,months:0,lastAt:0,lastAmt:0};
+const st=s.stateTreasury;
+['balance','customs','months','lastAt','lastAmt'].forEach(function(k){if(typeof st[k]!=='number'||!isFinite(st[k])||st[k]<0)st[k]=0;});
+return st;
+}
+function stateTreasurySummary(s){
+const st=ensureStateTreasury(s);
+return{balance:Math.round(st.balance),customs:Math.round(st.customs),months:st.months,lastAt:st.lastAt,lastAmt:Math.round(st.lastAmt)};
+}
 function taxKindOfText(text){
 const t=String(text||'');
 if(/상속세/.test(t))return'inheritance';
@@ -37897,6 +37909,8 @@ if(!e.lastRefresh)e.lastRefresh=0;
 if(!e.flags)e.flags={};
 if(!p.pol)p.pol={partyId:null,post:'member',responsible:false,delegate:false,duesMonths:0,favor:0,main:50,fundAt:0,conventionAt:0,office:null,banUntil:0,fought:0,wins:0,pledgeId:null,darkRisk:0,interim:false,satelliteOf:null};
 if(typeof p.pol.travelBanUntil!=='number')p.pol.travelBanUntil=0;
+/* [B299] 대통령 최대 2선 제한 — 대통령 선출 횟수 카운터(p.pol.presTerms) 정규화. 구세이브는 대선 당선 이력/현직 대통령이면 1회 이상 방어 초기화 */
+if(typeof p.pol.presTerms!=='number'||!isFinite(p.pol.presTerms)||p.pol.presTerms<0){let _ptInit=0;try{const _eh=e.elections&&Array.isArray(e.elections.history)?e.elections.history:[];for(let _ei=0;_ei<_eh.length;_ei++){const _ex=_eh[_ei];if(_ex&&_ex.type==='presidential'&&_ex.won&&!_ex.nullified)_ptInit++;}}catch(ePTInit){}if(p.pol.office&&p.pol.office.type==='presidential'&&(!p.pol.office.until||s.clock<=p.pol.office.until))_ptInit=Math.max(_ptInit,1);p.pol.presTerms=Math.max(0,Math.round(_ptInit));}
 if(!p.school)p.school={classPost:null,councilPost:null,pledge:null,electionAt:0,univLevel:null,univPost:null,univAt:0,embezzled:0,sponsorAt:0,specBonus:0,careerBonus:false,impeachment:0};
 /* [B263] 역대 학생회 경력 스펙·보직 임명 시각 정규화 */
 if(!Array.isArray(p.school.pastUnivPosts))p.school.pastUnivPosts=[];
@@ -38206,11 +38220,16 @@ else{pushFeed(s,'상대 후보 흑색선전(마타도어) — 경쟁 후보 지�
 return ok({risk:p.pol.darkRisk});
 }
 function extElectionDef(id){return L.ELECTION_DEFS.find(function(x){return x.id===id;});}
+const PRES_TERM_LIMIT=2;
+function presTermsUsed(s){const p=s&&s.player;if(!p)return 0;if(!p.pol)p.pol={};if(typeof p.pol.presTerms!=='number'||!isFinite(p.pol.presTerms)){try{ensureExt(s);}catch(ePT0){}}const _v=+((p.pol&&p.pol.presTerms));return isFinite(_v)&&_v>0?_v:0;}
+function presTermLimitInfo(s){const used=presTermsUsed(s);const max=PRES_TERM_LIMIT;const blocked=used>=max;return{used:used,max:max,remaining:Math.max(0,max-used),blocked:blocked,label:blocked?'🏛️ 대통령 최대 2선 제한(완료)':('🏛️ 대통령 '+used+'/'+max+'선')};}
 function declareCandidacy(type,pledgeId,regionId){
 const s=S(),p=s.player;const e=ensureExt(s);
 if(e.wanted)return fail('지명수배 중에는 출마할 수 없습니다');
 if(p.prisonUntil>s.clock||p.prison)return fail('수감 중에는 출마할 수 없습니다');
 const def=extElectionDef(type);if(!def)return fail('선거 종류 오류');
+/* [B299] 대통령 최대 2선 제한 — 2회 선출된 뒤 대선 출마(3선) 완전 차단 */
+if(type==='presidential'&&presTermsUsed(s)>=PRES_TERM_LIMIT)return fail('🏛️ 대통령 최대 2선 제한(완료) — 대통령을 이미 2회 지냈습니다. 3선 출마는 불가합니다');
 if(p.pol.office&&s.clock>p.pol.office.until)p.pol.office=null;
 const offCur=p.pol.office;
 if(offCur&&s.clock<=offCur.until){
@@ -38286,6 +38305,8 @@ return ok({score:a.score});
 function finishElection(s){
 const e=ensureExt(s),p=s.player;const a=e.elections.active;if(!a)return ok();
 const def=a.def;
+/* [B299] 대통령 최대 2선 제한 — 엔진 최종 차단(구세이브·우회 진행 중인 대선도 3선 당선 불가) */
+if(a.type==='presidential'&&presTermsUsed(s)>=PRES_TERM_LIMIT){e.elections.active=null;pushFeed(s,'🏛️ 대통령 최대 2선 제한(완료) — 대선 출마 자격 없음 · 개표 무효 처리','warn');return ok({won:false,blocked:true,reason:'pres_term_limit',share:0});}
 const my=clamp(a.score+(rnd()*4-2),1,95);
 let top=my;const rivals=a.rivals.map(function(r){r.score=clamp(r.base+rnd()*6+r.scandal*-1,1,95);if(r.score>top)top=r.score;return r;});
 const win=my>=top;
@@ -38319,7 +38340,9 @@ p.pol.wins++;
 const pt=a.partyId?e.parties[a.partyId]:null;
 if(a.type==='general'&&pt){const add=seatType==='district'?1:2;pt.seats=(pt.seats||0)+add;syncAssemblySeats(s);}
 if(a.type==='general'&&!pt){e.assembly.seats.ind=(e.assembly.seats.ind||0)+1;}
-pushFeed(s,'🎉 '+def.name+' 당선 확정! '+p.name+' — 득표율 '+(share*100).toFixed(1)+'% · 임기 '+def.termYears+'년'+(seatType==='district'?' (지역구)':seatType==='prop'?' (비례대표)':'')+' · '+label,'good');
+if(a.type==='presidential'){p.pol.presTerms=presTermsUsed(s)+1;}
+const _termTxt=a.type==='presidential'?(' · 🏛️ 대통령 '+p.pol.presTerms+'/'+PRES_TERM_LIMIT+'선'+(p.pol.presTerms>=PRES_TERM_LIMIT?' (최대 2선 제한 완료 — 추가 출마 불가)':' (재선 출마 가능)')):'';
+pushFeed(s,'🎉 '+def.name+' 당선 확정! '+p.name+' — 득표율 '+(share*100).toFixed(1)+'% · 임기 '+def.termYears+'년'+(seatType==='district'?' (지역구)':seatType==='prop'?' (비례대표)':'')+' · '+label+_termTxt,'good');
 }else{
 pushFeed(s,def.name+' 낙선 — 득표율 '+(share*100).toFixed(1)+'% · '+label,'warn');
 }
@@ -44081,7 +44104,7 @@ extBizAct:extBizAct
 });
 sim.ensureExt=ensureExt;sim.extPartyName=extPartyName;sim.extMyParty=extMyParty;sim.extPartyPostName=extPartyPostName;
 sim.extMySeats=extMySeats;sim.extMagic=extMagic;sim.extPoll=extPoll;
-sim.extElectionDef=extElectionDef;sim.finishElection=finishElection;
+sim.extElectionDef=extElectionDef;sim.finishElection=finishElection;sim.presTermsUsed=presTermsUsed;sim.presTermLimitInfo=presTermLimitInfo;sim.PRES_TERM_LIMIT=PRES_TERM_LIMIT;sim.ensureStateTreasury=ensureStateTreasury;sim.stateTreasurySummary=stateTreasurySummary;
 sim.courtAuctionRefresh=courtAuctionRefresh;sim.artRefreshLots=artRefreshLots;
 sim.diploRel=diploRel;sim.diploLevel=diploLevel;sim.diploSetRel=diploSetRel;
 sim.extExtraditionTier=extExtraditionTier;sim.hasDiplomaticImmunity=hasDiplomaticImmunity;sim.passportPower=passportPower;
@@ -58749,6 +58772,7 @@ alliances:d.alliances.slice(),fta:d.fta.slice(),sanctions:d.sanctions.slice(),
 defenseBonus:geoAllianceDefenseBonus(s),
 alerts:activeGeoAlerts(s),
 log:d.geoLog.slice(0,8),
+treasury:stateTreasurySummary(s),
 stats:{customsTotal:d.tradeStats.customsTotal||0,months:d.tradeStats.months||0}
 };
 }
@@ -58966,9 +58990,9 @@ const amt=Math.min(_capM,Math.round(base*clamp(avg/10,0,5)*_ramp));
 if(amt>0){total+=amt;parts.push(c.name+' 평균 실효관세 '+(Math.round(avg*10)/10)+'% → '+fmtWonX(amt));}
 });
 if(total>0){
-cashDelta(p,+(total));p.lifetime.earned+=total;
+/* [B299] 국가 관세 수입 → 국고(stateTreasury) 적립. 대통령 개인 p.cash 입금 0원(돈 복사 차단) — 개인 수입은 선출직 월급(extMonth)만 */
+const _st=ensureStateTreasury(s);_st.balance+=total;_st.customs+=total;_st.months+=1;_st.lastAt=s.clock;_st.lastAmt=total;
 g.tradeStats.customsTotal=(g.tradeStats.customsTotal||0)+total;g.tradeStats.months=(g.tradeStats.months||0)+1;
-ledgerAdd(s,'세금','국가 관세 수입 (월 통관·수입 관세)',total,false,[{k:'세금',t:'관세청·세관 관세 수입 — '+parts.join(' / '),a:total}]);
 }
 try{
 const eL=ensureLiving(s);const m=eL.macro;
