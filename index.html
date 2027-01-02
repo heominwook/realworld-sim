@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리얼월드">
-<meta name="app-version" content="B303">
+<meta name="app-version" content="B304">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-180.png">
@@ -2248,6 +2248,9 @@
   .subtabs-wrap[data-kind="estate"] .tabs-inline::-webkit-scrollbar, .subtabs-wrap[data-kind="family"] .tabs-inline::-webkit-scrollbar { display: none; }
   .ce-card .chip-row#ce-series-chips > *, .ship-chips#ship-family-chips > *,
   .subtabs-wrap[data-kind="estate"] .tabs-inline > .chip, .subtabs-wrap[data-kind="family"] .tabs-inline > .chip { flex: 0 0 auto; }
+  /* [B305] 부동산 상단 서브탭 7개 — 1줄 가로 스크롤 대신 사업/금융 세부 탭 칩(.biz-sub-row > .chip.sm = 44px·12px·padding 0 10px·gap 6px)과 같은 스타일로 2줄 wrap (360px 4+3 · 스크롤/잘림 0) */
+  .subtabs-wrap[data-kind="estate"] .tabs-inline { flex-wrap: wrap; overflow-x: visible; touch-action: manipulation; overscroll-behavior-x: none; -webkit-overflow-scrolling: auto; scrollbar-width: auto; gap: 6px; padding: 2px 0 4px; }
+  .subtabs-wrap[data-kind="estate"] .tabs-inline > .chip { flex: 1 1 auto; height: 40px; min-height: 44px; padding: 0 10px; font-size: 12px; }
   /* [TRAIN-UI-B66] 66배치 — 훈련·연수: 상단 요약 1줄 + 서브탭 3개(개인 훈련·부대·PMC·경비·방산) + 탭 패널(접힘 없음) */
   .train-head { margin: 0 0 8px; min-width: 0; }
   .train-sum { display: block; margin: 0 0 6px; padding: 6px 9px; border-radius: 10px; background: var(--fill); color: var(--text); font-size: 11.5px; font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

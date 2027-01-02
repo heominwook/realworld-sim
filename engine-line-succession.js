@@ -36,6 +36,10 @@ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){retur
 function ok(x){var o={ok:true};if(x){for(var k in x)if(Object.prototype.hasOwnProperty.call(x,k))o[k]=x[k];}return o;}
 function fail(msg){return {ok:false,msg:msg};}
 function pushFeed(s,t,k){var i=INT();try{if(i.pushFeed)i.pushFeed(s,t,k);else if(SIM().pushFeed)SIM().pushFeed(s,t,k);}catch(e){}}
+/* [B305] 렌더 1회 범위 메모 헬퍼 */
+function _pmGet(){try{return root.__RW_PANEL_MEMO__||null;}catch(e){return null;}}
+function _koCmpB305(a,b){try{if(typeof Intl!=='undefined'&&Intl.Collator){if(!_koCmpB305._c)_koCmpB305._c=new Intl.Collator('ko');return _koCmpB305._c.compare(String(a),String(b));}}catch(e){}return String(a)<String(b)?-1:(String(a)>String(b)?1:0);}
+
 
 /* ─────────────────────────── 상태 (구세이브 호환) ─────────────────────────── */
 function ensureSucc(pp){
@@ -95,7 +99,6 @@ function seatReasonLabel(r){
  return r==='promotion'?'승진':(r==='fired'?'파면':(r==='resigned'?'퇴사':(r==='removed'?'라인 이탈':(r==='succession'?'연쇄 승계':'공석'))));
 }
 /* [B282] 장악률 빈 자리 우선순위 훅 — 🔑 실질 장악 1(우선 노출) · 👑 완전 장악 2(최우선 승계·유효기간 2배·같은 기업 재직자 우선). engine-line-control.js 없으면 0 */
-function ctrlPrio(s,seat){try{var RC=root.RW_LINE_CONTROL;if(RC&&RC.seatPriority)return +RC.seatPriority(s||STATE(),seat)||0;}catch(e){}return 0;}
 function ctrlTtlDays(s,seat){return TTL_DAYS*(ctrlPrio(s,seat)>=2?2:1);}
 /* 자리 식별 키 — B277 실제 기업·기관 단위(외교·법조는 트랙 전체 1자리) */
 function seatKeyOfSeat(seat){var t=trackOf(seat&&seat.track);if(!t)return '';return t.entities?(t.id+':'+(seat.entityId||'')):t.id;}
@@ -161,11 +164,13 @@ function applySeatToCareer(c,node,seat,now){
 }
 
 /* ─────────────────────────── 라인 구조 헬퍼 ─────────────────────────── */
-function collectSubtree(pp,uid){
+function collectSubtree0(pp,uid){
  var out=[];
  (function walk(u){var n=pp.nodes[u];if(!n)return;out.push(u);var ch=(n.children||[]).slice();for(var i=0;i<ch.length;i++)walk(ch[i]);})(uid);
  return out;
 }
+/* [B305] 렌더 1회 메모 — 승계 후보/차단사유가 같은 부분트리를 수백 번 다시 걷지 않는다 */
+function collectSubtree(pp,uid){var m=_pmGet();if(m&&uid){var k='ls.sub|'+uid;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];return m[k]=collectSubtree0(pp,uid);}return collectSubtree0(pp,uid);}
 function rootUidOf(pp,node){
  var cur=node,g=0;
  while(cur&&cur.parentUid&&pp.nodes&&pp.nodes[cur.parentUid]&&g++<10)cur=pp.nodes[cur.parentUid];
@@ -179,7 +184,7 @@ function findSeat(pp,seatId){
 }
 
 /* ─────────────────────────── 빈 자리 정리 (유효기간 90일 · 중복/유령 방지 · 최근 20건) ─────────────────────────── */
-function prune(s,pp){
+function prune0(s,pp){
  if(!pp||!Array.isArray(pp.vacantSeats))return;
  var now=(s&&s.clock)||0;var ts=TRACKS();var st=ensureSucc(pp);
  var seen={};var out=[];
@@ -211,6 +216,9 @@ function prune(s,pp){
  }
  pp.vacantSeats=out;
 }
+/* [B305] 렌더 1회 메모 — 빈 자리 정리·목록·후보·차단사유·장악 우선순위를 노드/섹션마다 반복 계산하지 않는다 */
+function prune(s,pp){var m=_pmGet();if(m){if(Object.prototype.hasOwnProperty.call(m,'ls.prune'))return m['ls.prune'];prune0(s,pp);m['ls.prune']=1;return;}prune0(s,pp);}
+function ctrlPrio(s,seat){var m=_pmGet();if(m&&seat&&seat.track){var k='ls.prio|'+seat.track+'|'+(seat.entityId||'')+'|'+(seat.cat||'');if(Object.prototype.hasOwnProperty.call(m,k))return m[k];var r=0;try{var RC=root.RW_LINE_CONTROL;if(RC&&RC.seatPriority)r=+RC.seatPriority(s||STATE(),seat)||0;}catch(e){}m[k]=r;return r;}var r0=0;try{var RC0=root.RW_LINE_CONTROL;if(RC0&&RC0.seatPriority)r0=+RC0.seatPriority(s||STATE(),seat)||0;}catch(e){}return r0;}
 
 /* ─────────────────────────── 빈 자리 기록 ─────────────────────────── */
 function vacate(s,pp,node,prev,reason,extra){
@@ -311,7 +319,7 @@ function eligInfo(pp,seat,node,tier){
  }
  return {uid:node.uid,name:node.name,depth:node.depth||1,skill:Math.round(+node.skill||0),tier:tier,employed:false,level:0,entity:null,node:node};
 }
-function candidatesFor(s,pp,seat){
+function candidatesFor0(s,pp,seat){
  var out=[];
  if(!pp||!pp.nodes||!seat||seat.status!=='open')return out;
  var now=(s&&s.clock)||0;
@@ -331,11 +339,12 @@ function candidatesFor(s,pp,seat){
   out.push(info);
  }
  out.sort(function(a,b){
-  return (a.tier-b.tier)||((b.ctrlSame?1:0)-(a.ctrlSame?1:0))||(b.skill-a.skill)||((b.employed?1:0)-(a.employed?1:0))||(b.level-a.level)||((a.depth||0)-(b.depth||0))||String(a.name).localeCompare(String(b.name));
+  return (a.tier-b.tier)||((b.ctrlSame?1:0)-(a.ctrlSame?1:0))||(b.skill-a.skill)||((b.employed?1:0)-(a.employed?1:0))||(b.level-a.level)||((a.depth||0)-(b.depth||0))||_koCmpB305(a.name,b.name);
  });
  return out;
 }
-function giveBlockReason(s,pp,seat,node){
+function candidatesFor(s,pp,seat){var m=_pmGet();if(m&&seat&&seat.id){var k='ls.cand|'+seat.id;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];return m[k]=candidatesFor0(s,pp,seat);}return candidatesFor0(s,pp,seat);}
+function giveBlockReason0(s,pp,seat,node){
  var now=(s&&s.clock)||0;
  if(!seat)return '빈 자리를 찾을 수 없습니다';
  if(seat.status!=='open')return '이미 승계된 자리입니다';
@@ -354,6 +363,7 @@ function giveBlockReason(s,pp,seat,node){
  try{var _HC=root.RW_LINE_HEADCOUNT;if(_HC&&_HC.blockReason){var _hb=_HC.blockReason(s,pseudoCareerOfSeat(seat,node.uid),seat.level,node.uid);if(_hb)return _hb;}}catch(eHc){} /* [B281] 빈 자리 승계도 목표 직급 정원(TO) 안에서만 — 정원 마감 시 차단 */
  return '';
 }
+function giveBlockReason(s,pp,seat,node){var m=_pmGet();if(m&&seat&&node){var k='ls.gb|'+seat.id+'|'+node.uid;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];return m[k]=giveBlockReason0(s,pp,seat,node);}return giveBlockReason0(s,pp,seat,node);}
 
 /* ─────────────────────────── 승계 실행 ─────────────────────────── */
 function giveSeat(s,uid,seatId,opts){
@@ -464,13 +474,14 @@ function onRemoved(s,pp,node){
 }
 
 /* ─────────────────────────── 조회 ─────────────────────────── */
-function openVacancies(s){
+function openVacancies0(s){
  var pp=s&&s.proxyPol;if(!pp||!Array.isArray(pp.vacantSeats))return [];
  ensureSucc(pp);prune(s,pp);
  var out=[];for(var i=0;i<pp.vacantSeats.length;i++){var v=pp.vacantSeats[i];if(v&&v.status==='open')out.push(v);}
  out.sort(function(a,b){return (ctrlPrio(s,b)-ctrlPrio(s,a))||((b.vacatedAt||0)-(a.vacatedAt||0));}); /* [B282] 장악 기관·기업 빈 자리 우선 노출(실질 1·완전 2) */
  return out;
 }
+function openVacancies(s){var m=_pmGet();if(m){if(Object.prototype.hasOwnProperty.call(m,'ls.open'))return m['ls.open'];return m['ls.open']=openVacancies0(s);}return openVacancies0(s);}
 
 /* ─────────────────────────── UI ─────────────────────────── */
 function injectCss(){

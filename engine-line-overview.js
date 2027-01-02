@@ -42,6 +42,7 @@ var _bound=false;
 
 /* ─────────────────────────── 공용 헬퍼 (기존 모듈과 동일 규약) ─────────────────────────── */
 function SIM(){return root.RW_SIM||null;}
+function _koCmpB305(a,b){try{if(typeof Intl!=='undefined'&&Intl.Collator){if(!_koCmpB305._c)_koCmpB305._c=new Intl.Collator('ko');return _koCmpB305._c.compare(String(a),String(b));}}catch(e){}return String(a)<String(b)?-1:(String(a)>String(b)?1:0);}
 function HC(){return root.RW_LINE_HEADCOUNT||null;}
 function RC(){return root.RW_LINE_CONTROL||null;}
 function LB(){return root.RW_LINE_BID||null;}
@@ -99,7 +100,7 @@ function seatReady(s,seat){
 }
 
 /* ─────────────────────────── 집계 (읽기 전용 · 부작용 0) ─────────────────────────── */
-function summarize(s){
+function summarize0(s){
  var out={ok:false,total:0,full:0,substantial:0,influence:0,none:0,openBids:0,vacancies:0,vacancyReady:0,promotable:0,
   pressureActive:false,pressureAgency:'',near:null,nearList:0,actions:[],orgs:[]};
  try{
@@ -129,7 +130,7 @@ function summarize(s){
    out.orgs.push({key:prof.key,name:prof.name||'',track:prof.track,stage:stage,closed:closed});
    if(ctl){var nm=nearOf(ctl);if(nm){nm.key=prof.key;nm.name=prof.name||prof.id||'';nm.track=prof.track;nearList.push(nm);}}
   }
-  nearList.sort(function(a,b){return (a.need-b.need)||(b.rank-a.rank)||String(a.name).localeCompare(String(b.name));});
+  nearList.sort(function(a,b){return (a.need-b.need)||(b.rank-a.rank)||_koCmpB305(a.name,b.name);});
   if(nearList.length){out.near=nearList[0];out.nearList=nearList.length;}
   /* 빈 자리(승계) — B278 */
   try{
@@ -192,6 +193,8 @@ function summarize(s){
  }catch(e){out.ok=false;}
  return out;
 }
+/* [B305] 렌더 1회 메모 — 현황판 카드와 접힘 섹션 요약이 같은 집계를 두 번 계산하지 않는다 */
+function summarize(s){var m=null;try{m=root.__RW_PANEL_MEMO__||null;}catch(e){}if(m){if(Object.prototype.hasOwnProperty.call(m,'ov.sum'))return m['ov.sum'];return m['ov.sum']=summarize0(s);}return summarize0(s);}
 
 /* ─────────────────────────── UI (360px 좁은 화면 넘침·잘림 0) ─────────────────────────── */
 function injectCss(){

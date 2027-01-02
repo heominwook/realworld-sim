@@ -99,6 +99,8 @@ function W(){return root.RW_WORLD||{};}
 function L(){return root.RW_LIFE||{};}
 function INT(){var sim=SIM();return (sim&&sim._int)||{};}
 function clamp(v,a,b){v=+v||0;return Math.max(a,Math.min(b,v));}
+function _koCmpB305(a,b){try{if(typeof Intl!=='undefined'&&Intl.Collator){if(!_koCmpB305._c)_koCmpB305._c=new Intl.Collator('ko');return _koCmpB305._c.compare(String(a),String(b));}}catch(e){}return String(a)<String(b)?-1:(String(a)>String(b)?1:0);}
+
 function r1(v){return Math.round((+v||0)*10)/10;}
 function r2(v){return Math.round((+v||0)*100)/100;}
 function r3(v){return Math.round((+v||0)*1000)/1000;}
@@ -122,6 +124,11 @@ function subByUid(s,uid){var subs=(s&&s.player&&s.player.subordinates)||[];for(v
 function subSkill(sub){return clamp(Math.round(40+((sub&&sub.level)||1)*8+(sub&&sub.type==='politics'?6:(sub&&sub.type==='force'?0:3))),30,95);}
 function subAmbition(sub){return r2(clamp(25+(100-clamp((sub&&sub.loyalty)||50,0,100))*0.35+(sub&&sub.type==='force'?10:0),5,95));}
 function ensureLine(s){
+ /* [B305] 렌더 1회 메모 — 패널 진입과 코어 렌더가 같은 정규화를 두 번 돌지 않는다 */
+ if(typeof root!=='undefined'&&root.__RW_PANEL_MEMO__){var _m=root.__RW_PANEL_MEMO__;if(Object.prototype.hasOwnProperty.call(_m,'pp.ensure'))return _m['pp.ensure'];var _r=ensureLine0(s);_m['pp.ensure']=_r;return _r;}
+ return ensureLine0(s);
+}
+function ensureLine0(s){
  if(!s||!s.player)return null;
  var pp=s.proxyPol;
  if(!pp||typeof pp!=='object')pp=s.proxyPol=freshLine();
@@ -1402,7 +1409,8 @@ function nodeBadgesHtml(s,node){
  try{if(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.nodeBadgeHtml)h+=root.RW_LINE_CAREER.nodeBadgeHtml(s,node);}catch(_e232b){} /* [B232] 취업 직위 배지·절대충성 배지 */
  return h;
 }
-function nodeHtml(s,pp,node,level,noKids){ /* [B232] noKids=true → 상세 전용(직속 하위 재귀 생략) */
+function nodeHtml(s,pp,node,level,noKids,budget){ /* [B232] noKids=true → 상세 전용(직속 하위 재귀 생략) · [B305] budget={n} → 표시할 노드 수만큼만 선-order 렌더(장기 세이브 전체 트리 폭주 방지) */
+ if(budget){if(budget.n<=0)return '';budget.n--;}
  var loy=nodeLoyalty(s,node);
  var d=node.depth||1;
  var uid=esc(node.uid);
@@ -1448,7 +1456,7 @@ function nodeHtml(s,pp,node,level,noKids){ /* [B232] noKids=true → 상세 전�
  try{if(root.RW_LINE_CAREER&&root.RW_LINE_CAREER.nodeChipsHtml)h+=root.RW_LINE_CAREER.nodeChipsHtml(s,pp,node);}catch(_e232c){} /* [B232] 취업·승진 지원·로비·하극상 도전 칩 */
  h+='</div>';
  var kids=noKids?[]:(node.children||[]).map(function(c){return pp.nodes[c];}).filter(Boolean); /* [B232] */
- for(var i=0;i<kids.length;i++)h+=nodeHtml(s,pp,kids[i],level+1,false);
+ for(var i=0;i<kids.length;i++){if(budget&&budget.n<=0)break;h+=nodeHtml(s,pp,kids[i],level+1,false,budget);}
  h+='</div>';
  return h;
 }
@@ -1458,7 +1466,7 @@ function panelHtml(s,p){
  injectCss();
  var all=[];for(var k in pp.nodes)if(pp.nodes[k])all.push(pp.nodes[k]);
  var maxDepth=0;for(var i=0;i<all.length;i++)if((all[i].depth||1)>maxDepth)maxDepth=all[i].depth;
- var officialNodes=all.filter(function(n){return n.office&&(s.clock||0)<(n.office.until||0);}).sort(function(a,b){return ((a.depth||1)-(b.depth||1))||String(a.name).localeCompare(String(b.name));});
+ var officialNodes=all.filter(function(n){return n.office&&(s.clock||0)<(n.office.until||0);}).sort(function(a,b){return ((a.depth||1)-(b.depth||1))||_koCmpB305(a.name,b.name);});
  var h='';
  h+='<div class="card px-card" id="px219-card" data-sec-key="px219-line" data-sec-title="🎭 내 라인 · 조직도 (1~5차 · 전체 명단)">';
  h+='<h3>🎭 내 라인 · 조직도 (1~5차&nbsp;·&nbsp;전체&nbsp;명단) <span class="tag">'+all.length+'명 · 최대 '+maxDepth+'단계</span></h3>';
@@ -1488,8 +1496,17 @@ function panelHtml(s,p){
  if(!roots.length){
   h+='<div class="note">먼저 [심복 모집]으로 1차 직속 심복을 영입하면 내 라인이 시작됩니다.</div>';
  }else{
+  /* [B305] 근본 수정: 라인 커리어 UI(engine-line-career)가 px-tree를 자체 조직도/표(접힘·20명 페이징)로 대체 렌더하므로,
+     버려질 전체 노드 HTML(세이브 897명 × 노드별 취업·승계 칩 = 데스크톱 14초)을 선계산하지 않는다. */
+  var _lc305=root.RW_LINE_CAREER;
+  var _lcOwnsTree=!!(_lc305&&_lc305.ownsPanelTree&&_lc305._ui&&typeof _lc305._ui.replaceTreeHtml==='function');
   h+='<div class="px-tree">';
-  for(var r=0;r<roots.length;r++)h+=nodeHtml(s,pp,roots[r],0);
+  if(!_lcOwnsTree){
+   /* 폴백(라인 커리어 UI 없을 때)도 표시 상한(기본 20명)만 선-order 로 렌더 — 전체 트리 폭주 방지 */
+   var _lim305=Math.max(1,Math.round(pp.uiLimit||20));
+   var _budget305={n:_lim305};
+   for(var r=0;r<roots.length;r++)h+=nodeHtml(s,pp,roots[r],0,false,_budget305);
+  }
   h+='</div>';
  }
  h+='<div class="note">💡 비선 정계는 현금을 늘리지 않습니다 — 영입·출마·지시·포상·개입은 모두 지출(−)이며, 확장은 노드 활동 자금만 씁니다(Δcash 0). 1인 1공직: 현직 공직자가 인접 구(무주지·타 세력)를 확장하면 본인이 겸임하지 않고 자기 아래 +1차 심복을 새로 영입해 그 구청장에 공천합니다(5차는 확장 대신 세력 강화). 같은 광역(시·도) 3개 구 이상 장악 시 시·도지사 공석이면 ⬆️ 광역 승격 가능, 같은 라인 상위가 이미 쥐고 있으면 ⚔️ 상위 견제 발동. 약한 노드가 확장에 3연패하면 💀 몰락·해임(가지 정리).</div>';

@@ -68,6 +68,8 @@ function pushFeed(s,t,k){var i=INT();try{if(i.pushFeed)i.pushFeed(s,t,k);else if
 function pushNews(s,o){var sim=SIM();try{if(sim&&sim.pushNews)sim.pushNews(s,o);}catch(e){}}
 function zHash(str){var sim=SIM();var f=(sim&&sim.zHash32)||INT().zHash;if(!f)return 2166136261;var h=0;try{h=f(String(str))>>>0;}catch(e){h=2166136261;}return h;}
 function h01(str){return (zHash(str)%100000)/100000;}
+/* [B305] 렌더 1회 범위 메모 헬퍼(engine-line-career 패널Html 진입에서 스코프 설정) */
+function _pmGet(){try{return root.__RW_PANEL_MEMO__||null;}catch(e){return null;}}
 
 /* ─────────────────────────── 상태(구세이브 호환) ─────────────────────────── */
 function ensureCtl(pp){
@@ -130,7 +132,7 @@ function ratesOf(s,prof){
  return {top:top,mid:mid,low:low,all:all,maxLevel:maxLv};
 }
 function unitOf(prof){return (prof&&prof.track==='corp')?'회사 장악률':'기관 장악률';}
-function controlOfProf(s,prof,pre){
+function controlOfProf0(s,prof,pre){
  try{
   if(!prof)return null;
   var r=pre||ratesOf(s,prof);if(!r)return null;
@@ -140,7 +142,7 @@ function controlOfProf(s,prof,pre){
    active:(stg==='substantial'||stg==='full')};
  }catch(e){return null;}
 }
-function controlAt(s,trackId,entityId,extra){
+function controlAt0(s,trackId,entityId,extra){
  try{
   var hc=HC();if(!hc||!hc.profileOf||!trackId)return null;
   if(trackId==='diplo'||trackId==='legal')return controlOfProf(s,hc.profileOf(trackId,''));
@@ -178,7 +180,7 @@ function seatPriority(s,seat){
  }catch(e){return 0;}
 }
 /* 발주·수의계약 우대(공공기관 favor) · 신용(기업 credit) 합산 — 실질/완전 장악 기관·기업만 */
-function contractBonus(s){
+function contractBonus0(s){
  var out={favor:0,credit:0,substantial:0,full:0,list:[]};
  try{
   var hc=HC();if(!hc||!hc.collectProfiles)return out;
@@ -195,6 +197,10 @@ function contractBonus(s){
  }catch(e){}
  return out;
 }
+/* [B305] 렌더 1회 메모 — 같은 기관·기업 장악률을 후보·패널·현황판이 반복 계산하지 않는다 */
+function controlOfProf(s,prof,pre){var m=_pmGet();if(m&&prof&&prof.key){var k='ctl.p|'+prof.key;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];var r=controlOfProf0(s,prof,pre);m[k]=r;return r;}return controlOfProf0(s,prof,pre);}
+function controlAt(s,trackId,entityId,extra){var m=_pmGet();if(m&&trackId){var k='ctl.at|'+trackId+'|'+(entityId==null?'':String(entityId))+'|'+(extra&&extra.cat?String(extra.cat):'');if(Object.prototype.hasOwnProperty.call(m,k))return m[k];var r=controlAt0(s,trackId,entityId,extra);m[k]=r;return r;}return controlAt0(s,trackId,entityId,extra);}
+function contractBonus(s){var m=_pmGet();if(m){if(Object.prototype.hasOwnProperty.call(m,'ctl.cb'))return m['ctl.cb'];return m['ctl.cb']=contractBonus0(s);}return contractBonus0(s);}
 
 /* ─────────────────────────── 월간 장악 압박 (노출도·외부 압박·연쇄 수사) ─────────────────────────── */
 function cycleOf(s){try{var day=Math.floor(((s&&s.clock)||0)/DAY_MIN);return Math.floor(day/CYCLE_DAYS);}catch(e){return 0;}}

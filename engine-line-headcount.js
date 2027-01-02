@@ -34,6 +34,10 @@ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){retur
 function pushFeed(s,t,k){var i=INT();try{if(i.pushFeed)i.pushFeed(s,t,k);else if(SIM().pushFeed)SIM().pushFeed(s,t,k);}catch(e){}}
 function tracks(){var lc=LC();return (lc&&lc.TRACKS)||{};}
 function trackOf(id){var ts=tracks();return ts[id]||null;}
+/* [B305] 렌더 1회 범위 메모 — 한 패널 렌더 안에서 같은 정원·장악 계산 반복을 1회로 접는다. 렌더 밖에서는 캐시 없음(원본 동작). */
+function _pmGet(){try{return root.__RW_PANEL_MEMO__||null;}catch(e){return null;}}
+function _koCmpB305(a,b){try{if(typeof Intl!=='undefined'&&Intl.Collator){if(!_koCmpB305._c)_koCmpB305._c=new Intl.Collator('ko');return _koCmpB305._c.compare(String(a),String(b));}}catch(e){}return String(a)<String(b)?-1:(String(a)>String(b)?1:0);}
+
 
 /* ─────────────────────────── 직급 표기 (TO 배지 · 정원 마감 사유) ─────────────────────────── */
 /* B281 직급 명칭 교정: 공공기관(pubcorp) 사다리 = 사원/대리 → 과장/차장 → 부장(지사장) → 본부장(지역본부장) → 사장/기관장
@@ -212,7 +216,7 @@ function revStateOf(s){
 /* 매출 연동 배율 정보 — {ratio(실질 매출 배율), mult(정원 배율), dir, label, text, rev, baseRev, src ...} — corp 전용(그 외 null)
  *   ratio = (현재 연매출 ÷ 기준 연매출) ÷ (현재 물가 ÷ 기준 물가) × (기준 국면계수 ÷ 현재 국면계수) × (기준 업종기울기 ÷ 현재 업종기울기)
  *   → 물가·호횣/불황 국면·업종 틸트만으로 정원이 넓리거나 줄지 않는다(실질·국면중립). 기업·업종의 실제 성장/위축만 반영. */
-function revInfoOf(s,prof){
+function revInfoOf0(s,prof){
  try{
   if(!s||!prof||prof.track!=='corp')return null;
   var cur=corpRevOf(s,prof);if(!cur||!(cur.rev>0))return null;
@@ -249,7 +253,7 @@ function capOf(s,prof,lv){
  return Math.max(1,Math.round(b*m));
 }
 function baseCapOf(prof,lv){return +((prof&&prof.caps)||{})[lv]||0;}
-function capsOf(s,prof){
+function capsOf0(s,prof){
  var out={};var c=(prof&&prof.caps)||{};
  var m=(prof&&prof.track==='corp')?revMultOf(s,prof):1;
  for(var k in c)if(Object.prototype.hasOwnProperty.call(c,k))out[k]=((m!==1)&&+k<5&&+k>=1)?Math.max(1,Math.round((+c[k]||0)*m)):(+c[k]||0);
@@ -448,7 +452,7 @@ function jobRanksOfId(jobId){
  return [];
 }
 var _ps_cache=null;
-function playerSeat(s){
+function playerSeat0(s){
  try{
   var p=s&&s.player,j=p&&p.job;if(!j)return null;
   var L=root.RW_LIFE||{};
@@ -480,6 +484,7 @@ function playerSeat(s){
  }catch(e){}
  return null;
 }
+function playerSeat(s){var m=_pmGet();if(m){if(Object.prototype.hasOwnProperty.call(m,'hc.ps'))return m['hc.ps'];return m['hc.ps']=playerSeat0(s);}return playerSeat0(s);}
 
 /* ─────────────────────────── 현원(usage) · 정원 마감 판정 ─────────────────────────── */
 function careerMatchesProfile(c,prof){
@@ -496,6 +501,25 @@ function usageOf(s,prof,lv,excludeUid,capOverride){
  var out={used:0,self:false,nodes:[],cap:0,baseCap:0,closed:false,over:false,overBy:0};
  if(!prof)return out;
  var cap=(capOverride!=null)?(+capOverride||0):capOf(s,prof,lv);out.cap=cap;out.baseCap=+prof.caps[lv]||0; /* [B302] 동적 정원(매출 연동) */
+ var _ix=_hcUsageIdx(s);
+ if(_ix){
+  /* [B305] 렌더 1회 인덱스 — 노드 897명 × 기관·기업별 정원 조회를 O(1) 로 (기존: 호출마다 전체 노드 스캔) */
+  var _ids=(prof.track==='diplo'||prof.track==='legal')?['']:[String(prof.id==null?'':prof.id)];
+  var _al=(prof.aliases||[]);
+  for(var _ai=0;_ai<_al.length;_ai++){var _av=(prof.track==='diplo'||prof.track==='legal')?'':String(_al[_ai]==null?'':_al[_ai]);if(_ids.indexOf(_av)<0)_ids.push(_av);}
+  for(var _i2=0;_i2<_ids.length;_i2++){
+   var _arr=_ix.byKey[String(prof.track)+'|'+_ids[_i2]+'|'+lv];
+   if(!_arr)continue;
+   for(var _j=0;_j<_arr.length;_j++){var _nd=_arr[_j];if(_nd.uid===excludeUid)continue;out.used++;out.nodes.push(_nd);}
+  }
+  var _ps=_ix.ps;
+  if(_ps&&_ps.track===prof.track&&_ps.level===lv){
+   var _hit=false;
+   if(prof.track==='diplo'||prof.track==='legal')_hit=true;
+   else{var _pk=_ps.keys||[_ps.id];for(var _i3=0;_i3<_pk.length;_i3++)if(prof.aliases.indexOf(_pk[_i3])>=0||_pk[_i3]===prof.id){_hit=true;break;}}
+   if(_hit){out.self=true;out.used++;}
+  }
+ }else{
  var pp=s&&s.proxyPol;
  if(pp&&pp.nodes){
   for(var uid in pp.nodes){
@@ -516,10 +540,33 @@ function usageOf(s,prof,lv,excludeUid,capOverride){
   }
   if(hit){out.self=true;out.used++;}
  }
+ }
  out.over=cap>0&&out.used>cap;      /* [B302] 매출 감소로 정원이 줄어 기존 인원이 초과 — 강제 해고 없음(표시만) */
  out.overBy=out.over?(out.used-cap):0;
  out.closed=out.used>=cap&&cap>0;
  return out;
+}
+function _hcUsageIdx(s){
+ var m=_pmGet();if(!m)return null;
+ if(m['hc.uidx']!==undefined)return m['hc.uidx'];
+ var idx={byKey:{}};
+ var pp=s&&s.proxyPol;
+ if(pp&&pp.nodes){
+  for(var uid in pp.nodes){
+   var n=pp.nodes[uid];if(!n||!n.career)continue;
+   var c=n.career;if(!c.track)continue;
+   var lv2=(c.level||1);
+   var id=null;
+   if(c.ev>=276&&c.corpId)id=String(c.corpId);
+   else{try{var r=(LC()&&LC().entityRef)?LC().entityRef(c):null;if(r&&r.id)id=String(r.id);}catch(e){id=null;}}
+   if(!id)id=String(c.corpId||c.entity||'');
+   if(c.track==='diplo'||c.track==='legal')id='';
+   var k=String(c.track)+'|'+id+'|'+lv2;
+   (idx.byKey[k]=idx.byKey[k]||[]).push({uid:uid,name:n.name||''});
+  }
+ }
+ idx.ps=playerSeat(s);
+ m['hc.uidx']=idx;return idx;
 }
 function shortName(prof,lv){
  var rk=prof&&prof.ranks;if(rk&&rk[lv])return rk[lv];
@@ -762,7 +809,7 @@ function revBadgeHtml(s,kind,id){
  }catch(e){return '';}
 }
 /* 기관·기업별 TO 요약 섹션(#px219-card 상단) — 라인 소속·본체 재직 기관만 */
-function collectProfiles(s){
+function collectProfiles0(s){
  var pp=s&&s.proxyPol;var map={},order=[];
  if(pp&&pp.nodes){
   for(var uid in pp.nodes){
@@ -783,9 +830,13 @@ function collectProfiles(s){
   }
  }
  var arr=[];for(var i=0;i<order.length;i++)arr.push(map[order[i]]);
- arr.sort(function(a,b){return (b.members-a.members)||String(a.prof.name).localeCompare(String(b.prof.name));});
+ arr.sort(function(a,b){return (b.members-a.members)||_koCmpB305(a.prof.name,b.prof.name);}); /* [B305] 공유 Collator 인스턴스로 정렬 비용 제거(순서 동일) */
  return arr;
 }
+/* [B305] 렌더 1회 메모 래퍼 — 같은 기관·기업 프로필의 매출배율·정원표·라인 프로필 목록을 반복 계산하지 않는다 */
+function revInfoOf(s,prof){var m=_pmGet();if(m&&prof&&prof.key){var k='hc.rv|'+prof.key;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];var r=revInfoOf0(s,prof);m[k]=r;return r;}return revInfoOf0(s,prof);}
+function capsOf(s,prof){var m=_pmGet();if(m&&prof&&prof.key){var k='hc.caps|'+prof.key;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];var r=capsOf0(s,prof);m[k]=r;return r;}return capsOf0(s,prof);}
+function collectProfiles(s){var m=_pmGet();if(m){if(Object.prototype.hasOwnProperty.call(m,'hc.cp'))return m['hc.cp'];return m['hc.cp']=collectProfiles0(s);}return collectProfiles0(s);}
 function panelSectionHtml(s){
  try{
   if(!s||!s.player)return '';
@@ -890,7 +941,7 @@ var API={
  v:VERSION,VERSION:VERSION,DAY_MIN:DAY_MIN,
  RANK_SHORT:RANK_SHORT,PUB_HQ:PUB_HQ,CORP_TIER:CORP_TIER,CORP_CAPS:CORP_CAPS,FIXED_TRACK_CAPS:FIXED_TRACK_CAPS,DEFAULT_CAPS:DEFAULT_CAPS,
  entityKey:entityKey,profileOf:function(trackId,id,extra){return profileOfIds(trackId,id,extra);},
- profileOfCareer:function(s,c){return refFromCareer(s,c);},
+ profileOfCareer:function(s,c){if(!c)return null;var m=_pmGet();if(m&&c.uid){var k='hc.pfc|'+c.uid;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];var r=refFromCareer(s,c);m[k]=r;return r;}return refFromCareer(s,c);},
  seatCapOf:seatCapOf,totalSeatCap:totalSeatCap,shortName:shortName,
  usageOf:usageOf,blockReason:blockReason,blockReasonFor:blockReasonFor,probeForEntity:probeForEntity,playerSeat:playerSeat,
  ensureHC:ensureHC,bumpStat:bumpStat,reconcileAllLineSeats:reconcileAllLineSeats,

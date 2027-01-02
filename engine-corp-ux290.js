@@ -494,7 +494,8 @@
   function injectGotor(html) {
     try {
       if (!html || html.indexOf('data-hc-org="corp:') < 0) return html;
-      var from = 0, guard = 0;
+      /* [B305] 삽입 지점을 모아 한 번에 join — 150KB HTML을 기업 수만큼 재복사하던 O(n²) 제거 */
+      var parts = [], pos = 0, from = 0, guard = 0;
       while (guard++ < 60) {
         var i = html.indexOf('data-hc-org="corp:', from); if (i < 0) break;
         var q0 = i + 'data-hc-org="corp:'.length;
@@ -502,13 +503,16 @@
         var id = html.slice(q0, q1);
         var hh = html.indexOf('<div class="hc-org-h">', q1); if (hh < 0) break;
         var ce = html.indexOf('</div>', hh); if (ce < 0) break;
-        if (html.slice(hh, ce).indexOf('data-ux290-gotor') >= 0) { from = ce; continue; }
-        var co = CO_BYID[id];
-        var btn = '<button type="button" class="chip sm ux290-gotor" data-ux290-gotor="' + esc(id) + '" title="' + esc('실기업 35개사 디렉터리에서 ' + (co ? co.name : id) + ' 행으로 이동') + '">🏢 35개사에서 보기</button>';
-        html = html.slice(0, ce) + btn + html.slice(ce);
-        from = ce + btn.length;
+        if (html.slice(hh, ce).indexOf('data-ux290-gotor') < 0 && ce >= pos) {
+          var co = CO_BYID[id];
+          var btn = '<button type="button" class="chip sm ux290-gotor" data-ux290-gotor="' + esc(id) + '" title="' + esc('실기업 35개사 디렉터리에서 ' + (co ? co.name : id) + ' 행으로 이동') + '">🏢 35개사에서 보기</button>';
+          parts.push(html.slice(pos, ce)); parts.push(btn); pos = ce;
+        }
+        from = ce;
       }
-      return html;
+      if (!parts.length) return html;
+      parts.push(html.slice(pos));
+      return parts.join('');
     } catch (e) { return html; }
   }
   function enhancePanel(s, html) {

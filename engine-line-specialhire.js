@@ -48,6 +48,10 @@ function ok(x){var o={ok:true};if(x){for(var k in x)if(Object.prototype.hasOwnPr
 function fail(msg){return {ok:false,msg:msg};}
 function pushFeed(s,t,k){var i=INT();try{if(i.pushFeed)i.pushFeed(s,t,k);else if(SIM().pushFeed)SIM().pushFeed(s,t,k);}catch(e){}}
 function pushNews(s,o){var sim=SIM();try{if(sim&&sim.pushNews)sim.pushNews(s,o);}catch(e){}}
+/* [B305] 렌더 1회 범위 메모 헬퍼 */
+function _pmGet(){try{return root.__RW_PANEL_MEMO__||null;}catch(e){return null;}}
+function _koCmpB305(a,b){try{if(typeof Intl!=='undefined'&&Intl.Collator){if(!_koCmpB305._c)_koCmpB305._c=new Intl.Collator('ko');return _koCmpB305._c.compare(String(a),String(b));}}catch(e){}return String(a)<String(b)?-1:(String(a)>String(b)?1:0);}
+
 function ledgerAdd(s,kind,label,amt,detail){var i=INT();try{if(i.ledgerAdd)i.ledgerAdd(s,kind,label,amt,false,detail);else if(SIM().ledgerAdd)SIM().ledgerAdd(s,kind,label,amt,false,detail);}catch(e){}}
 
 /* ─────────────────────────── 상태 (구세이브 호환) ─────────────────────────── */
@@ -203,28 +207,40 @@ function candBlockReason(s,pp,sp,node,kind){
  var c=careerOf(node);
  if(c)return node.name+'은(는) 이미 재직 중 ('+careerLabelOf(c)+' Lv.'+(c.level||1)+')';
  if(sp.kind==='node'){
-  var sub=collectSubtree(pp,sp.uid);
-  if(sub.indexOf(node.uid)<0)return '같은 라인 하위 심복만 초대할 수 있습니다 (후원자 '+sp.name+'의 하위가 아님)';
+  var submap=_lspSubtreeMap(pp,sp.uid);
+  if(!submap[node.uid])return '같은 라인 하위 심복만 초대할 수 있습니다 (후원자 '+sp.name+'의 하위가 아님)';
   if(depthOf(node)<2)return '하위 심복(2차~5차)만 초대할 수 있습니다';
  }
  if(node.careerRehireAt&&now<(node.careerRehireAt||0))return '재취업 금지 기간 D-'+Math.max(0,Math.ceil(((node.careerRehireAt||0)-now)/DAY_MIN))+'일 — 부정채용·부정청탁 파면 후 '+REHIRE_BAN_DAYS+'일';
  if(kind==='referral'&&(node.lspRefCd||0)>now)return '추천 특채 쿨다운 D-'+refCooldownDays(node,now)+'일';
  return '';
 }
-function listCandidates(s,pp,sp,kind){
+function _lspSubtree(pp,uid){
+ var m=_pmGet();if(m&&uid){var k='lsp.sub|'+uid;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];return m[k]=collectSubtree(pp,uid);}
+ return collectSubtree(pp,uid);
+}
+function _lspSubtreeMap(pp,uid){
+ var m=_pmGet();if(m&&uid){var k='lsp.submap|'+uid;if(Object.prototype.hasOwnProperty.call(m,k))return m[k];var a=collectSubtree(pp,uid),o={};for(var i=0;i<a.length;i++)o[a[i]]=1;return m[k]=o;}
+ var a0=collectSubtree(pp,uid),o0={};for(var j=0;j<a0.length;j++)o0[a0[j]]=1;return o0;
+}
+function listCandidates0(s,pp,sp,kind){
  var out=[];if(!pp||!pp.nodes||!sp||!sp.ok)return out;
  for(var uid in pp.nodes){
   var n=pp.nodes[uid];if(!n)continue;
+  if(n.career)continue; /* [B305] 재직 중 노드는 어차피 차단 — 후보 문자열(직위 라벨) 생성 없이 즉시 제외 */
   if(candBlockReason(s,pp,sp,n,kind||null))continue;
   out.push(n);
  }
  out.sort(function(a,b){
   var da=depthOf(a),db=depthOf(b);
   var pa=(da>=2?0:1),pb=(db>=2?0:1);   /* 2~5차 우선(1차는 뒤로) */
-  return (pa-pb)||(da-db)||((+b.skill||0)-(+a.skill||0))||String(a.name).localeCompare(String(b.name))||String(a.uid).localeCompare(String(b.uid));
+  return (pa-pb)||(da-db)||((+b.skill||0)-(+a.skill||0))||_koCmpB305(a.name,b.name)||_koCmpB305(a.uid,b.uid);
  });
  return out;
 }
+
+/* [B305] 렌더 1회 메모 — 같은 후원자의 특채 후보 목록을 노드마다 다시 만들지 않는다 */
+function listCandidates(s,pp,sp,kind){var m=_pmGet();if(m&&sp){var k='lsp.lc|'+(sp.kind||'')+'|'+(sp.uid||'')+'|'+(sp.track||'')+'|'+(sp.entity||'')+'|'+(kind||'');if(Object.prototype.hasOwnProperty.call(m,k))return m[k];return m[k]=listCandidates0(s,pp,sp,kind);}return listCandidates0(s,pp,sp,kind);}
 
 /* ─────────────────────────── 입사 처리 ─────────────────────────── */
 function mkCareer(sp,node,level,now,hireKind){

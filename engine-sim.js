@@ -39985,7 +39985,7 @@ const e=ensureExt(s);let n=0;
 Object.keys(W.COUNTRY_MAP).forEach(function(cid){const r=diploRel(s,cid);if(r>=3)n+=r>=4?3:2;else if(r===2)n+=1;});
 return Math.min(195,Math.round(n/3));
 }
-function ownedRegionsByCountry(s){
+function ownedRegionsByCountry0(s){
 const cnt={},mine={};
 W.REGION_LIST.forEach(function(r){
 const rs=s.regions&&s.regions[r.id];if(!rs)return;
@@ -39994,6 +39994,8 @@ if(rs.owner==='me')mine[r.countryId]=(mine[r.countryId]||0)+1;
 });
 return{cnt:cnt,mine:mine};
 }
+/* [B305] 렌더 1회 메모 — 4,692개 지역 전수 집계를 패널 렌더 중 반복 호출(심복 카드 7명 등)에도 1회만 계산 */
+function ownedRegionsByCountry(s){var m=null;try{m=root.__RW_PANEL_MEMO__||null;}catch(e){}if(m){if(Object.prototype.hasOwnProperty.call(m,'sim.orc'))return m['sim.orc'];return m['sim.orc']=ownedRegionsByCountry0(s);}return ownedRegionsByCountry0(s);}
 function nationControlInfo(s){
 const oc=ownedRegionsByCountry(s);const out=[];
 Object.keys(oc.mine).forEach(function(cid){
