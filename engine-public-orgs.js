@@ -263,7 +263,7 @@
     var more = matches > shown ? '<button type="button" class="btn full" id="pbo-more" data-a="pboAct" data-k="more">더 보기 (+' + PAGE + '곳)</button>' : '<button type="button" class="btn full" id="pbo-more" data-a="pboAct" data-k="more" style="display:none">더 보기</button>';
     var h = '';
     h += '<div class="card pbo-dir" id="pbo-dir" data-sec-key="pbo-dir" data-sec-title="🏛️ 전체 공공기관 디렉터리 (' + ORGS.length + '곳)" data-sec-sum="공기업·준정부·기타 · 분야·검색·입사 지원">';
-    h += '<div class="pbo-note">실제 기획재정부 공공기관 지정 현황(2026) 기반 <b>' + ORGS.length + '곳</b> — 공기업 ' + TYPE_COUNTS['공기업'] + ' · 준정부기관 ' + TYPE_COUNTS['준정부기관'] + ' · 기타공공기관 ' + TYPE_COUNTS['기타공공기관'] + '. 기존 심화 16곳은 해당 직군으로 연결되고, 신규 기관은 공통 7직급 래더(신입사원(NCS 공채) → 대리 → 과장 → 차장 → 부장(지사장) → 본부장(지역본부장) → 사장(기관장))로 입사·승진·월급·퇴직·전보할 수 있습니다.</div>';
+    h += '<div class="pbo-note">실제 기획재정부 공공기관 지정 현황(2026) 기반 <b>' + ORGS.length + '곳</b> — 공기업 ' + TYPE_COUNTS['공기업'] + ' · 준정부기관 ' + TYPE_COUNTS['준정부기관'] + ' · 기타공공기관 ' + TYPE_COUNTS['기타공공기관'] + '. 기존 심화 16곳은 해당 직군으로 연결되고, 신규 기관은 공통 7직급 래더(신입사원(NCS 공채) → 대리 → 과장 → 차장 → 부장(지사장) → 본부장(지역본부장) → 사장(기관장))로 입사·승진·월급·퇴직·전보할 수 있습니다. TO 좌석 5단계는 같은 이름으로 묶입니다 — Lv.1 사원/대리(신입사원·대리) · Lv.2 과장/차장(과장·차장) · Lv.3 부장(지사장) · Lv.4 본부장(지역본부장) · Lv.5 사장(기관장).</div>';
     h += '<div class="pbo-chips" role="group" aria-label="기관 유형 필터">' + typeChipsHtml() + '</div>';
     h += '<div class="pbo-chips" role="group" aria-label="분야 필터">' + fieldChipsHtml(false) + '</div>';
     h += '<input type="text" id="pbo-q" class="sel pbo-q" data-sf="pboQ" placeholder="🔎 기관명·부처·지역·분야 검색" value="' + escH(UI_ST.q) + '" autocomplete="off" inputmode="search">';
@@ -351,7 +351,7 @@
     try {
       if (typeof document === 'undefined') return;
       var s = sim.state; var pp = s && s.proxyPol; var node = pp && pp.nodes ? pp.nodes[PICK.uid] : null;
-      var listEl = document.getElementById('pbo-pick-list'); if (listEl && node) listEl.innerHTML = pickListHtml(s, node);
+      var listEl = document.getElementById('pbo-pick-list'); if (listEl && node) { listEl.innerHTML = pickListHtml(s, node); try { var _hc286 = root.RW_LINE_HEADCOUNT; if (_hc286 && _hc286._t && _hc286._t.injectPickModal) listEl.innerHTML = _hc286._t.injectPickModal(s, listEl.innerHTML); } catch (eHc286) {} }
       var cntEl = document.getElementById('pbo-pick-count'); if (cntEl && node) cntEl.textContent = pickCountHtml(s, node);
       var fcs = document.querySelectorAll('#pbo-pick-fields .pbo-pickf');
       for (var i = 0; i < fcs.length; i++) { var fv = fcs[i].getAttribute('data-val'); if (String(fv) === String(PICK.field)) fcs[i].classList.add('on'); else fcs[i].classList.remove('on'); }

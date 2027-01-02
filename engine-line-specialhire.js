@@ -164,7 +164,9 @@ function playerSponsor(s){
   var org=null;try{var lc2=LC();if(lc2&&lc2.pubOrgOf)org=lc2.pubOrgOf(j.id,true)||null;}catch(eOrg){}
   if(org){
    var ranks2=jobRanksOf(j.id);
-   var lv2=levelFromRank(j.rankIdx||0,ranks2.length?ranks2.length-1:0,(ts.pubcorp&&ts.pubcorp.maxLevel)||5);
+   var lv2=null;/* [B286] 공공기관 본체 직급 → TO 좌석과 같은 명칭 기준 매핑(HC.pubSeatLevel) — 후원자 Lv가 TO 좌석과 일치 */
+   try{var _hcT=root.RW_LINE_HEADCOUNT&&root.RW_LINE_HEADCOUNT._t;if(_hcT&&_hcT.pubSeatLevel&&ranks2.length)lv2=_hcT.pubSeatLevel(j.rankIdx||0,ranks2,(ts.pubcorp&&ts.pubcorp.maxLevel)||5);}catch(eHcLv286){}
+   if(lv2==null)lv2=levelFromRank(j.rankIdx||0,ranks2.length?ranks2.length-1:0,(ts.pubcorp&&ts.pubcorp.maxLevel)||5);
    if(lv2<SPONSOR_MIN_LEVEL)return {ok:false,reason:'본체 직급이 Lv.'+lv2+' — 후원자는 Lv.'+SPONSOR_MIN_LEVEL+' 이상(부장·과장급↑)만 가능'};
    var jid=(org.jobId!=null?org.jobId:(org.ext?null:org.id));
    var rk2=(ranks2[j.rankIdx]&&ranks2[j.rankIdx].name)||('Lv.'+lv2);

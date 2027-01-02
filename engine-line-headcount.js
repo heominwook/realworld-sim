@@ -241,6 +241,30 @@ function levelFromRank(rankIdx,topIdx,maxLv){
  if(rankIdx>topIdx)rankIdx=topIdx;
  return clamp(1+Math.round(rankIdx/topIdx*(maxLv-1)),1,maxLv);
 }
+/* [B286] 공공기관 본체 p.job 직급 → TO 좌석 Lv — 직급명 기준 매핑(7직급 래더 ↔ 5좌석 명칭 정합)
+ *   B281 비례 환산(1+round(rankIdx/topIdx*4))은 7직급에서 대리→Lv.2(과장/차장)·차장→Lv.3(부장)·부장(지사장)→Lv.4(본부장)로
+ *   좌석 이름과 엇갈렸다. 이제 좌석 이름과 같은 직급명으로 고른다:
+ *     Lv.1 사원/대리 = 신입사원·사원·주임·대리 · Lv.2 과장/차장 = 과장·차장 · Lv.3 부장(지사장) = 부장·팀장·지사장
+ *     · Lv.4 본부장(지역본부장) = 본부장·상임이사·부사장·부행장 · Lv.5 사장/기관장 = 래더 최고 직급(항상 Lv.max · 1인 자리)
+ *   괄호 부가설명(예: '부장 (지사장)')은 떼고 본명으로 판정, 이름을 알 수 없으면 기존 비례 환산으로 폴백. */
+var PUB_SEAT_RULES=[
+ {lv:4,re:/본부장|상임이사|부사장|부행장|부기관장|임원|전무|상무/},
+ {lv:2,re:/과장|차장/},
+ {lv:3,re:/부장|팀장|지사장/},
+ {lv:1,re:/신입|사원|주임|수습|대리/}
+];
+function pubSeatLevel(rankIdx,ranks,maxLv){
+ maxLv=Math.max(1,Math.floor(+maxLv||5));
+ rankIdx=Math.max(0,Math.floor(+rankIdx||0));
+ var arr=(ranks&&ranks.length)?ranks:null;
+ if(arr){
+  if(rankIdx>=arr.length-1)return maxLv;
+  var nm=String((arr[rankIdx]&&arr[rankIdx].name)||'').split('(')[0].trim();
+  if(nm){for(var i=0;i<PUB_SEAT_RULES.length;i++){if(PUB_SEAT_RULES[i].re.test(nm))return Math.min(maxLv-1,PUB_SEAT_RULES[i].lv);}}
+  return levelFromRank(rankIdx,arr.length-1,maxLv);
+ }
+ return levelFromRank(rankIdx,0,maxLv);
+}
 function jobRanksOfId(jobId){
  try{
   var L=root.RW_LIFE||null;if(!L||!L.JOB_MAP)return [];
@@ -268,7 +292,7 @@ function playerSeat(s){
   var org=null;try{var lc=LC();if(lc&&lc.pubOrgOf)org=lc.pubOrgOf(j.id,true)||null;}catch(eOrg){}
   if(org){
    var ranks2=jobRanksOfId(j.id);
-   var lv2=levelFromRank(j.rankIdx||0,ranks2.length?ranks2.length-1:0,5);
+   var lv2=pubSeatLevel(j.rankIdx||0,ranks2,5); /* [B286] 직급명 기준 좌석 매핑 */
    var keys2=[String(org.id)];if(org.jobId)keys2.push(String(org.jobId));
    return {track:'pubcorp',id:String(org.id),level:lv2,keys:keys2};
   }
@@ -515,12 +539,19 @@ function lineFor(s,careerLike,opts){
 function revBadgeHtml(s,kind,id){
  try{
   if(!s||!id)return '';
-  var prof=null;
-  if(kind==='org')prof=profileOfIds('pubcorp',String(id));
-  else if(kind==='company'||kind==='stock'){
-   prof=profileOfIds('corp',String(id));
-   /* 주식 종목 id → 실제 기업 id 별칭이면 해당 프로필로 */
-   if(prof&&!prof.name)return '';
+  var prof=null,cid=String(id);
+  if(kind==='org'){
+   /* [B286] 실제 카탈로그에 있는 공공기관만 — 모르는 id 유령 배지 0 */
+   if(!pubOrgOfId(cid))return '';
+   prof=profileOfIds('pubcorp',cid);
+  }else if(kind==='company'||kind==='stock'){
+   /* [B286] 유령 배지 제거: 실제 기업(CORP_ENTS 35개사) id일 때만. 주식 종목 id면 기업 id로 해석. */
+   var hit=corpCatOfId(cid);
+   if(!hit){
+    try{var coR=(SIM()&&SIM.companyOf)?SIM.companyOf(s0State(),cid):null;if(coR&&coR.companyId){var hR=corpCatOfId(String(coR.companyId));if(hR){cid=String(coR.companyId);hit=hR;}}}catch(eCo286){}
+   }
+   if(!hit)return '';
+   prof=profileOfIds('corp',cid);
   }else return '';
   injectCss();
   return lineHtml(s,prof,{attr:' data-hc-rev="'+esc(kind+':'+id)+'"'});
@@ -560,6 +591,7 @@ function panelSectionHtml(s){
   var st=ensureHC(pp);
   var h='<details class="hc-sec" id="hc281-sec" data-hc-sec="1" open><summary class="hc-sum"><span>🧮 기관·기업별 직급 정원(TO)</span><span class="tag" data-hc-org-n="'+arr.length+'">'+arr.length+'곳</span><span class="tag" data-hc-stats="1">승진·취업·특채 차단 '+(st.stats.blocked||0)+'</span></summary><div class="hc-body">';
   h+='<div class="hc-note">모든 기업·공공기관은 직급마다 고정 정원(TO)이 있습니다 — 공공기관은 <b>본사 1곳(사장 1)</b> + <b>시·도 지역본부</b>(본부당 본부장 1) + <b>산하 지사·지점</b>(부장/지사장) 구조로 산출. 정원이 차면 승진·취업·특채가 <b>정원 마감</b>으로 차단됩니다(본체 재직자 포함).</div>';
+  h+='<div class="hc-note" data-hc-map286="1">🧭 좌석 5단계 ↔ 직급: <b>Lv.1</b> 사원/대리(신입사원·사원·대리) · <b>Lv.2</b> 과장/차장(과장·차장) · <b>Lv.3</b> 부장(지사장) · <b>Lv.4</b> 본부장(지역본부장)·상임이사 · <b>Lv.5</b> 사장(기관장) — 본체 재직 직급도 같은 이름의 좌석으로 집계됩니다.</div>';
   if(st.stats.demoted||st.stats.overflow)h+='<div class="hc-note" data-hc-reconcile="1">🧮 구세이브 정원 정합 — 하위 직급 안전 조정 '+st.stats.demoted+'건'+(st.stats.overflow?(' · 정원 외(toOverflow) '+st.stats.overflow+'명'):'')+' · 삭제 0명</div>';
   for(var i=0;i<arr.length;i++){
    var g=arr[i];var prof=g.prof;
@@ -576,9 +608,14 @@ function nodeBlockHtml(s,pp,node,nextLv){
  try{
   var c=node&&node.career;if(!c||!c.track)return '';
   var prof=refFromCareer(s,c);if(!prof)return '';
-  var u=usageOf(s,prof,nextLv,node.uid);
-  if(u.used<u.cap)return '';
-  return '🚫 정원 마감 ('+shortName(prof,nextLv)+' '+u.used+'/'+u.cap+'명)';
+  var maxLv=prof.maxLevel||5;
+  var lv=Math.floor(+nextLv||0);
+  /* [B286] 최고직급 위(lv>max)는 cap 0인 좌석이 아니라 '최고직급 도달' 문구 · cap 없는 좌석은 마감 아님 */
+  if(lv>maxLv)return '🏁 최고직급 도달 ('+shortName(prof,maxLv)+' Lv.'+maxLv+')';
+  if(lv<1)return '';
+  var u=usageOf(s,prof,lv,node.uid);
+  if(!(u.cap>0)||u.used<u.cap)return '';
+  return '🚫 정원 마감 ('+shortName(prof,lv)+' '+u.used+'/'+u.cap+'명)';
  }catch(e){return '';}
 }
 
@@ -653,7 +690,7 @@ var API={
  ensureHC:ensureHC,bumpStat:bumpStat,reconcileAllLineSeats:reconcileAllLineSeats,
  lineHtml:lineHtml,nodeLineHtml:nodeLineHtml,lineFor:lineFor,revBadgeHtml:revBadgeHtml,panelSectionHtml:panelSectionHtml,panelHtml:panelSectionHtml,nodeBlockHtml:nodeBlockHtml,
  injectCss:injectCss,basisText:basisText,collectProfiles:collectProfiles,
- _t:{capsFromHq:capsFromHq,hqOfPubOrg:hqOfPubOrg,isRegionalAgency:isRegionalAgency,levelFromRank:levelFromRank,careerMatchesProfile:careerMatchesProfile,injectPubDir:injectPubDir,injectPickModal:injectPickModal}
+ _t:{capsFromHq:capsFromHq,hqOfPubOrg:hqOfPubOrg,isRegionalAgency:isRegionalAgency,levelFromRank:levelFromRank,pubSeatLevel:pubSeatLevel,careerMatchesProfile:careerMatchesProfile,injectPubDir:injectPubDir,injectPickModal:injectPickModal}
 };
 root.RW_LINE_HEADCOUNT=API;
 try{wrapPubOrgs();}catch(eW){}
