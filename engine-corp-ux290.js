@@ -1,4 +1,11 @@
-/* [B290] 🏢 실기업 35개사 디렉터리 탐색 UX 경량 향상 — RW_CORP_UX290 b290-1.0.0
+/* [B290→B295] 🏢 실기업 35개사 디렉터리 탐색 UX 경량 향상 — RW_CORP_UX290 b290-1.1.0
+ *  [B295] UX 폴리시 3종:
+ *      (1) 터치 타깃 통일 ≥32px — 프리셋 칩·정렬 토글 min-height 32px(padding 6px 10px · gap 6px, 현황판 .ov285-chip 규격) ·
+ *          검색창 #ux290-q min-height 32px · 행 버튼(☆/🎭 내 라인/🏢 보기) min-height 32px · #hc281-sec 기업 카드 [🏢 35개사에서 보기] 칩 min-height 32px.
+ *      (2) 프리셋 칩 카운트 = 현재 검색어(ux.q) 교집합 실시간 반영(예: '은행' 검색 → 전체 5) — presetCounts(s, snap, q) · sectionHtml/apply 공용. q 없으면 기존 전역 카운트 그대로.
+ *      (3) 발견성 — 기본 접힘인 「🎭 내 라인 · 조직도」(#px219-card) 섹션:
+ *          (a) 접힘 헤더 요약(.sec-s) 뒤에 ` · 🏢 35사` 힌트 DOM 부착(decorateSecHint — data-sec-sum/secSum 문자열은 그대로 두어 B289 호환)
+ *          (b) 현황판 카드(#ov285-card) 헤더에 [🏢 35사 디렉터리 →] 점프 버튼(data-ov-jump="#corp-ux290-sec") — 탭 시 섹션 펼침·스크롤·플래시(RW_LINE_OVERVIEW.overviewHtml 런타임 래핑 · panelHtml 별칭 유지).
  *  - B288(공공기관 354곳 UX)의 짝꿍. 기존 app.js · engine-line-headcount.js · engine-public-orgs.js ·
  *    engine-line-career.js 를 **한 줄도 고치지 않고** 런타임 래핑(RW_PROXY_POL.panelHtml) + DOM 즉시 필터만으로 붙는다.
  *  - 커리어 「🎭 내 라인 · 조직도」 패널(#px219-card) 안, B281 TO 섹션(#hc281-sec) 바로 아래에
@@ -22,7 +29,7 @@
  */
 (function (root) {
   'use strict';
-  var VERSION = 'b290-1.0.0';
+  var VERSION = 'b290-1.1.0';
   var sim = root.RW_SIM || null;
   if (root.RW_CORP_UX290 && root.RW_CORP_UX290.v === 290) return;
 
@@ -315,8 +322,23 @@
     if (opt.limit != null) out = out.slice(0, opt.limit);
     return out;
   }
-  function presetCounts(s, snap) {
+  /* [B295] 검색어(q)가 있으면 그 교집합 안에서 프리셋별 카운트(예: '은행' → 전체 5). q 가 없으면 기존 전역 카운트 그대로. */
+  function presetCounts(s, snap, qArg) {
     snap = snap || snapshot(s);
+    var q = normQ(qArg != null ? qArg : '');
+    if (q) {
+      var out = { all: 0, star: 0, ctrl: 0, free: 0, finance: 0 };
+      for (var i = 0; i < COS.length; i++) {
+        var co = COS[i];
+        if (!matchQ(co, q)) continue;
+        out.all++;
+        if (stars[co.id]) out.star++;
+        if (co.finance) out.finance++;
+        if (matchPreset(co.id, 'ctrl', snap)) out.ctrl++;
+        if (matchPreset(co.id, 'free', snap)) out.free++;
+      }
+      return out;
+    }
     return { all: COS.length, star: starCount(), ctrl: snap.counts.ctrl, free: snap.counts.free, finance: snap.counts.finance };
   }
   function lvLabel(lv) {
@@ -337,8 +359,8 @@
         '.ux290-sec .tag{font-size:9.5px;padding:0 5px;height:auto;line-height:1.45;white-space:normal;max-width:100%}' +
         '.ux290-body{display:block;min-width:0;margin-top:4px}' +
         '.ux290-bar{margin:4px 0 5px;min-width:0;max-width:100%;box-sizing:border-box}' +
-        '.ux290-row2{display:flex;flex-wrap:wrap;gap:4px;min-width:0;margin:0 0 4px}' +
-        '.ux290-chip,.ux290-sort{display:inline-flex;align-items:center;gap:3px;max-width:100%;height:auto;min-height:0;min-width:0;padding:4px 8px;font-size:11px;font-weight:700;line-height:1.25;border-radius:99px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.05);color:var(--fg,#e5e7eb);white-space:nowrap;cursor:pointer;box-sizing:border-box}' +
+        '.ux290-row2{display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:0 0 4px}' +
+        '.ux290-chip,.ux290-sort{display:inline-flex;align-items:center;justify-content:center;gap:3px;max-width:100%;height:auto;min-height:32px;min-width:0;padding:6px 10px;font-size:11px;font-weight:700;line-height:1.25;border-radius:99px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.05);color:var(--fg,#e5e7eb);white-space:nowrap;cursor:pointer;box-sizing:border-box}' +
         '.ux290-chip .ux290-n{font-size:10px;font-weight:800;color:var(--quiet,#9aa3b2);font-variant-numeric:tabular-nums}' +
         '.ux290-chip.on{background:var(--key,#eaf2fa);color:var(--on-key,#0b1420);border-color:transparent}' +
         '.ux290-chip.on .ux290-n{color:inherit;opacity:.72}' +
@@ -349,7 +371,7 @@
         '.ux290-sort{font-size:10.5px}' +
         '.ux290-sort.on{background:rgba(96,165,250,.18);border-color:#3b82f6;color:#bfdbfe}' +
         '.ux290-sort[data-ux290-sort="star"].on{background:rgba(251,191,36,.16);border-color:#7a5a1a;color:#fcd34d}' +
-        '.ux290-q{display:block;width:100%;max-width:100%;box-sizing:border-box;height:auto;min-height:30px;padding:5px 8px;font-size:12px;border-radius:8px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.04);color:var(--fg,#e5e7eb);margin:0 0 4px}' +
+        '.ux290-q{display:block;width:100%;max-width:100%;box-sizing:border-box;height:auto;min-height:32px;padding:6px 8px;font-size:12px;border-radius:8px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.04);color:var(--fg,#e5e7eb);margin:0 0 4px}' +
         '.ux290-info{font-size:10.5px;line-height:1.35;color:var(--quiet,#9aa3b2);margin:1px 0 0;overflow-wrap:anywhere;word-break:break-word}' +
         '.ux290-nofit{font-size:11px;line-height:1.35;color:#fbbf24;margin:4px 0 0;overflow-wrap:anywhere}' +
         '.ux290-nofit[hidden]{display:none}' +
@@ -367,13 +389,17 @@
         '.ux290-st.substantial{color:#4ade80;border-color:#2f5d3a}' +
         '.ux290-st.influence{color:#facc15;border-color:#5a4a1a}' +
         '.ux290-st.none{color:var(--quiet,#9aa3b2);font-weight:600}' +
-        '.ux290-row .r button{display:block;width:100%;box-sizing:border-box;height:auto;min-height:26px;padding:3px 4px;font-size:10.5px;font-weight:700;line-height:1.2;border-radius:8px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.04);color:var(--fg,#e5e7eb);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;cursor:pointer}' +
+        '.ux290-row .r button{display:block;width:100%;box-sizing:border-box;height:auto;min-height:32px;padding:5px 4px;font-size:10.5px;font-weight:700;line-height:1.2;border-radius:8px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.04);color:var(--fg,#e5e7eb);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;cursor:pointer}' +
         '.ux290-row .r .ux290-star{font-size:14px;line-height:1.1;color:var(--quiet,#9aa3b2)}' +
         '.ux290-row .r .ux290-star.on{color:#fbbf24;border-color:#7a5a1a;background:rgba(251,191,36,.12)}' +
         '.ux290-row .r .ux290-jump{color:#93c5fd;border-color:#2b4a6f}' +
         '.ux290-row[data-ux290-starred="1"] .t{box-shadow:inset 2px 0 0 #fbbf24;padding-left:5px}' +
         '.ux290-flash{outline:2px solid #60a5fa;outline-offset:2px;border-radius:8px}' +
-        '.px-card .chip.ux290-gotor{margin:2px 0 0 4px;height:auto;min-height:0;padding:2px 6px;font-size:10px;line-height:1.3;white-space:normal;max-width:100%;vertical-align:middle}';
+        '.px-card .chip.ux290-gotor{margin:2px 0 0 4px;height:auto;min-height:32px;padding:6px 10px;font-size:10.5px;line-height:1.3;white-space:normal;max-width:100%;vertical-align:middle}' +
+        /* [B295] 발견성 — 현황판 헤더의 35사 디렉터리 점프 버튼 · 접힘 헤더 요약 뒤 힌트 */
+        '.px-card .ov285-h .ov285-dirhint{display:inline-flex;align-items:center;justify-content:center;gap:3px;max-width:100%;height:auto;min-height:32px;min-width:0;box-sizing:border-box;margin:0;padding:6px 10px;font-size:10.5px;font-weight:800;line-height:1.3;border-radius:99px;border:1px solid #2b4a6f;background:rgba(96,165,250,.14);color:#93c5fd;white-space:nowrap;cursor:pointer;-webkit-appearance:none;appearance:none}' +
+        '.ux290-secHint{font-weight:700;color:#93c5fd}' +
+        'section.sec.ov285-alert:not(.open)>.sec-h .sec-s .ux290-secHint{color:inherit}';
       document.head.appendChild(st);
     } catch (e) { }
   }
@@ -436,14 +462,14 @@
       if (!ensureStatic()) return '';
       snap0(s);
       var snap = snapshot(s);
-      var c = presetCounts(s, snap); var cur = normPreset(ux.preset);
+      var c = presetCounts(s, snap, ux.q); var cur = normPreset(ux.preset);
       var vis = filterCos(s, { snap: snap });
       var visSet = {}; for (var v = 0; v < vis.length; v++) visSet[vis[v]] = 1;
       var order = []; for (var i = 0; i < COS.length; i++) order.push(COS[i].id);
       if (ux.sortCtrl || ux.pinStar) order.sort(cmpIds(snap, ux.sortCtrl, ux.pinStar));
       var cntTxt = '표시 ' + vis.length + ' / ' + vis.length + '개사 (전체 ' + COS.length + '개사)';
       var h = '<details class="ux290-sec" id="corp-ux290-sec" data-ux290-sec="1" open>';
-      h += '<summary class="ux290-sum"><span>🏢 실기업 35개사 디렉터리</span><span class="tag" id="ux290-count" data-ux290-count="1">' + esc(cntTxt) + '</span></summary>';
+      h += '<summary class="ux290-sum" id="corp-ux290-sum" data-ux290-sum="1"><span>🏢 실기업 35개사 디렉터리</span><span class="tag" id="ux290-count" data-ux290-count="1">' + esc(cntTxt) + '</span></summary>';
       h += '<div class="ux290-body">' + barHtml(s, snap, c, cur, vis.length, vis.length);
       h += '<div class="ux290-list" id="corp-ux290-list" data-ux290-list="1">';
       for (var k = 0; k < order.length; k++) h += rowHtml(s, snap, CO_BYID[order[k]], !!visSet[order[k]]);
@@ -502,8 +528,52 @@
         }
       }
       html = injectGotor(html);
+      scheduleDecorate();
       return html;
     } catch (e) { return html; }
+  }
+
+  /* ─────────────────────────── [B295] 발견성 — 35사 디렉터리 힌트(접힘 헤더 · 현황판) ─────────────────────────── */
+  function dirTotal() { try { ensureStatic(); return COS.length || TOTAL; } catch (e) { return TOTAL; } }
+  /* 현황판 카드(#ov285-card) 헤더에 [🏢 35사 디렉터리 →] 점프 버튼 주입.
+   *  data-ov-jump 는 RW_LINE_OVERVIEW 클릭 위임(jumpTo)이 처리 → #corp-ux290-sec 펼침·스크롤·플래시. */
+  function injectDirHint(html) {
+    try {
+      if (!html || typeof html !== 'string' || html.indexOf('id="ov285-card"') < 0) return html;
+      if (html.indexOf('data-ux290-dirhint') >= 0) return html;
+      var hi = html.indexOf('class="ov285-h"'); if (hi < 0) return html;
+      var gt = html.indexOf('>', hi); if (gt < 0) return html;
+      var he = html.indexOf('</div>', gt); if (he < 0) return html;
+      var n = dirTotal();
+      var btn = '<button type="button" class="ov285-dirhint" data-ux290-dirhint="1" data-ov-jump="#corp-ux290-sec" data-ov-focus="#corp-ux290-sum" title="' + esc('실기업 ' + n + '개사 디렉터리로 이동') + '" aria-label="' + esc('실기업 ' + n + '개사 디렉터리로 이동') + '">🏢 ' + n + '사 디렉터리 →</button>';
+      return html.slice(0, he) + btn + html.slice(he);
+    } catch (e) { return html; }
+  }
+  /* 접힘 섹션 헤더 요약(.sec-s) 뒤에 ` · 🏢 35사` 부착 (data-sec-sum 문자열은 그대로 — B289 호환).
+   *  매 렌더마다 1회만(멱등) · #px219-card 가 있는 section.sec 의 헤더를 찾는다. */
+  function decorateSecHint() {
+    try {
+      if (typeof document === 'undefined' || !document.getElementById) return false;
+      var card = document.getElementById('px219-card'); if (!card || !card.closest) return false;
+      var sec = card.closest('section.sec'); if (!sec || !sec.querySelector) return false;
+      var sumEl = sec.querySelector('.sec-h .sec-s'); if (!sumEl) return false;
+      if (sumEl.querySelector && sumEl.querySelector('[data-ux290-hint]')) return true;
+      var n = dirTotal();
+      var sp = document.createElement('span');
+      sp.setAttribute('data-ux290-hint', '1');
+      sp.className = 'ux290-secHint';
+      sp.textContent = ' · 🏢 ' + n + '사';
+      sumEl.appendChild(sp);
+      return true;
+    } catch (e) { return false; }
+  }
+  var _decorTimer = null;
+  function scheduleDecorate() {
+    try {
+      if (typeof document === 'undefined' || !document.getElementById) return;
+      if (_decorTimer != null) return;
+      _decorTimer = setTimeout(function () { _decorTimer = null; try { decorateSecHint(); } catch (e) { } }, 0);
+    } catch (e) { }
   }
 
   /* ─────────────────────────── DOM 즉시 필터·정렬 ─────────────────────────── */
@@ -561,7 +631,7 @@
     bar.setAttribute('data-ux290-q', ux.q || '');
     bar.setAttribute('data-ux290-shown', String(shown));
     bar.setAttribute('data-ux290-matches', String(matches));
-    var c = presetCounts(s, snap);
+    var c = presetCounts(s, snap, q);
     var pbs = bar.querySelectorAll('[data-ux290-preset]');
     for (var a = 0; a < pbs.length; a++) {
       var pid = pbs[a].getAttribute('data-ux290-preset'); var pon = (pid === cur);
@@ -716,6 +786,19 @@
         return h;
       };
     }
+    /* [B295] 현황판 카드 헤더에 35사 디렉터리 점프 버튼 — overviewHtml 래핑(panelHtml 별칭 동일 참조 유지) */
+    var ov = root.RW_LINE_OVERVIEW;
+    if (ov && typeof ov.overviewHtml === 'function' && !ov.__dirHint295) {
+      try { Object.defineProperty(ov, '__dirHint295', { value: true, enumerable: false }); } catch (eH) { ov.__dirHint295 = true; }
+      var oO = ov.overviewHtml;
+      var wO = function (s, p) {
+        var h = oO.apply(this, arguments);
+        try { h = injectDirHint(h); } catch (e2) { }
+        return h;
+      };
+      ov.overviewHtml = wO;
+      if (ov.panelHtml === oO) ov.panelHtml = wO;
+    }
     return true;
   }
 
@@ -725,7 +808,7 @@
   wrap();
   if (typeof document !== 'undefined' && document.addEventListener) {
     bind();
-    try { document.addEventListener('DOMContentLoaded', function () { try { bind(); loadStars(); scheduleApply(); } catch (e) { } }, { once: true }); } catch (eD) { }
+    try { document.addEventListener('DOMContentLoaded', function () { try { bind(); loadStars(); scheduleApply(); scheduleDecorate(); } catch (e) { } }, { once: true }); } catch (eD) { }
   }
 
   /* ─────────────────────────── API 노출 ─────────────────────────── */
@@ -737,6 +820,7 @@
     snapshot: snapshot, presetCounts: presetCounts, matchPreset: matchPreset, filterCos: filterCos, lvLabel: lvLabel,
     findLineTarget: findLineTarget, seatCompanyId: seatCompanyId,
     sectionHtml: sectionHtml, enhancePanel: enhancePanel, barHtml: barHtml, rowHtml: rowHtml, injectGotor: injectGotor,
+    injectDirHint: injectDirHint, decorateSecHint: decorateSecHint, scheduleDecorate: scheduleDecorate, dirTotal: dirTotal,
     apply: apply, scheduleApply: scheduleApply, jumpToLine: jumpToLine, jumpToCorp: jumpToCorp,
     injectCss: injectCss, bind: bind, wrap: wrap, onClick: onClick, onInput: onInput
   };

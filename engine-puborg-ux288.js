@@ -1,4 +1,7 @@
-/* [B288] 🏛️ 공공기관 354곳 디렉터리 탐색 UX 경량 향상 — RW_PUBORG_UX288 b288-1.0.0
+/* [B288→B295] 🏛️ 공공기관 354곳 디렉터리 탐색 UX 경량 향상 — RW_PUBORG_UX288 b288-1.1.0
+ *  [B295] UX 폴리시 2종:
+ *      (1) 터치 타깃 통일 ≥32px — 프리셋 칩·정렬 토글 min-height 32px(padding 6px 10px · gap 6px, 현황판 .ov285-chip 규격) · ⭐ 별표 버튼 min-height 32px(64×32 · min-width 32px).
+ *      (2) 프리셋 칩 카운트 = 현재 유형·분야·검색어(type/field/q)와의 **교집합** 실시간 반영(예: 유형 공기업 → '전체 30') — presetCounts(s, snap, base) · toolbarHtml/apply 공용. base 없으면 기존 전역 카운트 그대로.
  *  - 기존 engine-public-orgs.js(B279)·engine-line-headcount.js(B281)·engine-line-control.js(B282)를
  *    **한 줄도 고치지 않고** 런타임 래핑 + DOM 즉시 필터만으로 붙는 독립 경량 모듈.
  *  - 커리어 → 🏛️ 공공기관 탭의 「🏛️ 전체 공공기관 디렉터리 (354곳)」(#pbo-dir) 안에
@@ -16,7 +19,7 @@
  */
 (function (root) {
   'use strict';
-  var VERSION = 'b288-1.0.0';
+  var VERSION = 'b288-1.1.0';
   var sim = root.RW_SIM || null;
   if (root.RW_PUBORG_UX288 && root.RW_PUBORG_UX288.v === 288) return;
 
@@ -272,9 +275,38 @@
     if (preset === 'region') return !!snap.region && ORG_HQ[id] === snap.region;
     return true;
   }
-  function presetCounts(s, snap) {
+  /* [B295] 현재 디렉터리 UI 상태의 기본 필터(유형·분야·검색어) — 교집합 카운트 기준 */
+  function currentBase() {
+    try {
+      var p = P(); var us = (p && p.uiState) ? p.uiState() : null;
+      if (!us) return null;
+      return { type: us.type || 'all', field: us.field || 'all', q: normQ(us.q || '') };
+    } catch (e) { return null; }
+  }
+  /* [B295] base(유형·분야·검색어)가 있으면 그 교집합 안에서 프리셋별 카운트를 센다(예: 공기업 → 전체 30).
+   *  base 가 없거나 전부 'all' 이면 기존 전역 카운트(snap.counts) 그대로 — 기존 API 호환. */
+  function presetCounts(s, snap, base) {
     snap = snap || snapshot(s);
-    var sc = 0, p = P();
+    var p = P();
+    var type = (base && base.type) || 'all', field = (base && base.field) || 'all', q = normQ((base && base.q) || '');
+    if (type !== 'all' || field !== 'all' || q) {
+      var out = { all: 0, star: 0, ctrl: 0, free: 0, region: 0, eligible: 0 };
+      var orgs = (p && p.ORGS) || [];
+      for (var i = 0; i < orgs.length; i++) {
+        var o = orgs[i];
+        if (type !== 'all' && o.type !== type) continue;
+        if (field !== 'all' && o.field !== field) continue;
+        if (q && String(o._meta || '').indexOf(q) < 0) continue;
+        out.all++;
+        if (stars[o.id]) out.star++;
+        if (matchPreset(o.id, 'ctrl', snap)) out.ctrl++;
+        if (matchPreset(o.id, 'free', snap)) out.free++;
+        if (matchPreset(o.id, 'region', snap)) out.region++;
+        if (matchPreset(o.id, 'eligible', snap)) out.eligible++;
+      }
+      return out;
+    }
+    var sc = 0;
     for (var id in stars) if (stars[id] && (!p || !p.byId || p.byId(id))) sc++;
     return {
       all: snap.counts.all, star: sc, ctrl: snap.counts.ctrl, free: snap.counts.free,
@@ -317,7 +349,7 @@
     if (opt.limit != null) out = out.slice(0, opt.limit);
     return out;
   }
-  function presetCountsOf(s) { return presetCounts(s); }
+  function presetCountsOf(s, base) { return presetCounts(s, null, base); }
 
   /* ─────────────────────────── CSS ─────────────────────────── */
   function injectCss() {
@@ -327,8 +359,8 @@
       var st = document.createElement('style'); st.id = 'ux288-css';
       st.textContent =
         '.ux288-bar{margin:4px 0 5px;min-width:0;max-width:100%;box-sizing:border-box}' +
-        '.ux288-row{display:flex;flex-wrap:wrap;gap:4px;min-width:0;margin:0 0 4px}' +
-        '.ux288-chip,.ux288-sort{display:inline-flex;align-items:center;gap:3px;max-width:100%;height:auto;min-height:0;min-width:0;padding:4px 8px;font-size:11px;font-weight:700;line-height:1.25;border-radius:99px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.05);color:var(--fg,#e5e7eb);white-space:nowrap;cursor:pointer;box-sizing:border-box}' +
+        '.ux288-row{display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:0 0 4px}' +
+        '.ux288-chip,.ux288-sort{display:inline-flex;align-items:center;justify-content:center;gap:3px;max-width:100%;height:auto;min-height:32px;min-width:0;padding:6px 10px;font-size:11px;font-weight:700;line-height:1.25;border-radius:99px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.05);color:var(--fg,#e5e7eb);white-space:nowrap;cursor:pointer;box-sizing:border-box}' +
         '.ux288-chip .ux288-n{font-size:10px;font-weight:800;color:var(--quiet,#9aa3b2);font-variant-numeric:tabular-nums}' +
         '.ux288-chip.on{background:var(--key,#eaf2fa);color:var(--on-key,#0b1420);border-color:transparent}' +
         '.ux288-chip.on .ux288-n{color:inherit;opacity:.72}' +
@@ -343,7 +375,7 @@
         '.ux288-info{font-size:10.5px;line-height:1.35;color:var(--quiet,#9aa3b2);margin:1px 0 0;overflow-wrap:anywhere;word-break:break-word}' +
         '.ux288-nofit{font-size:11px;line-height:1.35;color:#fbbf24;margin:4px 0 0;overflow-wrap:anywhere}' +
         '.ux288-nofit[hidden]{display:none}' +
-        '.pbo-row .r .ux288-star{display:block;width:100%;box-sizing:border-box;height:auto;min-height:28px;padding:2px 4px;font-size:13px;line-height:1.15;border-radius:8px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.04);color:var(--quiet,#9aa3b2);cursor:pointer}' +
+        '.pbo-row .r .ux288-star{display:block;width:100%;min-width:32px;box-sizing:border-box;height:auto;min-height:32px;padding:4px 4px;font-size:14px;line-height:1.15;border-radius:8px;border:1px solid var(--fill,#2a2f3a);background:rgba(255,255,255,.04);color:var(--quiet,#9aa3b2);cursor:pointer}' +
         '.pbo-row .r .ux288-star.on{color:#fbbf24;border-color:#7a5a1a;background:rgba(251,191,36,.12)}' +
         '.pbo-row[data-ux288-starred="1"] .t{box-shadow:inset 2px 0 0 #fbbf24;padding-left:5px}';
       document.head.appendChild(st);
@@ -358,9 +390,11 @@
   }
   function toolbarHtml(s) {
     var snap = snapshot(s);
-    var c = presetCounts(s, snap);
+    var base = currentBase();
+    var c = presetCounts(s, snap, base);
     var cur = normPreset(ux.preset);
-    var h = '<div class="ux288-bar" id="puborg-ux288" data-ux288-cur="' + esc(cur) + '" data-ux288-sort-ctrl="' + (ux.sortCtrl ? 1 : 0) + '" data-ux288-pin-star="' + (ux.pinStar ? 1 : 0) + '" data-ux288-region="' + esc(snap.region || '') + '" data-ux288-target-lv="' + snap.targetLv + '">';
+    var scoped = !!(base && (base.type !== 'all' || base.field !== 'all' || base.q));
+    var h = '<div class="ux288-bar" id="puborg-ux288" data-ux288-cur="' + esc(cur) + '" data-ux288-sort-ctrl="' + (ux.sortCtrl ? 1 : 0) + '" data-ux288-pin-star="' + (ux.pinStar ? 1 : 0) + '" data-ux288-region="' + esc(snap.region || '') + '" data-ux288-target-lv="' + snap.targetLv + '" data-ux288-scoped="' + (scoped ? 1 : 0) + '">';
     h += '<div class="ux288-row ux288-presets" role="group" aria-label="공공기관 빠른 필터 프리셋">';
     for (var i = 0; i < PRESETS.length; i++) {
       var pr = PRESETS[i]; var on = (pr.id === cur);
@@ -492,7 +526,8 @@
       bar.setAttribute('data-ux288-pin-star', ux.pinStar ? '1' : '0');
       bar.setAttribute('data-ux288-shown', String(shown));
       bar.setAttribute('data-ux288-matches', String(matches));
-      var c = presetCounts(s, snap);
+      var c = presetCounts(s, snap, { type: type, field: field, q: q });
+      bar.setAttribute('data-ux288-scoped', (type !== 'all' || field !== 'all' || !!q) ? '1' : '0');
       var pbs = bar.querySelectorAll('[data-ux288-preset]');
       for (var a = 0; a < pbs.length; a++) {
         var pid = pbs[a].getAttribute('data-ux288-preset'); var pon = (pid === cur);
@@ -610,7 +645,7 @@
     getState: getState, setPreset: setPreset, setSortCtrl: setSortCtrl, setPinStar: setPinStar, resetState: resetState,
     isStar: isStar, starIds: starIds, starCount: starCount, toggleStar: toggleStar, setStar: setStar, setStars: setStars, loadStars: loadStars, saveStars: saveStars,
     regionOf: regionOf, regionShort: regionShort,
-    snapshot: snapshot, presetCounts: presetCounts, presetCountsOf: presetCountsOf,
+    snapshot: snapshot, presetCounts: presetCounts, presetCountsOf: presetCountsOf, currentBase: currentBase,
     matchPreset: matchPreset, filterOrgs: filterOrgs, lvLabel: lvLabel,
     toolbarHtml: toolbarHtml, enhanceHtml: enhanceHtml, apply: apply, scheduleApply: scheduleApply,
     injectCss: injectCss, bind: bind, wrap: wrap, onClick: onClick
