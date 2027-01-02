@@ -317,7 +317,7 @@ function statusOf(s,p,track){
     out.deptId=b.specialist.deptId;out.hospitalId=b.specialist.hospitalId;
     if(j>=4){out.code='owner';out.label=spd.name+' 개원의 (원장)';}
     else if(j>=3){out.code='staff';out.label=spd.name+' 봉직의·과장';}
-    else{out.code='specialist';out.label=spd.name+' 전문의 ('+(track==='dental'?'페이닥터':'페이한의사')+')';}
+    else{out.code='specialist';out.label=spd.name+' 전문의 ('+(track==='dental'?'페이닥터':'페이 한의사')+')';}
     out.boardAt=b.specialist.boardAt;out.progress=100;
     return out;
   }

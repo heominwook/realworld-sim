@@ -15728,7 +15728,7 @@ const hs=housingOf(p);return hs&&hs.deposit?priceOf(s,hs.deposit):0;
 }
 function housingHoldingTax(s){
 const pb=propertyTaxBreakdown(s);
-return{published:pb.published,propertyYear:pb.propertyYear,jongbuseYear:pb.jongbuseYear,total:pb.totalYear,holdings:pb.holdings,jbBase:pb.jbBase,jbRate:pb.jbRate,perMonth:Math.round(pb.totalYear/12),note:'공시가격 시세 69% · 종합부동산세 공정시장가액 60% · 1주택 12억 공제'};
+return{published:pb.published,propertyYear:pb.propertyYear,jongbuseYear:pb.jongbuseYear,total:pb.totalYear,holdings:pb.holdings,jbBase:pb.jbBase,jbRate:pb.jbRate,perMonth:Math.round(pb.totalYear/12),note:'공시가격 시세 69% · 종합부동산세 공정시장가액 60% · 1주택 12억/다주택 9억 공제'};
 }
 function housingLogPush(s,item){
 if(!Array.isArray(s.housingLog))s.housingLog=[];
